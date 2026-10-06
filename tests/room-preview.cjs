@@ -7,3 +7,10 @@ s=reduce(s,{type:'transfer',id:'sam'});assert.equal(reduce(s,{type:'remove',id:'
 s=reduce(initial(),{type:'leave'});assert.equal(s.host,'sam');assert.equal(s.joined,false);assert.equal(reduce(s,{type:'join'}).members.length,2);
 s=reduce(initial(),{type:'join'});assert.equal(s.members.length,4);assert.equal(reduce(s,{type:'join'}).members.length,4);
 console.log('Room preview: capacity, lock, disconnect, host permissions, self-removal guard, leave and host transfer passed.');
+s=reduce(initial(),{type:'capacity',value:6});for(let i=0;i<8;i++)s=reduce(s,{type:'join'});assert.equal(s.members.length,6);assert.equal(reduce(s,{type:'capacity',value:4}).capacity,6);
+s=reduce(initial(),{type:'status',value:'Away'});assert.equal(s.members[0].status,'Away');assert.equal(reduce(s,{type:'status',value:'invalid'}).members[0].status,'Away');
+s=reduce(s,{type:'disconnect'});assert.equal(reduce(s,{type:'status',value:'Focusing'}).members[0].status,'Away');s=reduce(s,{type:'reconnect'});assert.equal(s.disconnected,false);assert.equal(s.members.length,3);
+s=reduce(initial(),{type:'transfer',id:'sam'});assert.equal(reduce(s,{type:'end'}).ended,false);
+s=reduce(initial(),{type:'end'});assert.equal(s.ended,true);assert.equal(s.members.length,0);assert.equal(reduce(s,{type:'join'}).members.length,0);assert.equal(reduce(s,{type:'reset'}).joined,true);
+console.log('Expanded room checks passed: six seats, invalid status, reconnect preservation and host-only room ending.');
+s=initial();for(let i=0;i<10;i++)s=reduce(s,{type:'advance'});assert.equal(s.members.find(m=>m.id==='sam').progress,100);assert.equal(s.members[0].progress,0);assert.equal(reduce(reduce(initial(),{type:'disconnect'}),{type:'advance'}).members[1].progress,65);

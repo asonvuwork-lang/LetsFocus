@@ -314,3 +314,7 @@ report any untested behavior or blockers. This preview is covered by
 Stats now shows focus time and active days for the current Monday–Sunday week using the existing UTC daily totals. Data stays in this browser. An expandable sample leaderboard uses fictional names and times, separate from personal progress; equal times share a rank. It does not implement accounts, online rankings, or verified session scoring.
 
 Validation: `node tests/leaderboard.cjs` checks week boundaries, future-date exclusion, invalid totals, ties, and duration formatting.
+
+### Shared table prototype
+
+The local room now uses a four-seat table (up to six seats), illustrated drink fills, a highlighted personal seat, daytime/evening lighting, and a personal panel that opens the existing focus controls. Phone layouts place the personal panel below the table. Preview scenarios exercise capacity limits, locked entry, host transfer, removal, leaving, ending, reconnection and sample drink progress. These actions remain in memory and do not save sessions, award rewards, or contact a server. Actual timer mirroring and remote presence are not connected yet.

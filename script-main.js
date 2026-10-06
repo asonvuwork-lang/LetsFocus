@@ -226,9 +226,7 @@ function showCoffeeShopClosing() {
       const log = JSON.parse(localStorage.getItem('letsfocus_session_notes') || '[]');
       log.unshift({ text, date: new Date().toISOString() });
       localStorage.setItem('letsfocus_session_notes', JSON.stringify(log.slice(0, 100)));
-      if (typeof SupabaseModule !== 'undefined' && SupabaseModule.uid()) {
-        SupabaseModule.saveSessionNote(text);
-      }
+      // Notes remain local; account sign-in does not enable uploads.
     }
   };
 
