@@ -1,6 +1,5 @@
 # ☕ LetsFocus
 
-> *Your personal focus café — where productivity meets ambiance.*
 
 LetsFocus is a beautifully crafted, coffee-shop themed productivity app that helps you set goals, run focus sessions, track your progress, and level up as a barista the more you work. No accounts needed, no distractions — just you, your goals, and a warm cup of something.
 
@@ -116,25 +115,6 @@ LetsFocus runs entirely in the browser — no install, no server, no account req
 2. The guided tour will launch automatically on first visit
 3. Add your first goal and click the ☕ coffee cup to start focusing
 ```
-
-### File Structure
-
-```
-letsfocus/
-├── index.html              # Main app shell + all tab HTML
-├── styles-main.css         # All styles
-├── script-main.js          # App bootstrap, tab switching, export/import
-├── script-goals.js         # Goal CRUD, categories, recurring, drag/drop
-├── script-timer.js         # Focus timer, Pomodoro, inline editing, pop-out
-├── script-music.js         # Ambient sound engine
-├── script-drink.js         # Drink progress cup + bill board
-├── script-stats.js         # Stats tracking and rendering
-├── script-xp.js            # XP engine, ranks, achievements, level-up
-├── script-categories.js    # Category manager with colors and drink mapping
-├── script-templates.js     # Goal template packs
-└── script-tour.js          # Guided onboarding tour
-```
-
 ---
 
 ## 💾 Data Storage
