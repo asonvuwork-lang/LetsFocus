@@ -1,0 +1,8 @@
+const vm=require('node:vm'),fs=require('node:fs'),a=require('node:assert/strict');const values=new Map();let failKey=null;
+const storage={getItem:k=>values.get(k)??null,setItem(k,v){if(k===failKey){failKey=null;throw Error('quota');}values.set(k,v);},removeItem:k=>values.delete(k)};
+const c={localStorage:storage,TextEncoder};vm.createContext(c);vm.runInContext(fs.readFileSync('script-cloud.js','utf8')+';globalThis.cloud=CloudSaveModule;',c);const api=c.cloud;
+values.set('goals','[{"text":"original"}]');values.set('letsfocus-auth','secret not to upload');const original=api.capture();a.equal(Object.hasOwn(original.data,'letsfocus-auth'),false);a.equal(Object.keys(original.data).length,9);
+const changed=JSON.parse(JSON.stringify(original));changed.data.goals='[{"text":"new"}]';api.apply(changed);a.equal(storage.getItem('goals'),changed.data.goals);a.equal(JSON.parse(storage.getItem('letsfocus_cloud_recovery')).data.goals,original.data.goals);
+api.apply(original);changed.data.letsfocus_xp='{}';failKey='letsfocus_xp';a.throws(()=>api.apply(changed),/retained/);a.equal(storage.getItem('goals'),original.data.goals);
+const bad=JSON.parse(JSON.stringify(original));bad.data['letsfocus-auth']='"token"';a.throws(()=>api.validate(bad),/unsupported/);delete bad.data['letsfocus-auth'];bad.data.goals='{}';a.throws(()=>api.validate(bad),/invalid/);bad.data.goals='[';a.throws(()=>api.validate(bad));delete bad.data.goals;a.throws(()=>api.validate(bad),/incomplete/);
+a.throws(()=>api.validate({version:2,data:{}}),/unsupported/);console.log('Cloud data tests passed: allowlist, token exclusion, complete snapshots, recovery, rollback and invalid payload rejection.');
