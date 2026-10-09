@@ -2,6 +2,7 @@
 // DRINK PROGRESS + BILL BOARD MODULE
 // =============================================
 const DrinkModule = (function () {
+  function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch])); }
 
   // ---- Equipment ID map: shop IDs → Gemini recipe names ----
   const EQUIP_ID_MAP = {
@@ -844,7 +845,7 @@ const DrinkModule = (function () {
     const rarity      = d?.rarity || 'base';
 
     container.innerHTML = `
-      <div class="bill-drink-name bill-rarity-${rarity}">— ${drinkName} —</div>
+      <div class="bill-drink-name bill-rarity-${rarity}">— ${escapeHTML(drinkName)} —</div>
       <div class="bill-rule">·  ·  ·  ·  ·  ·  ·</div>
       <div class="bill-section-label">ingredients</div>
       <ul class="bill-items">${items.map(i => `<li>${i}</li>`).join('')}</ul>
@@ -2304,7 +2305,7 @@ const DrinkModule = (function () {
   function getCatColor(categoryName) {
     if (categoryName && typeof CategoriesModule !== 'undefined') {
       const cat = CategoriesModule.getByName(categoryName);
-      if (cat) return cat.color;
+      if (cat && /^#[0-9a-f]{6}$/i.test(cat.color)) return cat.color;
     }
     return DEFAULT_BILL_COLORS[Math.abs(Math.round(categoryName?.charCodeAt(0)||Math.random()*999)) % DEFAULT_BILL_COLORS.length];
   }
@@ -2462,12 +2463,12 @@ const DrinkModule = (function () {
     pop.className = 'bill-popover';
     pop.innerHTML = `
       <button class="bill-pop-close">✕</button>
-      <div class="bill-pop-title">${goal.text}</div>
-      ${goal.category ? `<span class="bill-pop-cat">${goal.category}</span>` : ''}
+      <div class="bill-pop-title">${escapeHTML(goal.text)}</div>
+      ${goal.category ? `<span class="bill-pop-cat">${escapeHTML(goal.category)}</span>` : ''}
       ${goal.deadline ? `<div class="bill-pop-deadline">📅 ${new Date(goal.deadline + 'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>` : ''}
       ${subTotal ? `<div class="bill-pop-sub">${subDone}/${subTotal} subgoals done</div>` : ''}
       ${subTotal ? `<div class="bill-pop-sublist">${(goal.subgoals||[]).map(sg =>
-        `<div class="bill-pop-subitem${sg.completed ? ' done' : ''}">${sg.completed ? '✓' : '○'} ${sg.text}</div>`
+        `<div class="bill-pop-subitem${sg.completed ? ' done' : ''}">${sg.completed ? '✓' : '○'} ${escapeHTML(sg.text)}</div>`
       ).join('')}</div>` : ''}
       <button class="bill-pop-done-btn">${goal.completed ? '↩ Mark Undone' : '✓ Mark Done'}</button>
     `;

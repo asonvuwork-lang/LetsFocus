@@ -1,0 +1,9 @@
+# Local secrets must never be published with the static website.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Operating-system metadata and local dependency installations.
+.DS_Store
+node_modules/

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/vara@1.4.0/lib/vara.min.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' https://res.cloudinary.com; connect-src 'self' https://ipntjmcqlottizmmhytr.supabase.co https://cdn.jsdelivr.net/npm/vara@1.4.0/fonts/Satisfy/SatisfySL.json; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Coffee Goal Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +16,7 @@
   <link rel="stylesheet" href="styles-session-completion.css?v=experience-20260927">
   <link rel="stylesheet" href="styles-focus-mode.css?v=experience-20260927">
   <link rel="stylesheet" href="styles-main-controls.css?v=brew-20260928">
-  <script src="https://cdn.jsdelivr.net/npm/vara@1.4.0/lib/vara.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vara@1.4.0/lib/vara.min.js" integrity="sha384-5tcNDpksO9uEmct/CXk/iIWcGJhbYk3oBhqZOvuphDpeBhYqLAdZF1u9CHulihPw" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="styles-account.css?v=cloud-20261007">
   <link rel="stylesheet" href="styles-room.css?v=room-table-20261005">
   <link rel="stylesheet" href="styles-leaderboard.css?v=weekly-preview-20261001">
@@ -693,29 +695,29 @@
 
   <!-- Core infrastructure first -->
   <script src="script-supabase.js?v=accounts-20261006"></script>
-  <script src="script-cloud.js?v=cloud-20261007"></script>
-  <script src="script-auth.js?v=cloud-20261007"></script>
+  <script src="script-cloud.js?v=security-20261009"></script>
+  <script src="script-auth.js?v=security-20261009"></script>
   <!-- Feature modules -->
-  <script src="script-categories.js"></script>
-  <script src="script-goals.js?v=brew-20260928"></script>
+  <script src="script-categories.js?v=security-20261009"></script>
+  <script src="script-goals.js?v=security-20261009"></script>
   <script src="script-session-completion.js?v=experience-20260927"></script>
-  <script src="script-timer.js?v=brew-20260928"></script>
+  <script src="script-timer.js?v=security-20261009"></script>
   <script src="script-music.js"></script>
   <script src="script-stats.js"></script>
   <script src="script-drink-recipes.js"></script>
-  <script src="script-drink.js?v=experience-20260927"></script>
-  <script src="script-xp.js?v=experience-20260927"></script>
+  <script src="script-drink.js?v=security-20261009"></script>
+  <script src="script-xp.js?v=security-20261009"></script>
   <script src="script-templates.js"></script>
   <script src="script-tour.js?v=brew-20260928"></script>
-  <script src="script-shop.js?v=experience-20260927"></script>
+  <script src="script-shop.js?v=security-20261009"></script>
   <script src="script-collection.js"></script>
-  <script src="script-shelf.js?v=brew-20260928"></script>
+  <script src="script-shelf.js?v=security-20261009"></script>
   <script src="script-timer-layout.js?v=panels-20260927"></script>
   <script src="script-focus-mode.js?v=experience-20260927"></script>
   <script src="script-main-controls.js?v=brew-20260928"></script>
   <script src="script-room.js?v=room-table-20261005"></script>
   <script src="script-leaderboard.js?v=weekly-preview-20261001"></script>
   <!-- Bootstrap last -->
-  <script src="script-main.js?v=brew-20260928"></script>
+  <script src="script-main.js?v=security-20261009"></script>
 </body>
 </html>

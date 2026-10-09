@@ -19,7 +19,19 @@ a.set({running:true});nodes.get('timerPage').classList.add('hidden');a.syncTimer
 console.log('Timer/drink integration passed: fractional pause/resume, breaks, pop-out progress, zero time, completion and hidden page.');
 
 const popout=a.buildPopOutHTML({}, {running:false,remaining:150,total:300,h:0,m:2,s:30,drinkPct:25}, null);
-const scripts=[...popout.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-assert.equal(scripts.length,1);new vm.Script(scripts[0][1]);
-assert(scripts[0][1].includes('let poDrinkPct = 25;'));
-console.log('Generated pop-out JavaScript parses and uses shared drink progress.');
+assert(!/<script>/.test(popout),'popup must not require inline JavaScript');
+assert(popout.includes('src="script-timer.js?v=security-20261009"'));assert(popout.includes('src="script-timer-popout.js?v=security-20261009"'));
+const initialMarkup=popout.match(/id="poInitialState" hidden>([\s\S]*?)<\/div>/)[1];
+const initial=JSON.parse(initialMarkup.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&gt;','>').replaceAll('&lt;','<').replaceAll('&amp;','&'));
+assert.equal(initial.drinkPct,25);
+const handlers={},popupNodes=new Map();
+function popupNode(id){if(!popupNodes.has(id))popupNodes.set(id,{...node(),addEventListener:(event,fn)=>handlers[id+':'+event]=fn});return popupNodes.get(id);}
+popupNode('poInitialState').textContent=JSON.stringify(initial);
+let popupInterval,rendered=[],commands=[];
+const popupCtx=vm.createContext({console,Date,Math,JSON,Number,setInterval:fn=>{popupInterval=fn;return 1;},clearInterval(){},TimerModule:{renderPopOutCup:(dv,pct)=>{rendered.push(pct);return '<svg></svg>';}},window:{addEventListener:(event,fn)=>handlers[event]=fn,resizeTo(){}},document:{getElementById:popupNode,querySelectorAll:()=>[]},localStorage:{setItem:(key,value)=>commands.push([key,JSON.parse(value)]),getItem:()=>null}});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../script-timer-popout.js'),'utf8'),popupCtx);
+assert.equal(popupNode('poDisplay').textContent,'00:02:30');
+handlers['poStartBtn:click']();assert.equal(commands.at(-1)[1].cmd,'toggle');popupInterval();assert.equal(popupNode('poDisplay').textContent,'00:02:29');
+handlers.storage({key:'letsfocus_timer_sync',newValue:JSON.stringify({remaining:90,total:300,running:false,drinkPct:40})});assert.equal(popupNode('poDisplay').textContent,'00:01:30');assert.equal(rendered.at(-1),40);
+handlers['poResetBtn:click']();assert.equal(commands.at(-1)[1].cmd,'reset');
+console.log('External pop-out controller passes startup, progress sync, play/pause, tick and reset without inline scripts.');

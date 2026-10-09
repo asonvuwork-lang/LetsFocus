@@ -5,6 +5,11 @@
 // strip below the drink cup on the timer page.
 // =============================================
 const DrinkShelfModule = (function () {
+  // Encode saved values before inserting them into HTML or quoted attributes.
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+
 
   const STORAGE_KEY    = 'letsfocus_shelf';
   const SHELF_CAPACITY = 12;   // cups per shelf row
@@ -107,7 +112,8 @@ const DrinkShelfModule = (function () {
   }
 
   function getLiquidColor(cup) {
-    return LIQUID_COLOR[cup.drinkKey] || cup.liquidColor || '#8b6f47';
+    const color = LIQUID_COLOR[cup.drinkKey] || cup.liquidColor;
+    return typeof color === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color) ? color : '#8b6f47';
   }
 
   function fmtTime(secs) {
@@ -132,7 +138,7 @@ const DrinkShelfModule = (function () {
     const lc   = getLiquidColor(cup);
     const aura = getAura(cup);
     const te   = tierEmoji(cup.tier);
-    const gid  = `cg${cup.timestamp}`;
+    const gid  = `cg${escapeHTML(cup.timestamp)}`;
     return `
       <svg width="28" height="36" viewBox="0 0 28 36" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">
         <defs>
@@ -152,7 +158,7 @@ const DrinkShelfModule = (function () {
     const lc   = getLiquidColor(cup);
     const aura = getAura(cup);
     const te   = tierEmoji(cup.tier);
-    const gid  = `mg${cup.timestamp}`;
+    const gid  = `mg${escapeHTML(cup.timestamp)}`;
     const hasFoam = ['coffee','matcha','milktea','smoothie','cappuccino','latte',
                      'flat_white','hot_choc','dalgona','irish_coffee','vienna_coffee'].includes(cup.drinkType);
     const glowStyle = {
@@ -162,11 +168,11 @@ const DrinkShelfModule = (function () {
     }[aura.rarity] || '';
 
     return `
-      <div class="shelf-mini-cup" title="${cup.drinkKey} · ${fmtTime(cup.sessionSeconds)} · ${fmtDate(cup.timestamp)}"
+      <div class="shelf-mini-cup" title="${escapeHTML(cup.drinkKey)} · ${fmtTime(cup.sessionSeconds)} · ${fmtDate(cup.timestamp)}"
         style="${glowStyle}">
         <svg width="30" height="38" viewBox="0 0 30 38" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <clipPath id="mc${cup.timestamp}">
+            <clipPath id="mc${escapeHTML(cup.timestamp)}">
               <path d="M3,6 L27,6 L24,32 L6,32 Z"/>
             </clipPath>
             <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
@@ -175,7 +181,7 @@ const DrinkShelfModule = (function () {
             </linearGradient>
           </defs>
           <rect x="3" y="6" width="24" height="26" fill="url(#${gid})"
-            clip-path="url(#mc${cup.timestamp})"/>
+            clip-path="url(#mc${escapeHTML(cup.timestamp)})"/>
           ${hasFoam ? `<ellipse cx="15" cy="7" rx="11" ry="3.5" fill="rgba(255,255,255,0.28)"/>` : ''}
           <path d="M3,6 L27,6 L24,32 L6,32 Z" fill="none" stroke="${aura.glow}" stroke-width="1.5" opacity="0.8"/>
           <rect x="2" y="4" width="26" height="4" rx="2" fill="${aura.glow}" opacity="0.72"/>
@@ -214,8 +220,8 @@ const DrinkShelfModule = (function () {
                 const aura = getAura(cup);
                 return `
                   <div class="shelf-cup-wrap"
-                    data-key="${cup.drinkKey}"
-                    data-tip="${cup.drinkKey} · ${fmtTime(cup.sessionSeconds)} · ${fmtDate(cup.timestamp)}${cup.tier !== 'house' ? ' · ' + cup.tier : ''}">
+                    data-key="${escapeHTML(cup.drinkKey)}"
+                    data-tip="${escapeHTML(cup.drinkKey)} · ${fmtTime(cup.sessionSeconds)} · ${fmtDate(cup.timestamp)}${cup.tier !== 'house' ? ' · ' + escapeHTML(cup.tier) : ''}">
                     ${silhouetteSVG(cup)}
                     <div class="shelf-cup-aura rarity-${aura.rarity}"
                       style="background:${aura.glow}"></div>

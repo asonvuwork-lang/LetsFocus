@@ -3,6 +3,11 @@
 // =============================================
 
 const GoalsModule = (function() {
+  // Encode saved values before inserting them into HTML or quoted attributes.
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+
 
   let goals = JSON.parse(localStorage.getItem('goals')) || [];
   let selectedCategory = null;
@@ -501,7 +506,7 @@ const GoalsModule = (function() {
     picker.className = 'floating-deadline-picker';
     picker.innerHTML = `
       <label>Change deadline</label>
-      <input type="date" value="${goal.deadline || ''}">
+      <input type="date" value="${escapeHTML(goal.deadline || '')}">
       <div class="fdp-actions">
         <button class="fdp-save">Save</button>
         <button class="fdp-remove">Remove</button>
@@ -641,7 +646,7 @@ const GoalsModule = (function() {
       card.innerHTML = `
         <div class="overdue-icon">⏰</div>
         <div class="overdue-body">
-          <div class="overdue-title">Deadline passed: <strong>${goal.text}</strong></div>
+          <div class="overdue-title">Deadline passed: <strong>${escapeHTML(goal.text)}</strong></div>
           <div class="overdue-meta">Was due ${formatDeadlineDisplay(dl)} · ${daysOver} day${daysOver !== 1 ? 's' : ''} ago</div>
         </div>
         <div class="overdue-actions">
@@ -667,8 +672,8 @@ const GoalsModule = (function() {
     const dialog = document.createElement('div');
     dialog.style.cssText = 'background:rgba(245,241,235,0.98);border-radius:16px;padding:2rem;max-width:360px;width:90%;box-shadow:0 12px 35px rgba(139,111,71,0.25);border:2px solid rgba(139,111,71,0.3);text-align:center;';
     dialog.innerHTML = `
-      <p style="font-family:'Playfair Display',serif;font-size:1.1rem;color:#6b5139;margin-bottom:1rem;">📅 Set new deadline for<br><strong>${goal.text}</strong></p>
-      <input type="date" id="modalDateInput" value="${goal.deadline || ''}" style="width:100%;padding:10px 14px;border:2px solid rgba(139,111,71,0.3);border-radius:10px;font-size:1rem;margin-bottom:1.5rem;background:rgba(245,241,235,0.9);color:#4a3429;font-family:'Source Sans Pro',sans-serif;">
+      <p style="font-family:'Playfair Display',serif;font-size:1.1rem;color:#6b5139;margin-bottom:1rem;">📅 Set new deadline for<br><strong>${escapeHTML(goal.text)}</strong></p>
+      <input type="date" id="modalDateInput" value="${escapeHTML(goal.deadline || '')}" style="width:100%;padding:10px 14px;border:2px solid rgba(139,111,71,0.3);border-radius:10px;font-size:1rem;margin-bottom:1.5rem;background:rgba(245,241,235,0.9);color:#4a3429;font-family:'Source Sans Pro',sans-serif;">
       <div style="display:flex;gap:10px;justify-content:center;">
         <button id="modalDateSave" style="background:linear-gradient(135deg,#8b6f47,#6b5139);color:#f5f1eb;border:none;padding:10px 22px;border-radius:10px;font-family:'Playfair Display',serif;cursor:pointer;font-size:1rem;">Save</button>
         <button id="modalDateCancel" style="background:rgba(245,241,235,0.8);color:#6b5139;border:2px solid rgba(139,111,71,0.3);padding:10px 22px;border-radius:10px;font-family:'Playfair Display',serif;cursor:pointer;font-size:1rem;">Cancel</button>
@@ -706,7 +711,7 @@ const GoalsModule = (function() {
       const dl = getDisplayDeadline(g);
       const row = document.createElement('div');
       row.className = `upcoming-alert-row alert-${getDeadlineUrgency(dl)}`;
-      row.innerHTML = `<span class="upcoming-alert-dot"></span><strong>${g.text}</strong><span class="upcoming-alert-when">${getDeadlineDaysLabel(dl)}</span>`;
+      row.innerHTML = `<span class="upcoming-alert-dot"></span><strong>${escapeHTML(g.text)}</strong><span class="upcoming-alert-when">${getDeadlineDaysLabel(dl)}</span>`;
       banner.appendChild(row);
     });
     container.appendChild(banner);
@@ -819,7 +824,7 @@ const GoalsModule = (function() {
       : '';
     const catColor = getCategoryColor(goal.category);
     const catChip = goal.category
-      ? `<span class="dl-row-cat" style="background:${catColor}22;color:${catColor};border-color:${catColor}55">${goal.category}</span>`
+      ? `<span class="dl-row-cat" style="background:${catColor}22;color:${catColor};border-color:${catColor}55">${escapeHTML(goal.category)}</span>`
       : '';
     const subCount = goal.subgoals ? goal.subgoals.length : 0;
     const subDone  = goal.subgoals ? goal.subgoals.filter(s => s.completed).length : 0;
@@ -833,7 +838,7 @@ const GoalsModule = (function() {
       <div class="dl-row-accent"></div>
       <div class="dl-row-main">
         ${prioDot}
-        <span class="dl-row-title">${goal.text}</span>
+        <span class="dl-row-title">${escapeHTML(goal.text)}</span>
         ${catChip}
         ${subMini}
         ${shiftMini}
@@ -865,7 +870,7 @@ const GoalsModule = (function() {
 
     chip.innerHTML = `
       ${prioDot}
-      <span class="dl-chip-title">${goal.text}</span>
+      <span class="dl-chip-title">${escapeHTML(goal.text)}</span>
       <span class="dl-chip-days">${displayDl ? getDeadlineDaysLabel(displayDl) : ''}</span>
     `;
     chip.tabIndex=0;chip.setAttribute('role','group');chip.setAttribute('aria-label',`${goal.text}, ${getDeadlineDaysLabel(displayDl)}`);
@@ -894,10 +899,10 @@ const GoalsModule = (function() {
     pop.className = 'dl-popover';
     pop.innerHTML = `
       <button class="dl-pop-close">✕</button>
-      <div class="dl-pop-title">${goal.text}</div>
+      <div class="dl-pop-title">${escapeHTML(goal.text)}</div>
       <div class="dl-pop-row">
-        ${goal.category ? `<span class="dl-pop-cat" style="background:${catColor}22;color:${catColor};border-color:${catColor}55">${goal.category}</span>` : ''}
-        ${goal.priority ? `<span class="goal-priority-pill priority-${goal.priority}">${PRIORITIES[goal.priority].label}</span>` : ''}
+        ${goal.category ? `<span class="dl-pop-cat" style="background:${catColor}22;color:${catColor};border-color:${catColor}55">${escapeHTML(goal.category)}</span>` : ''}
+        ${goal.priority ? `<span class="goal-priority-pill priority-${escapeHTML(goal.priority)}">${escapeHTML(PRIORITIES[goal.priority]?.label || "")}</span>` : ''}
       </div>
       <div class="dl-pop-date">📅 Due ${displayDl ? formatDeadlineDisplay(displayDl) : '—'} · <strong class="dl-days-${urgency}" style="padding:2px 8px;border-radius:10px;">${displayDl ? getDeadlineDaysLabel(displayDl) : ''}</strong></div>
       ${isShifted ? `<div class="dl-pop-shift-note">⚡ Shifted earlier from ${formatDeadlineDisplay(goal.deadline)} to help you finish on time</div>` : ''}
@@ -909,7 +914,7 @@ const GoalsModule = (function() {
       ${subTotal ? `
         <div class="dl-pop-sub">${goal.subgoals.filter(s => s.completed).length}/${subTotal} subtasks done</div>
         <div class="dl-pop-sublist">${goal.subgoals.map(sg =>
-          `<div class="dl-pop-subitem${sg.completed ? ' done' : ''}">${sg.completed ? '✓' : '○'} ${sg.text}</div>`
+          `<div class="dl-pop-subitem${sg.completed ? ' done' : ''}">${sg.completed ? '✓' : '○'} ${escapeHTML(sg.text)}</div>`
         ).join('')}</div>` : ''}
       <div class="dl-pop-actions">
         <button class="dl-pop-edit-btn">✏️ Edit date</button>
@@ -1183,7 +1188,7 @@ const GoalsModule = (function() {
       const opt = document.createElement('div');
       opt.className = `parent-goal-option ${selectedParentId === g.id ? 'active' : ''}`;
       opt.dataset.id = g.id;
-      opt.innerHTML = `<span class="parent-icon">↳</span><span class="parent-goal-text">${g.text}</span>${g.category ? `<span class="goal-category" style="font-size:0.75rem;padding:2px 8px;margin-left:auto;">${g.category}</span>` : ''}`;
+      opt.innerHTML = `<span class="parent-icon">↳</span><span class="parent-goal-text">${escapeHTML(g.text)}</span>${g.category ? `<span class="goal-category" style="font-size:0.75rem;padding:2px 8px;margin-left:auto;">${escapeHTML(g.category)}</span>` : ''}`;
       opt.addEventListener('mousedown', (e) => {
         e.preventDefault();
         selectedParentId = selectedParentId === g.id ? null : g.id;

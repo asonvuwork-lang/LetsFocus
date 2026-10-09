@@ -2,6 +2,11 @@
 // CATEGORIES MODULE
 // =============================================
 const CategoriesModule = (function () {
+  // Encode saved values before inserting them into HTML or quoted attributes.
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+
 
   const STORAGE_KEY = 'letsfocus_categories_v2';
 
@@ -103,7 +108,7 @@ const CategoriesModule = (function () {
 
   function getColor(name) {
     const cat = getByName(name);
-    return cat ? cat.color : '#8a6a5a';
+    return cat && /^#[0-9a-f]{6}$/i.test(cat.color) ? cat.color : '#8a6a5a';
   }
 
   function getDrink(name) {
@@ -151,7 +156,8 @@ const CategoriesModule = (function () {
   function buildCatRow(cat, cats) {
     const row = document.createElement('div');
     row.className = 'cat-row';
-    const r = parseInt(cat.color.slice(1,3),16), g = parseInt(cat.color.slice(3,5),16), b = parseInt(cat.color.slice(5,7),16);
+    const color = /^#[0-9a-f]{6}$/i.test(cat.color) ? cat.color : '#8b6f47';
+    const r = parseInt(color.slice(1,3),16), g = parseInt(color.slice(3,5),16), b = parseInt(color.slice(5,7),16);
     const tint = `rgba(${r},${g},${b},0.08)`;
     const border = `rgba(${r},${g},${b},0.2)`;
     row.style.background = tint;
@@ -168,10 +174,10 @@ const CategoriesModule = (function () {
 
     row.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;width:100%;">
-        <div class="cat-row-color-dot" style="background:${cat.color};" title="${cat.color}"></div>
+        <div class="cat-row-color-dot" style="background:${color};" title="${escapeHTML(cat.color)}"></div>
         <div class="cat-row-info">
-          <span class="cat-row-name">${cat.name}</span>
-          <span class="cat-row-drink" style="color:${drinkRarityStyle.chalk}">${drinkLabel}</span>
+          <span class="cat-row-name">${escapeHTML(cat.name)}</span>
+          <span class="cat-row-drink" style="color:${drinkRarityStyle.chalk}">${escapeHTML(drinkLabel)}</span>
           <span class="cat-row-stage">${stageEntry.label}</span>
         </div>
       </div>
@@ -214,11 +220,11 @@ const CategoriesModule = (function () {
         <h3 class="cat-editor-title">${isNew ? '+ New Category' : '✏️ Edit Category'}</h3>
 
         <label class="cat-editor-label">Name</label>
-        <input class="cat-editor-input" id="catNameInput" type="text" value="${current.name}" placeholder="e.g. Study, Work, Fitness…" maxlength="30">
+        <input class="cat-editor-input" id="catNameInput" type="text" value="${escapeHTML(current.name)}" placeholder="e.g. Study, Work, Fitness…" maxlength="30">
 
         <label class="cat-editor-label">Color</label>
         <div class="cat-color-row">
-          <input type="color" id="catColorPicker" value="${current.color}" class="cat-color-native">
+          <input type="color" id="catColorPicker" value="${escapeHTML(current.color)}" class="cat-color-native">
           <div class="cat-color-presets">
             ${['#5a8a6a','#6b4423','#c17f3a','#7a5c8a','#4a7a8a','#8a6a5a','#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085']
               .map(c => `<div class="cat-color-swatch ${c === current.color ? 'active' : ''}" data-color="${c}" style="background:${c}"></div>`).join('')}
@@ -348,10 +354,11 @@ const CategoriesModule = (function () {
     }
     const cats = load();
     const rules = cats.map(cat => {
-      const name = CSS.escape(cat.name.toLowerCase());
-      return `.goal-category[data-cat="${cat.name}"] { background: ${cat.color}22; color: ${cat.color}; border-color: ${cat.color}55; }
-              .filter-tag[data-cat="${cat.name}"].active { background: ${cat.color}33; color: ${cat.color}; border-color: ${cat.color}; }
-              .cat-bill[data-cat="${cat.name}"] { background: ${cat.color}18; border-color: ${cat.color}44; }`;
+      const name = CSS.escape(String(cat.name));
+      const color = /^#[0-9a-f]{6}$/i.test(cat.color) ? cat.color : "#8b6f47";
+      return `.goal-category[data-cat="${name}"] { background: ${color}22; color: ${color}; border-color: ${color}55; }
+              .filter-tag[data-cat="${name}"].active { background: ${color}33; color: ${color}; border-color: ${color}; }
+              .cat-bill[data-cat="${name}"] { background: ${color}18; border-color: ${color}44; }`;
     }).join('\n');
     styleEl.textContent = rules;
   }

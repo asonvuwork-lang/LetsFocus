@@ -2,6 +2,8 @@
 // TIMER MODULE
 // =============================================
 const TimerModule = (function() {
+  function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch])); }
+  function scriptJSON(value) { return JSON.stringify(value).replace(/</g, "\\u003c"); }
 
   let timerHours = 0, timerMinutes = 25, timerSeconds = 0;
   let totalSeconds = 0, remainingSeconds = 0, remainingMs = 0;
@@ -276,7 +278,7 @@ const TimerModule = (function() {
     goals.forEach((goal, i) => {
       const item = document.createElement('div');
       item.className = 'goal-picker-item';
-      item.innerHTML = `<span class="goal-picker-text">${goal.text}</span>
+      item.innerHTML = `<span class="goal-picker-text">${escapeHTML(goal.text)}</span>
         ${goal.subgoals?.length ? `<span class="goal-picker-sub">${goal.subgoals.length} subtask${goal.subgoals.length !== 1 ? 's' : ''}</span>` : ''}`;
       item.addEventListener('click', () => {
         document.querySelectorAll('.goal-picker-item').forEach(el => el.classList.remove('selected'));
@@ -304,7 +306,7 @@ const TimerModule = (function() {
     selectedGoal.subgoals.forEach((sub, i) => {
       const item = document.createElement('div');
       item.className = 'focus-subgoal-item' + (sub.done ? ' done' : '');
-      item.innerHTML = `<label class="focus-subgoal-label"><input type="checkbox" class="focus-subgoal-check" ${sub.done ? 'checked' : ''}><span>${sub.text}</span></label>`;
+      item.innerHTML = `<label class="focus-subgoal-label"><input type="checkbox" class="focus-subgoal-check" ${sub.done ? 'checked' : ''}><span>${escapeHTML(sub.text)}</span></label>`;
       item.querySelector('input').addEventListener('change', (e) => {
         selectedGoal.subgoals[i].done = e.target.checked;
         saveRecovery();
@@ -375,7 +377,7 @@ const TimerModule = (function() {
     dialog.style.cssText = 'background:rgba(245,241,235,0.98);border-radius:20px;padding:2.5rem;max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.4);border:2px solid rgba(139,111,71,0.3);text-align:center;';
     dialog.innerHTML = `<div style="font-size:3rem;margin-bottom:1rem;">🎉</div>
       <h2 style="font-family:'Playfair Display',serif;font-size:1.8rem;color:#4a3429;margin-bottom:0.5rem;">Goal Complete!</h2>
-      <p style="font-family:'Playfair Display',serif;font-size:1.1rem;color:#6b5139;margin-bottom:1.5rem;font-style:italic;">"${selectedGoal?.text || 'Your goal'}"</p>
+      <p style="font-family:'Playfair Display',serif;font-size:1.1rem;color:#6b5139;margin-bottom:1.5rem;font-style:italic;">"${escapeHTML(selectedGoal?.text || 'Your goal')}"</p>
       <p style="font-family:'Source Sans Pro',sans-serif;color:#8b6f47;margin-bottom:2rem;">Amazing work! You crushed it. ☕</p>
       <button id="goalCompleteOk" style="background:linear-gradient(135deg,#8b6f47,#6b5139);color:#f5f1eb;border:none;padding:14px 32px;border-radius:14px;font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:600;cursor:pointer;">Back to Goals ☕</button>`;
     modal.appendChild(dialog); document.body.appendChild(modal);
@@ -409,7 +411,7 @@ const TimerModule = (function() {
     dialog.innerHTML = `<div style="font-size:2.5rem;margin-bottom:1rem;">⏰</div>
       <h2 style="font-family:'Playfair Display',serif;font-size:1.6rem;color:#4a3429;margin-bottom:1rem;">Time's Up!</h2>
       <p style="font-family:'Playfair Display',serif;font-size:1.1rem;color:#6b5139;font-style:italic;margin-bottom:0.5rem;">"${quote.text}"</p>
-      <p style="font-family:'Source Sans Pro',sans-serif;font-size:0.85rem;color:rgba(107,81,57,0.7);margin-bottom:2rem;">Still working on: <strong>${selectedGoal?.text || 'your goal'}</strong></p>
+      <p style="font-family:'Source Sans Pro',sans-serif;font-size:0.85rem;color:rgba(107,81,57,0.7);margin-bottom:2rem;">Still working on: <strong>${escapeHTML(selectedGoal?.text || 'your goal')}</strong></p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         <button id="timerEndMoreTime" style="background:linear-gradient(135deg,#8b6f47,#6b5139);color:#f5f1eb;border:none;padding:12px 24px;border-radius:12px;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;cursor:pointer;">+ Add More Time</button>
         <button id="timerEndDone" style="background:rgba(245,241,235,0.8);color:#6b5139;border:2px solid rgba(139,111,71,0.3);padding:12px 24px;border-radius:12px;font-family:'Playfair Display',serif;font-size:1rem;cursor:pointer;">I'm Done ✓</button>
@@ -775,17 +777,9 @@ const TimerModule = (function() {
   // POP-OUT WINDOW
   // ============================================================
 
-  // Simplified live drink cup SVG for the pop-out window.
-  // IMPORTANT: this must stay a pure, self-contained function (only using its
-  // own params + Math/Array/JSON) — its source is reused verbatim inside the
-  // pop-out's own <script> via buildPoCupSVG.toString(), since the pop-out is
-  // a separate document with no access to this module or script-drink.js.
-  // ---- Pop-out cup renderer — mirrors renderCup()'s structure/art using the
-  // rich visual snapshot broadcast by DrinkModule.getCurrentDrinkVisual().
-  // MUST stay fully self-contained: this function is serialized via
-  // .toString() into the pop-out's own <script>, a separate document with
-  // no access to anything outside its own body — every helper it needs has
-  // to be nested inside it, not a sibling function in this file.
+  // Shared pop-out renderer. The popup loads this module without initializing
+  // the main timer, then calls the renderer through the public API. Keep it
+  // self-contained so it does not depend on the main page DOM or DrinkModule.
   function buildPoCupSVG(dv, pct) {
     if (!dv) {
       return `<svg width="96" height="112" viewBox="0 0 150 175" xmlns="http://www.w3.org/2000/svg">
@@ -1152,7 +1146,9 @@ const TimerModule = (function() {
     };
     const soundEmojis = { rain:'🌧', thunder:'⛈', ocean:'🌊', forest:'🌿', fire:'🔥', coffee:'☕', wind:'💨', writing:'✍️', keyboard:'⌨️', ac:'❄️' };
     const soundRows = Object.entries(SOUND_FILES).map(([key, url]) => {
-      const vol = sounds[key] !== undefined ? sounds[key] : 50;
+      const rawVolume = sounds[key];
+      const numericVolume = typeof rawVolume === 'number' || (typeof rawVolume === 'string' && rawVolume.trim() !== '') ? Number(rawVolume) : NaN;
+      const vol = Number.isFinite(numericVolume) ? Math.max(0, Math.min(100, numericVolume)) : 50;
       return `<div class="po-sound-row">
         <button class="po-sound-btn" data-sound="${key}" data-url="${url}">${soundEmojis[key]} ${key}</button>
         <input type="range" min="0" max="100" value="${vol}" class="po-vol-slider" data-sound="${key}">
@@ -1280,128 +1276,12 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 </div>
 <div class="po-drink">
   <div class="po-drink-divider"></div>
-  <div class="po-drink-label" id="poDrinkLabel">${initialDrinkLabel}</div>
+  <div class="po-drink-label" id="poDrinkLabel">${escapeHTML(initialDrinkLabel)}</div>
   <div class="po-drink-cup" id="poDrinkCup">${initialCupSVG}</div>
 </div>
-<script>
-const SYNC_KEY = 'letsfocus_timer_sync';
-const CMD_KEY = 'letsfocus_timer_cmd';
-const DRINK_SYNC_KEY = 'letsfocus_drink_sync';
-const audios = {};
-let poRunning = ${state.running};
-let poRemaining = ${state.remaining};
-let poTotal = ${state.total};
-let poDrinkPct = ${initialDrinkPct};
-let poLastDrinkPct = poDrinkPct;
-let poInterval = null;
-let poDrinkVisual = ${JSON.stringify(drinkVisual)};
-
-${buildPoCupSVG.toString()}
-
-function pad(n) { return String(n).padStart(2,'0'); }
-function updateDrinkCup(pct) {
-  const cupEl = document.getElementById('poDrinkCup');
-  const labelEl = document.getElementById('poDrinkLabel');
-  if (cupEl && pct !== poLastDrinkPct) cupEl.innerHTML = buildPoCupSVG(poDrinkVisual, pct);
-  poLastDrinkPct = pct;
-  if (labelEl) labelEl.textContent = poDrinkVisual
-    ? (poDrinkVisual.label + (poDrinkVisual.tier === 'mastercraft' ? ' 👑' : poDrinkVisual.tier === 'signature' ? ' ✦' : ''))
-    : 'No drink yet — start a session';
-}
-function updateDisplay(rem) {
-  const h = Math.floor(rem/3600), m = Math.floor((rem%3600)/60), s = rem%60;
-  document.getElementById('poDisplay').textContent = pad(h)+':'+pad(m)+':'+pad(s);
-  const pct = poTotal > 0 ? (poTotal - rem) / poTotal * 100 : 0;
-  document.getElementById('poProgressFill').style.width = pct + '%';
-  document.getElementById('poPct').textContent = Math.round(pct) + '%';
-  updateDrinkCup(poDrinkPct);
-}
-
-// Listen for main window sync
-window.addEventListener('storage', (e) => {
-  if (e.key === DRINK_SYNC_KEY) {
-    try {
-      poDrinkVisual = JSON.parse(e.newValue);
-      poLastDrinkPct = -1;
-      const pct = poTotal > 0 ? (poTotal - poRemaining) / poTotal * 100 : 0;
-      updateDrinkCup(poDrinkPct);
-    } catch(err) {}
-    return;
-  }
-  if (e.key !== SYNC_KEY) return;
-  try {
-    const data = JSON.parse(e.newValue);
-    poRemaining = data.remaining;
-    poTotal = data.total;
-    if (Number.isFinite(data.drinkPct)) poDrinkPct = data.drinkPct;
-    if (data.running !== poRunning) {
-      poRunning = data.running;
-      const btn = document.getElementById('poStartBtn');
-      if (poRunning) { btn.textContent = '⏸ Pause'; btn.classList.add('pause'); startLocalTick(); }
-      else { btn.textContent = '▶ Start'; btn.classList.remove('pause'); clearInterval(poInterval); }
-    }
-    updateDisplay(poRemaining);
-    document.getElementById('poSyncStatus').textContent = '🔄 Synced ' + new Date().toLocaleTimeString();
-    if (data.action === 'complete') { clearInterval(poInterval); poRunning = false; }
-  } catch(err) {}
-});
-
-function sendCmd(cmd, extra) {
-  localStorage.setItem(CMD_KEY, JSON.stringify({ cmd, ts: Date.now(), ...extra }));
-}
-
-function startLocalTick() {
-  clearInterval(poInterval);
-  poInterval = setInterval(() => {
-    poRemaining--;
-    if (poRemaining < 0) { clearInterval(poInterval); poRemaining = 0; poRunning = false; }
-    updateDisplay(poRemaining);
-  }, 1000);
-}
-
-document.getElementById('poStartBtn').addEventListener('click', () => {
-  poRunning = !poRunning;
-  const btn = document.getElementById('poStartBtn');
-  if (poRunning) { btn.textContent = '⏸ Pause'; btn.classList.add('pause'); startLocalTick(); sendCmd('toggle'); }
-  else { btn.textContent = '▶ Start'; btn.classList.remove('pause'); clearInterval(poInterval); sendCmd('toggle'); }
-});
-
-document.getElementById('poResetBtn').addEventListener('click', () => { sendCmd('reset'); clearInterval(poInterval); poRunning = false; document.getElementById('poStartBtn').textContent = '▶ Start'; document.getElementById('poStartBtn').classList.remove('pause'); });
-
-document.getElementById('poExpand').addEventListener('click', () => { window.resizeTo(520, 720); });
-
-// Sounds
-document.querySelectorAll('.po-sound-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const sound = btn.dataset.sound, url = btn.dataset.url;
-    if (!audios[sound]) { audios[sound] = new Audio(url); audios[sound].loop = true; }
-    if (!audios[sound].paused) { audios[sound].pause(); btn.classList.remove('active'); }
-    else { audios[sound].play(); btn.classList.add('active'); }
-  });
-});
-document.querySelectorAll('.po-vol-slider').forEach(slider => {
-  slider.addEventListener('input', (e) => {
-    const sound = e.target.dataset.sound;
-    if (audios[sound]) audios[sound].volume = e.target.value / 100;
-    const vols = JSON.parse(localStorage.getItem('letsfocus_volumes') || '{}');
-    vols[sound] = e.target.value;
-    localStorage.setItem('letsfocus_volumes', JSON.stringify(vols));
-  });
-});
-
-// Init if already running
-if (poRunning) { startLocalTick(); document.getElementById('poStartBtn').classList.add('pause'); }
-updateDisplay(poRemaining);
-window.addEventListener('beforeunload', () => { Object.values(audios).forEach(a => a.pause()); });
-
-// White noise collapsible toggle (collapsed by default)
-document.getElementById('poSoundsToggle').addEventListener('click', () => {
-  const body = document.getElementById('poSoundsBody');
-  const arrow = document.getElementById('poSoundsArrow');
-  const isOpen = body.classList.toggle('expanded');
-  arrow.classList.toggle('open', isOpen);
-});
-<\/script></body></html>`;
+<div id="poInitialState" hidden>${escapeHTML(JSON.stringify({state, drinkPct:initialDrinkPct, drinkVisual}))}</div>
+<script src="script-timer.js?v=security-20261009"><\/script>
+<script src="script-timer-popout.js?v=security-20261009"><\/script></body></html>`;
   }
 
   // Listen for commands from pop-out
@@ -1885,5 +1765,5 @@ document.getElementById('poSoundsToggle').addEventListener('click', () => {
     setTimeout(offerRecovery, 0);
   }
 
-  return { init, showTimerPage, hideTimerPage, getPendingSession, resumePendingSession, discardPendingSession, startGoal, playChime: playSoftChime };
+  return { init, showTimerPage, hideTimerPage, hasActiveSession: () => drinkSessionActive, renderPopOutCup: buildPoCupSVG, getPendingSession, resumePendingSession, discardPendingSession, startGoal, playChime: playSoftChime };
 })();

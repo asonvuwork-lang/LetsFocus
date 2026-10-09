@@ -371,58 +371,31 @@ document.addEventListener('letsfocus:ready', function() {
 
   document.getElementById('importFileInput')?.addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
-    const ok = await showConfirm('Import this backup? Your current data will be replaced.');
+    const ok = await showConfirm('Import this backup? Included data will be replaced and a recovery copy kept on this device. Close other LetsFocus tabs first.');
     if (!ok) return;
     try {
+      if(file.size>1500000)throw new Error('This backup is too large.');
+      if(typeof TimerModule!=='undefined'&&TimerModule.getPendingSession())throw new Error('Finish or discard your saved focus session before importing.');
       const text = await file.text();
-      const data = JSON.parse(text);
-      if (data.goals)      localStorage.setItem('goals', JSON.stringify(data.goals));
-      if (data.categories) localStorage.setItem('letsfocus_categories_v2', JSON.stringify(data.categories));
-      if (data.stats)      localStorage.setItem('letsfocus_stats', JSON.stringify(data.stats));
-      if (data.xp)         localStorage.setItem('letsfocus_xp', JSON.stringify(data.xp));
-      if (data.volumes)    localStorage.setItem('letsfocus_volumes', JSON.stringify(data.volumes));
+      CloudSaveModule.importBackupText(text);
       showCustomAlert('✅ Import successful! Refreshing…');
       setTimeout(() => location.reload(), 1200);
     } catch(err) {
-      showCustomAlert('❌ Invalid backup file. Please check the file and try again.');
+      showCustomAlert('❌ '+(err.message||'Invalid backup file. Please check the file and try again.'));
     }
     e.target.value = '';
   });
 
   // ---- Daily Quote ----
-  async function loadDailyQuote() {
+  function loadDailyQuote() {
     const el = document.getElementById('dailyQuoteText');
     const src = document.getElementById('dailyQuoteSource');
     if (!el) return;
-    const cacheKey = 'letsfocus_daily_quote';
-    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-    const today = new Date().toISOString().slice(0,10);
-    if (cached && cached.date === today) {
-      el.textContent = '"' + cached.text + '"';
-      if (src) src.textContent = cached.author ? '— ' + cached.author : '';
-      return;
-    }
-    try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 120,
-          messages: [{ role: 'user', content: 'Give me one short inspiring quote about focus, productivity, or perseverance. Reply with only JSON: {"text":"...","author":"..."}' }]
-        })
-      });
-      const data = await res.json();
-      const raw = data.content?.[0]?.text || '';
-      const parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
-      localStorage.setItem(cacheKey, JSON.stringify({ ...parsed, date: today }));
-      el.textContent = '"' + parsed.text + '"';
-      if (src) src.textContent = parsed.author ? '— ' + parsed.author : '';
-    } catch(e) {
-      const fallbacks = ["Focus is the art of knowing what to ignore.","One task at a time. One breath at a time.","Small consistent actions build extraordinary results."];
-      el.textContent = '"' + fallbacks[Math.floor(Math.random()*fallbacks.length)] + '"';
-      if (src) src.textContent = '';
-    }
+    // Keep this decorative feature local: no API account or data transfer needed.
+    const quotes = ["Focus is the art of knowing what to ignore.","One task at a time. One breath at a time.","Small consistent actions build extraordinary results."];
+    const day = Math.floor(Date.now() / 86400000);
+    el.textContent = '"' + quotes[day % quotes.length] + '"';
+    if (src) src.textContent = '';
   }
   loadDailyQuote();
 

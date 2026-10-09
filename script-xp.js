@@ -2,6 +2,11 @@
 // XP & LEVELING MODULE
 // =============================================
 const XPModule = (function () {
+  // Encode saved values before inserting them into HTML or quoted attributes.
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+
 
   const STORAGE_KEY = 'letsfocus_xp';
   const DAILY_CAP = 150;
@@ -235,14 +240,14 @@ const XPModule = (function () {
     let at=c.dataset.activeTab||'today';
     function render(tab){
       c.dataset.activeTab=tab;tt?.classList.toggle('active',tab==='today');wt?.classList.toggle('active',tab==='week');
-      const f=log.filter(e=>{const d=new Date(e.date);return tab==='today'?d.toISOString().slice(0,10)===ts:d>=sda;});
+      const f=log.filter(e=>{const d=new Date(e.date);if(!Number.isFinite(d.getTime()))return false;return tab==='today'?d.toISOString().slice(0,10)===ts:d>=sda;});
       c.innerHTML='';
       if(!f.length){c.innerHTML='<div class="xp-log-empty">No XP activity '+(tab==='today'?'today':'this week')+' yet</div>';return;}
       f.forEach(e=>{
         const r=document.createElement('div');r.className='xp-log-row '+(e.amount>0?'xp-gain':e.amount<0?'xp-loss':'xp-neutral');
         const tm=new Date(e.date).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
         const ds=new Date(e.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
-        r.innerHTML='<span class="xp-log-amount">'+(e.amount>0?'+':'')+e.amount+' XP</span><span class="xp-log-reason">'+e.reason+'</span><span class="xp-log-time">'+(tab==='week'?ds+' ':'')+tm+'</span>';
+        r.innerHTML='<span class="xp-log-amount">'+(e.amount>0?'+':'')+escapeHTML(e.amount)+' XP</span><span class="xp-log-reason">'+escapeHTML(e.reason)+'</span><span class="xp-log-time">'+(tab==='week'?ds+' ':'')+tm+'</span>';
         c.appendChild(r);
       });
     }
@@ -330,7 +335,11 @@ const XPModule = (function () {
       el.appendChild(card);
     });
     const link=document.createElement('div');link.style.cssText='text-align:center;margin-top:10px;';
-    link.innerHTML='<button onclick="document.querySelector(\'.tab-btn[data-tab=\\\'achievements\\\']\').click()" style="background:none;border:none;color:#8b6f47;font-family:\'Playfair Display\',serif;font-size:0.85rem;cursor:pointer;text-decoration:underline;">View all '+ACHIEVEMENTS.length+' achievements →</button>';
+    const viewAll=document.createElement('button');
+    viewAll.style.cssText="background:none;border:none;color:#8b6f47;font-family:'Playfair Display',serif;font-size:0.85rem;cursor:pointer;text-decoration:underline;";
+    viewAll.textContent='View all '+ACHIEVEMENTS.length+' achievements →';
+    viewAll.addEventListener('click',()=>document.querySelector('.tab-btn[data-tab="achievements"]')?.click());
+    link.appendChild(viewAll);
     el.appendChild(link);
   }
 

@@ -3,21 +3,83 @@ const CloudSaveModule = (() => {
   const types={goals:'array',letsfocus_categories_v2:'array',letsfocus_stats:'object',letsfocus_xp:'object',letsfocus_volumes:'object',letsfocus_shelf:'array',letsfocus_shop:'object',letsfocus_beans:'number',letsfocus_session_notes:'array'};
   const recoveryKey='letsfocus_cloud_recovery';
   let generation=0,busy=false;
+  const maxBytes=1500000;
+  function invalid(){throw new Error('This save contains invalid data.');}
+  function object(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
+  function number(value){return typeof value==='number'&&Number.isFinite(value);}
+  function bounded(value){
+    // Inspect before stringify so hostile nesting cannot exhaust the call stack.
+    const queue=[[value,0]],seen=new Set();let count=0;
+    while(queue.length){const [item,depth]=queue.pop();if(++count>100000||depth>24)invalid();
+      if(item===null||typeof item==='string'||typeof item==='boolean')continue;
+      if(typeof item==='number'){if(!Number.isFinite(item))invalid();continue;}
+      if(typeof item!=='object'||seen.has(item))invalid();seen.add(item);
+      for(const [key,child] of Object.entries(item)){if(['__proto__','constructor','prototype'].includes(key))invalid();queue.push([child,depth+1]);}
+    }
+    if(new TextEncoder().encode(JSON.stringify(value)).length>maxBytes)throw new Error('This save is too large. Use a local backup instead.');
+  }
+  function fields(value,rules){if(!object(value))invalid();for(const [key,test] of Object.entries(rules))if(Object.hasOwn(value,key)&&value[key]!==null&&!test(value[key]))invalid();}
+  const string=v=>typeof v==='string',bool=v=>typeof v==='boolean';
+  const identifier=v=>string(v)||number(v),strings=v=>Array.isArray(v)&&v.every(string);
+  function records(value,check){if(!Array.isArray(value))invalid();value.forEach(item=>{if(!object(item))invalid();check(item);});}
+  function numericMap(value){return object(value)&&Object.values(value).every(number);}
+  function goal(value){if(!object(value)||!string(value.text))invalid();fields(value,{id:identifier,text:string,category:string,completed:bool,completionRewarded:bool,deadline:string,priority:string,recurring:string});if(Object.hasOwn(value,'subgoals')&&value.subgoals!==null)records(value.subgoals,goal);}
+  function validateValue(key,value){
+    bounded(value);const type=types[key];
+    if((type==='array'&&!Array.isArray(value))||(type==='object'&&!object(value))||(type==='number'&&(!number(value)||value<0)))invalid();
+    if(key==='goals')records(value,goal);
+    if(key==='letsfocus_categories_v2')records(value,item=>{if(!string(item.name))invalid();fields(item,{id:identifier,name:string,color:string,drink:string,stage:string});});
+    if(key==='letsfocus_shelf')records(value,item=>fields(item,{drinkKey:string,drinkType:string,liquidColor:string,tier:string,sessionSeconds:number,goalName:string,category:string,timestamp:number}));
+    if(key==='letsfocus_session_notes')records(value,item=>fields(item,{text:string,date:string}));
+    if(key==='letsfocus_volumes'&&!Object.values(value).every(v=>(number(v)||(typeof v==='string'&&v.trim()!==''&&Number.isFinite(Number(v))))&&Number(v)>=0&&Number(v)<=100))invalid();
+    if(key==='letsfocus_stats'){
+      fields(value,{totalSeconds:number,sessionsCompleted:number,goalsCompleted:number,streak:number,lastSessionDate:string,daily:numericMap});
+      if(value.bestSession!=null)fields(value.bestSession,{seconds:number,goal:string,date:string});
+    }
+    if(key==='letsfocus_xp'){
+      fields(value,{totalXP:number,totalFocusSeconds:number,sessionsCompleted:number,goalsCompleted:number,earlyBirdSessions:number,nightSessions:number,pomoCycles:number,overdueStreak:number,lateGoalsCompleted:number,studyGoalsDone:number,categoryMasterCount:number,onTimeGoals:number,fullSubgoalGoals:number,weeklyGoalDays:number,goalsToday:number,todayEarlySession:bool,todayEveningSession:bool,allDayAchiever:bool,comebackKid:bool,dailyXP:numericMap,categoryCount:numericMap,unlockedAchievements:strings,goalDays:v=>object(v)&&Object.values(v).every(bool)});
+      if(value.xpLog!=null)records(value.xpLog,item=>fields(item,{amount:number,reason:string,date:string}));
+      for(const [field,item] of Object.entries(value))if(!['dailyXP','categoryCount','unlockedAchievements','goalDays','xpLog'].includes(field)&&item!==null&&typeof item==='object')invalid();
+    }
+    if(key==='letsfocus_shop'){
+      fields(value,{owned_drinks:strings,owned_equipment:strings,redeemed_codes:strings,active_drink:string,slots_date:string});
+      if(value.rollHistory!=null)records(value.rollHistory,item=>fields(item,{id:string,name:string,rarity:string,emoji:string,isNew:bool,ts:number}));
+      if(value.slots!=null)records(value.slots,item=>fields(item,{id:string,type:string,owned:bool,discount:number,comboId:string,comboBonus:number}));
+    }
+  }
   function validate(payload){
-    if(!payload||payload.version!==1||!payload.data||Array.isArray(payload.data)||typeof payload.data!=='object')throw new Error('This save has an unsupported format.');
-    if(new TextEncoder().encode(JSON.stringify(payload)).length>1500000)throw new Error('This save is too large. Use a local backup instead.');
+    bounded(payload);
+    if(!payload||payload.version!==1||!object(payload.data))throw new Error('This save has an unsupported format.');
     for(const [key,value] of Object.entries(payload.data)){
       if(!Object.hasOwn(types,key))throw new Error('This save contains unsupported data.');
       if(value===null)continue;
-      if(typeof value!=='string')throw new Error('This save contains invalid data.');
-      const parsed=JSON.parse(value),type=types[key];
-      if((type==='array'&&!Array.isArray(parsed))||(type==='object'&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))||(type==='number'&&(!Number.isFinite(parsed)||parsed<0)))throw new Error('This save contains invalid data.');
+      if(typeof value!=='string')invalid();
+      validateValue(key,JSON.parse(value));
     }
     if(Object.keys(payload.data).length!==Object.keys(types).length)throw new Error('This save is incomplete.');
     return payload;
   }
   function capture(){const data={};for(const key of Object.keys(types))data[key]=localStorage.getItem(key);return validate({version:1,data});}
-  function apply(payload){validate(payload);const previous=capture();localStorage.setItem(recoveryKey,JSON.stringify(previous));try{for(const [key,value] of Object.entries(payload.data)){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}}catch(error){for(const [key,value] of Object.entries(previous.data)){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}throw new Error('Restore failed. Your previous data was retained.');}}
+  function apply(payload){
+    validate(payload);const previous=capture();
+    // Do not change live data unless the recovery copy was written successfully.
+    localStorage.setItem(recoveryKey,JSON.stringify(previous));
+    try{for(const [key,value] of Object.entries(payload.data)){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}}
+    catch(error){
+      for(const [key,value] of Object.entries(previous.data)){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(rollbackError){/* Preserve recovery even if storage continues failing. */}}
+      const restored=Object.entries(previous.data).every(([key,value])=>localStorage.getItem(key)===value);
+      throw new Error(restored?'Restore failed. Your previous data was retained.':'Restore failed. A recovery copy is saved on this device. Free storage and use Recover previous browser copy.');
+    }
+  }
+  function importBackupText(text){
+    if(typeof text!=='string'||new TextEncoder().encode(text).length>maxBytes)throw new Error('This backup is too large.');
+    const backup=JSON.parse(text);bounded(backup);if(!object(backup))invalid();
+    const names={goals:'goals',categories:'letsfocus_categories_v2',stats:'letsfocus_stats',xp:'letsfocus_xp',volumes:'letsfocus_volumes'};
+    const next=capture();let found=false;
+    for(const [name,key] of Object.entries(names))if(Object.hasOwn(backup,name)){validateValue(key,backup[name]);next.data[key]=JSON.stringify(backup[name]);found=true;}
+    if(!found)throw new Error('This file contains no supported backup data.');
+    apply(next);
+  }
   function assertCurrent(id,stamp){if(SupabaseModule.uid()!==id||generation!==stamp)throw new Error('Your account changed. Reopen Account to continue.');}
   function mount(parent){
     const section=document.createElement('section');section.className='cloud-save-controls';
@@ -29,11 +91,11 @@ const CloudSaveModule = (() => {
     function confirmAction(message){return new Promise(resolve=>{const box=document.createElement('div');box.className='cloud-confirm';const text=document.createElement('p');text.textContent=message;const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.textContent='Confirm';no.textContent='Cancel';const finish=value=>{box.remove();cancelConfirmation=null;resolve(value);};yes.onclick=()=>finish(true);no.onclick=()=>finish(false);cancelConfirmation=()=>finish(false);box.append(text,yes,no);section.append(box);no.focus();});}
     async function run(action){if(busy)return;busy=true;enable();try{assertCurrent(id,stamp);await action();}catch(error){status.textContent=error.message;checked=false;}finally{busy=false;if(section.isConnected)enable();}}
     buttons[0].onclick=()=>run(async()=>{const {data,error}=await SupabaseModule.getClient().from('cloud_saves').select('revision,payload,updated_at').eq('user_id',id).maybeSingle();assertCurrent(id,stamp);if(error)throw new Error('Could not read your cloud save. Check your connection and try again.');remote=data;checked=true;status.textContent=data?`Cloud copy saved ${new Date(data.updated_at).toLocaleString()}. Choose which copy to keep.`:'No cloud copy yet. Your browser data has not been uploaded.';});
-    buttons[1].onclick=()=>run(async()=>{if(!await confirmAction('Upload this browser’s study data to your signed-in account? This replaces your previous cloud copy. Other accounts cannot read it.'))return;assertCurrent(id,stamp);const payload=capture();const {data,error}=await SupabaseModule.getClient().rpc('save_private_cloud',{expected_revision:remote?.revision||0,new_payload:payload});assertCurrent(id,stamp);if(error)throw new Error('Save failed or another device saved first. Check the cloud copy again before retrying.');if(!data?.[0])throw new Error('The save could not be confirmed. Check the cloud copy.');remote={...data[0],payload};status.textContent='Saved to your account. Later changes need another save.';});
+    buttons[1].onclick=()=>run(async()=>{if(!await confirmAction('Upload this browser’s study data to your signed-in account? This replaces your previous cloud copy. Other accounts cannot read it.'))return;assertCurrent(id,stamp);const payload=capture();const {data,error}=await SupabaseModule.getClient().rpc('save_private_cloud',{expected_revision:remote?.revision||0,new_payload:payload});assertCurrent(id,stamp);if(error)throw new Error(error.message==='Please wait five seconds between cloud saves'?'Please wait five seconds before saving again, then check the cloud copy.':'Save failed or another device saved first. Check the cloud copy again before retrying.');if(!data?.[0])throw new Error('The save could not be confirmed. Check the cloud copy.');remote={...data[0],payload};status.textContent='Saved to your account. Later changes need another save.';});
     async function restore(payload){if(typeof TimerModule!=='undefined'&&TimerModule.getPendingSession())throw new Error('Finish or discard your saved focus session before restoring.');if(!await confirmAction('Replace this browser’s study data? A recovery copy will be kept on this device. Close other LetsFocus tabs first.'))return;assertCurrent(id,stamp);apply(payload);location.reload();}
     buttons[2].onclick=()=>run(()=>restore(remote.payload));buttons[3].onclick=()=>run(()=>restore(JSON.parse(localStorage.getItem(recoveryKey))));enable();
     return ()=>{cancelConfirmation?.();section.remove();};
   }
   if(typeof SupabaseModule!=='undefined'){let lastId=null;SupabaseModule.onAuthChange(user=>{const next=user?.id||null;if(next!==lastId){generation++;lastId=next;}});}
-  return {mount,capture,validate,apply};
+  return {mount,capture,validate,apply,importBackupText};
 })();

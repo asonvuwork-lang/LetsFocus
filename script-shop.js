@@ -2,6 +2,11 @@
 // SHOP MODULE — Beans Economy & Daily Shop
 // =============================================
 const ShopModule = (function () {
+  // Encode saved values before inserting them into HTML or quoted attributes.
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+
 
   const STORAGE_KEY = 'letsfocus_shop';
   const BEANS_KEY   = 'letsfocus_beans';
@@ -124,7 +129,20 @@ const ShopModule = (function () {
 
   function getShopSlots() {
     const d = loadShop();
-    if (d.slots_date === todayUTC() && d.slots && d.slots.length === 4) return d.slots;
+    if (d.slots_date === todayUTC() && Array.isArray(d.slots) && d.slots.length === 4) {
+      // Stored slots may come from a backup: descriptions and SVG identifiers must
+      // come from the shipped catalog, never from serialized display markup.
+      const restored = d.slots.map(slot => {
+        if (!slot || typeof slot !== 'object') return null;
+        const item = [...DRINKS, ...EQUIPMENT].find(item => item.id === slot.id);
+        if (!item) return null;
+        return { ...item, type: DRINKS.some(drink => drink.id === item.id) ? 'drink' : 'equipment',
+          owned: !!slot.owned, discount: Number.isFinite(slot.discount) ? Math.max(0, Math.min(100, slot.discount)) : 0,
+          comboId: typeof slot.comboId === 'string' ? slot.comboId : '',
+          comboBonus: Number.isFinite(slot.comboBonus) ? Math.max(0, slot.comboBonus) : 0 };
+      });
+      if (restored.every(Boolean)) return restored;
+    }
     const slots = generateSlots();
     d.slots_date = todayUTC();
     d.slots = slots;
@@ -371,7 +389,7 @@ const ShopModule = (function () {
           ? `<div class="chalk-owned-stamp">✓ In Your Collection</div>`
           : `<button class="chalk-buy-btn" data-index="${i}">Order</button>`
         }
-        ${slot.comboId ? `<div class="chalk-combo-note">Part of <em>${slot.comboId}</em></div>` : ''}
+        ${slot.comboId ? `<div class="chalk-combo-note">Part of <em>${escapeHTML(slot.comboId)}</em></div>` : ''}
       `;
 
       // ---- Hover fill animation (drinks only, desktop only) ----
@@ -603,9 +621,9 @@ const ShopModule = (function () {
     if (!history.length) { strip.innerHTML = ''; return; }
 
     strip.innerHTML = history.map(h => `
-      <div class="roll-history-pip rarity-${h.rarity}" title="${h.name}">
-        ${h.emoji}
-        <span class="pip-tip">${h.name} · ${h.rarity}${h.isNew ? ' · ✨ New' : ''}</span>
+      <div class="roll-history-pip rarity-${escapeHTML(h.rarity)}" title="${escapeHTML(h.name)}">
+        ${escapeHTML(h.emoji)}
+        <span class="pip-tip">${escapeHTML(h.name)} · ${escapeHTML(h.rarity)}${h.isNew ? ' · ✨ New' : ''}</span>
       </div>
     `).join('');
   }
@@ -644,9 +662,9 @@ const ShopModule = (function () {
         <div class="roll-history-label">Recent rolls</div>
         <div class="roll-history-strip" id="rollHistoryStrip">
           ${history.map(h => `
-            <div class="roll-history-pip rarity-${h.rarity}">
-              ${h.emoji}
-              <span class="pip-tip">${h.name} · ${h.rarity}${h.isNew ? ' · ✨ New' : ''}</span>
+            <div class="roll-history-pip rarity-${escapeHTML(h.rarity)}">
+              ${escapeHTML(h.emoji)}
+              <span class="pip-tip">${escapeHTML(h.name)} · ${escapeHTML(h.rarity)}${h.isNew ? ' · ✨ New' : ''}</span>
             </div>
           `).join('')}
         </div>
