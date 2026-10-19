@@ -75,17 +75,62 @@ const CollectionModule = (function () {
     legendary: { label:'Legendary', chalk:'#ffd700', icon:'👑' },
   };
 
+  let collectionView = 'collected';
+  let favoritesOnly = false;
+  const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  function viewControls() {
+    return `<div class="col-view-controls" aria-label="Collection views">
+      <button type="button" data-collection-view="collected" aria-pressed="${collectionView==='collected'}">Collected drinks</button>
+      <button type="button" data-collection-view="recipes" aria-pressed="${collectionView==='recipes'}">My recipes</button>
+      ${collectionView==='recipes' ? `<button type="button" id="colFavoritesFilter" aria-pressed="${favoritesOnly}">♡ Favorites</button>` : ''}
+    </div>`;
+  }
+  function wireViews(container) {
+    container.querySelectorAll('[data-collection-view]').forEach(button => button.addEventListener('click', () => {
+      collectionView = button.dataset.collectionView; renderCollectionTab();
+      container.querySelector(`[data-collection-view="${collectionView}"]`)?.focus();
+    }));
+    container.querySelector('#colFavoritesFilter')?.addEventListener('click',()=>{ favoritesOnly=!favoritesOnly; renderCollectionTab(); container.querySelector('#colFavoritesFilter')?.focus(); });
+    container.querySelectorAll('[data-open-workshop]').forEach(button=>button.addEventListener('click',()=>document.querySelector('.tab-btn[data-tab="workshop"]')?.click()));
+  }
+  function renderRecipes(container) {
+    const available = typeof WorkshopModule !== 'undefined';
+    const recipes = available ? WorkshopModule.getRecipes().filter(recipe=>!favoritesOnly||recipe.favorite) : [];
+    container.innerHTML = `<div class="col-page"><div class="col-header"><div><h2 class="col-title">🎨 My recipes</h2><p class="col-subtitle">Your signature drinks, ready for another focus session.</p></div></div>${viewControls()}<div class="col-recipe-grid" id="colRecipeGrid"></div><p class="col-recipe-status" role="status" aria-live="polite" id="colRecipeStatus"></p></div>`;
+    wireViews(container);
+    const grid=container.querySelector('#colRecipeGrid');
+    if (!recipes.length) {
+      grid.innerHTML=`<div class="col-empty-recipes"><h3>${favoritesOnly?'No favorites yet':'Your recipe book is waiting'}</h3><p>${favoritesOnly?'Tap the heart on a saved recipe to keep it here.':'Create a drink in the Workshop, then save the recipe to brew it again.'}</p><button type="button" data-open-workshop>Visit Workshop</button></div>`;
+      grid.querySelector('[data-open-workshop]').addEventListener('click',()=>document.querySelector('.tab-btn[data-tab="workshop"]')?.click());
+    }
+    recipes.forEach(recipe=>{
+      const card=document.createElement('article');card.className='col-signature-card';card.dataset.recipeId=recipe.id;
+      card.innerHTML=`<div class="col-signature-preview"></div><span class="col-signature-label">Signature recipe</span><h3>${escapeHTML(recipe.name)}</h3><p class="col-recipe-ingredients">${[recipe.base,recipe.flavor,recipe.cream,recipe.topping].filter(value=>value&&value!=='none').map(escapeHTML).join(' · ')}</p><div class="col-recipe-actions"><button type="button" class="col-recipe-favorite" aria-pressed="${!!recipe.favorite}">${recipe.favorite?'♥ Favorited':'♡ Favorite'}</button><button type="button" class="col-recipe-brew">Brew this</button><button type="button" class="col-recipe-edit">Edit recipe</button><button type="button" class="col-recipe-delete">Delete recipe</button></div><div class="col-delete-confirm" hidden><p>Delete this saved recipe? Completed drinks on your shelf stay.</p><button type="button" class="col-delete-yes">Delete recipe</button><button type="button" class="col-delete-no">Keep recipe</button></div>`;
+      card.querySelector('.col-signature-preview').innerHTML=WorkshopModule.renderPreview(recipe,100,{animate:false});
+      card.querySelector('.col-recipe-favorite').addEventListener('click',()=>{try{if(!WorkshopModule.toggleFavorite(recipe.id)){container.querySelector('#colRecipeStatus').textContent='Could not save that change. Please try again.';return;}renderCollectionTab();const updated=[...container.querySelectorAll('.col-signature-card')].find(node=>node.dataset.recipeId===recipe.id);(updated?.querySelector('.col-recipe-favorite')||container.querySelector('#colFavoritesFilter'))?.focus();}catch(e){container.querySelector('#colRecipeStatus').textContent='Could not save that change. Please try again.';}});
+      card.querySelector('.col-recipe-brew').addEventListener('click',()=>WorkshopModule.brewRecipe(recipe.id));
+      card.querySelector('.col-recipe-edit').addEventListener('click',()=>WorkshopModule.editRecipe(recipe.id));
+      const confirmation=card.querySelector('.col-delete-confirm');
+      card.querySelector('.col-recipe-delete').addEventListener('click',()=>{confirmation.hidden=false;card.querySelector('.col-delete-no').focus();});
+      card.querySelector('.col-delete-no').addEventListener('click',()=>{confirmation.hidden=true;card.querySelector('.col-recipe-delete').focus();});
+      card.querySelector('.col-delete-yes').addEventListener('click',()=>{try{if(!WorkshopModule.deleteRecipe(recipe.id)){container.querySelector('#colRecipeStatus').textContent='Could not delete that recipe. Please try again.';return;}renderCollectionTab();container.querySelector('[data-collection-view="recipes"]')?.focus();}catch(e){container.querySelector('#colRecipeStatus').textContent='Could not delete that recipe. Please try again.';}});
+      grid.appendChild(card);
+    });
+  }
   function renderCollectionTab() {
     const container = document.getElementById('collectionTabContent');
     if (!container) return;
+    if (collectionView==='recipes') { renderRecipes(container); return; }
+    const catalog = ShopModule.getCollectionDrinks ? ShopModule.getCollectionDrinks() : ShopModule.DRINKS;
 
     const owned    = ShopModule.getOwned();
-    const ownedD   = owned.drinks    || [];
+    const ownedD = [...new Set([...(owned.drinks || []),...catalog.filter(drink=>drink.starter).map(drink=>drink.id)])].filter(id=>catalog.some(drink=>drink.id===id));
     const ownedE   = owned.equipment || [];
     const activeD  = owned.activeDrink;
 
     const totalOwned = ownedD.length + ownedE.length;
-    const totalAll   = ShopModule.DRINKS.length + ShopModule.EQUIPMENT.length;
+    const totalAll   = catalog.length + ShopModule.EQUIPMENT.length;
+    const discovered = ShopModule.getDiscoveredDrinkCount ? ShopModule.getDiscoveredDrinkCount() : 0;
 
     container.innerHTML = `
       <div class="col-page">
@@ -99,6 +144,8 @@ const CollectionModule = (function () {
           </div>
         </div>
 
+        ${viewControls()}
+        <div class="col-workshop-achievement"><div><strong>🎨 Creative Barista ${discovered>=8?'— Unlocked':''}</strong><p>Collect 8 different shop drinks to unlock the Drink Workshop. Free house recipes stay yours.</p><progress max="8" value="${Math.min(8,discovered)}" aria-label="Workshop achievement progress"></progress> <span>${Math.min(8,discovered)} / 8 discovered</span></div><button type="button" data-open-workshop>${discovered>=8?'Open Workshop':'Preview Workshop'}</button></div>
         <div class="col-body">
           <!-- DRINKS — one shelf per rarity -->
           <section class="col-section">
@@ -126,10 +173,11 @@ const CollectionModule = (function () {
       </div>
     `;
 
+    wireViews(container);
     // ---- Drinks shelves by rarity ----
     const drinksBySections = document.getElementById('col-drinks-sections');
     RARITY_ORDER.forEach(rarity => {
-      const group = ShopModule.DRINKS.filter(d => d.rarity === rarity);
+      const group = catalog.filter(d => d.rarity === rarity);
       if (!group.length) return;
       const meta = RARITY_META[rarity];
       const ownedInGroup = group.filter(d => ownedD.includes(d.id)).length;
@@ -151,13 +199,15 @@ const CollectionModule = (function () {
       group.forEach(drink => {
         const isOwn    = ownedD.includes(drink.id);
         const isActive = activeD === drink.id;
-        const card = document.createElement('div');
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.disabled = !isOwn;
         card.className = `col-drink-card col-rarity-${rarity}${isOwn ? ' col-owned' : ' col-locked'}${isActive ? ' col-active' : ''}`;
         card.innerHTML = `
           <div class="col-rarity-dot" style="background:${meta.chalk}"></div>
           <div class="col-drink-emoji">${isOwn ? drink.emoji : '?'}</div>
           <div class="col-drink-name">${isOwn ? drink.name : '???'}</div>
-          ${isActive ? '<div class="col-active-badge">Active</div>' : ''}
+          ${isActive ? '<div class="col-active-badge">Active</div>' : drink.starter ? '<div class="col-active-badge">House recipe</div>' : ''}
           ${!isOwn   ? '<div class="col-lock-icon">🔒</div>'       : ''}
         `;
         if (isOwn) card.addEventListener('click', () => showDrinkInfo(drink, ownedE, activeD));
@@ -188,7 +238,7 @@ const CollectionModule = (function () {
     const equipment = tiers.equipment || [];
     const allEquipOwned  = equipment.length === 0 || equipment.every(id => ownedEquip.includes(id));
     const firstEquipOwned = equipment.length === 0 || (equipment[0] && ownedEquip.includes(equipment[0]));
-    const currentTier = allEquipOwned ? 3 : firstEquipOwned ? 2 : 1;
+    const currentTier = equipment.length ? (allEquipOwned ? 3 : firstEquipOwned ? 2 : 1) : 1;
     const isActive = activeDrinkId === drink.id;
 
     const eqTag = (id) => {
@@ -258,6 +308,7 @@ const CollectionModule = (function () {
   }
 
   function init() {
+    if (typeof window !== 'undefined') window.addEventListener('letsfocus:workshop-changed',()=>{if(collectionView==='recipes')renderCollectionTab();});
     document.querySelectorAll('.tab-btn[data-tab="collection"]').forEach(btn => {
       btn.addEventListener('click', () => renderCollectionTab());
     });

@@ -24,12 +24,28 @@ const CloudSaveModule = (() => {
   function records(value,check){if(!Array.isArray(value))invalid();value.forEach(item=>{if(!object(item))invalid();check(item);});}
   function numericMap(value){return object(value)&&Object.values(value).every(number);}
   function goal(value){if(!object(value)||!string(value.text))invalid();fields(value,{id:identifier,text:string,category:string,completed:bool,completionRewarded:bool,deadline:string,priority:string,recurring:string});if(Object.hasOwn(value,'subgoals')&&value.subgoals!==null)records(value.subgoals,goal);}
+  function workshopRecipe(value){
+    if(!object(value))invalid();
+    const choices={cup:['glass','mug','stem'],base:['coffee','matcha','milk','berry'],flavor:['vanilla','caramel','rose','cocoa'],cream:['none','foam','whipped'],topping:['none','pearls','petals','cocoa']};
+    if(!string(value.id)||!/^recipe_[a-zA-Z0-9_-]{1,80}$/.test(value.id)||!string(value.name)||!value.name.trim()||value.name.length>40)invalid();
+    for(const [key,options] of Object.entries(choices))if(!options.includes(value[key]))invalid();
+    if(typeof value.favorite!=='boolean'||!number(value.createdAt)||value.createdAt<0)invalid();
+    // Optional for older recipes; supplied customization must be safe to render in SVG.
+    for(const key of ['color','accentColor'])if(Object.hasOwn(value,key)&&value[key]!==null&&(!string(value[key])||!/^#[0-9a-f]{6}$/i.test(value[key])))invalid();
+    for(const [key,options] of Object.entries({effect:['marble','bubbles','shimmer','still'],motion:['gentle','lively','off']}))if(Object.hasOwn(value,key)&&!options.includes(value[key]))invalid();
+  }
+  function workshop(value){
+    if(!object(value)||value.version!==1||!Array.isArray(value.recipes)||value.recipes.length>40)invalid();
+    value.recipes.forEach(workshopRecipe);
+    if(new Set(value.recipes.map(r=>r.id)).size!==value.recipes.length)invalid();
+    if(value.selectedRecipeId!=null&&(!string(value.selectedRecipeId)||!value.recipes.some(r=>r.id===value.selectedRecipeId)))invalid();
+  }
   function validateValue(key,value){
     bounded(value);const type=types[key];
     if((type==='array'&&!Array.isArray(value))||(type==='object'&&!object(value))||(type==='number'&&(!number(value)||value<0)))invalid();
     if(key==='goals')records(value,goal);
     if(key==='letsfocus_categories_v2')records(value,item=>{if(!string(item.name))invalid();fields(item,{id:identifier,name:string,color:string,drink:string,stage:string});});
-    if(key==='letsfocus_shelf')records(value,item=>fields(item,{drinkKey:string,drinkType:string,liquidColor:string,tier:string,sessionSeconds:number,goalName:string,category:string,timestamp:number}));
+    if(key==='letsfocus_shelf')records(value,item=>{fields(item,{drinkKey:string,drinkType:string,liquidColor:string,tier:string,sessionSeconds:number,goalName:string,category:string,timestamp:number});if(item.customRecipe!=null)workshopRecipe(item.customRecipe);});
     if(key==='letsfocus_session_notes')records(value,item=>fields(item,{text:string,date:string}));
     if(key==='letsfocus_volumes'&&!Object.values(value).every(v=>(number(v)||(typeof v==='string'&&v.trim()!==''&&Number.isFinite(Number(v))))&&Number(v)>=0&&Number(v)<=100))invalid();
     if(key==='letsfocus_stats'){
@@ -43,6 +59,7 @@ const CloudSaveModule = (() => {
     }
     if(key==='letsfocus_shop'){
       fields(value,{owned_drinks:strings,owned_equipment:strings,redeemed_codes:strings,active_drink:string,slots_date:string});
+      if(value.workshop!=null)workshop(value.workshop);
       if(value.rollHistory!=null)records(value.rollHistory,item=>fields(item,{id:string,name:string,rarity:string,emoji:string,isNew:bool,ts:number}));
       if(value.slots!=null)records(value.slots,item=>fields(item,{id:string,type:string,owned:bool,discount:number,comboId:string,comboBonus:number}));
     }
@@ -74,7 +91,7 @@ const CloudSaveModule = (() => {
   function importBackupText(text){
     if(typeof text!=='string'||new TextEncoder().encode(text).length>maxBytes)throw new Error('This backup is too large.');
     const backup=JSON.parse(text);bounded(backup);if(!object(backup))invalid();
-    const names={goals:'goals',categories:'letsfocus_categories_v2',stats:'letsfocus_stats',xp:'letsfocus_xp',volumes:'letsfocus_volumes'};
+    const names={goals:'goals',categories:'letsfocus_categories_v2',stats:'letsfocus_stats',xp:'letsfocus_xp',volumes:'letsfocus_volumes',shop:'letsfocus_shop',shelf:'letsfocus_shelf',beans:'letsfocus_beans',notes:'letsfocus_session_notes'};
     const next=capture();let found=false;
     for(const [name,key] of Object.entries(names))if(Object.hasOwn(backup,name)){validateValue(key,backup[name]);next.data[key]=JSON.stringify(backup[name]);found=true;}
     if(!found)throw new Error('This file contains no supported backup data.');
@@ -83,7 +100,7 @@ const CloudSaveModule = (() => {
   function assertCurrent(id,stamp){if(SupabaseModule.uid()!==id||generation!==stamp)throw new Error('Your account changed. Reopen Account to continue.');}
   function mount(parent){
     const section=document.createElement('section');section.className='cloud-save-controls';
-    section.innerHTML='<h3>Private cloud save</h3><p>Save goals, categories, study totals, XP, drinks, beans, session notes, and volume settings to this account. Saves are manual; active timers and panel layouts stay on this device.</p><p class="cloud-status" role="status">Check for a saved copy before choosing what to keep.</p><button type="button" data-cloud="check">Check cloud save</button><button type="button" data-cloud="save" disabled>Save this browser to cloud</button><button type="button" data-cloud="restore" disabled>Restore cloud save</button><button type="button" data-cloud="undo">Recover previous browser copy</button>';
+    section.innerHTML='<h3>Private cloud save</h3><p>Save goals, categories, study totals, XP, drinks, Workshop recipes and favorites, beans, session notes, and volume settings to this account. Saves are manual; active timers and panel layouts stay on this device.</p><p class="cloud-status" role="status">Check for a saved copy before choosing what to keep.</p><button type="button" data-cloud="check">Check cloud save</button><button type="button" data-cloud="save" disabled>Save this browser to cloud</button><button type="button" data-cloud="restore" disabled>Restore cloud save</button><button type="button" data-cloud="undo">Recover previous browser copy</button>';
     parent.append(section);const status=section.querySelector('.cloud-status'),buttons=[...section.querySelectorAll('button')];let remote,checked=false;
     const id=SupabaseModule.uid(),stamp=generation;
     function enable(){buttons.forEach(b=>b.disabled=busy);buttons[1].disabled=busy||!checked;buttons[2].disabled=busy||!checked||!remote;buttons[3].disabled=busy||!localStorage.getItem(recoveryKey);}

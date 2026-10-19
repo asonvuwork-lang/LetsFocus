@@ -24,7 +24,10 @@ const XPModule = (function () {
     { level: 10, name: 'Legend of the Brew', icon: '🔥', xp: 7000 },
   ];
 
+  function collectionCount() { return typeof ShopModule !== 'undefined' && ShopModule.getDiscoveredDrinkCount ? ShopModule.getDiscoveredDrinkCount() : 0; }
+
   const ACHIEVEMENTS = [
+    { id:'creative_barista', icon:'🎨', name:'Creative Barista', desc:'Collect 8 different shop drinks to unlock the Drink Workshop', category:'Collection', xp:50, max:8, progress:()=>Math.min(collectionCount(),8), check:()=>collectionCount()>=8 },
     // STREAK
     { id: 'first_step',       icon: '👣', name: 'First Step',        desc: 'Complete your first focus session',            category: 'Streak',      xp: 20,  max: 1,   progress: d => Math.min(d.sessionsCompleted||0,1),             check: d => (d.sessionsCompleted||0)>=1 },
     { id: 'warm_up',          icon: '🌤', name: 'Warm Up',           desc: 'Reach a 3-day focus streak',                   category: 'Streak',      xp: 30,  max: 3,   progress: d => Math.min(d.streak||0,3),                        check: d => (d.streak||0)>=3 },
@@ -63,7 +66,7 @@ const XPModule = (function () {
     { id: 'redemption_arc',   icon: '🌈', name: 'Redemption Arc',     desc: 'Complete 5 overdue goals (better late!)',      category: 'Deadlines',   xp: 80,  max: 5,   progress: d => Math.min(d.lateGoalsCompleted||0,5),            check: d => (d.lateGoalsCompleted||0)>=5 },
   ];
 
-  const CATEGORIES = ['All', 'Streak', 'Goals', 'Focus Time', 'Pomodoro', 'Time of Day', 'Deadlines'];
+  const CATEGORIES = ['All','Collection', 'Streak', 'Goals', 'Focus Time', 'Pomodoro', 'Time of Day', 'Deadlines'];
 
   function load() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); } catch(e) { return {}; } }
   function save(d) {
@@ -347,6 +350,7 @@ const XPModule = (function () {
 
   function init(){
     checkOverdueOnOpen();
+    checkAchievements(load());
     setTimeout(refreshUI,200);
     setTimeout(()=>{renderXPLog();},400);
     // Wire XP log tabs ONCE so they don't stack up on repeated opens

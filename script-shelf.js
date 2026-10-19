@@ -91,6 +91,7 @@ const DrinkShelfModule = (function () {
     if (!info) return;
     const data = load();
     data.push({
+      customRecipe: info.customRecipe || null,
       drinkKey:       info.drinkKey,
       drinkType:      info.drinkType,
       liquidColor:    info.liquidColor,
@@ -134,7 +135,14 @@ const DrinkShelfModule = (function () {
   }
 
   // ---- Silhouette cup SVG (stats tab) ----
+  function signatureSVG(cup, uid) {
+    if (!cup.customRecipe || typeof WorkshopModule === 'undefined') return '';
+    const recipe = WorkshopModule.sanitizeRecipe(cup.customRecipe);
+    return recipe ? WorkshopModule.renderPreview(recipe, 100, {id:uid,animate:false}) : '';
+  }
   function silhouetteSVG(cup) {
+    const signature = signatureSVG(cup, 'shelf-' + cup.timestamp);
+    if (signature) return '<span style="display:inline-block;width:28px;height:36px">' + signature + '</span>';
     const lc   = getLiquidColor(cup);
     const aura = getAura(cup);
     const te   = tierEmoji(cup.tier);
@@ -155,6 +163,8 @@ const DrinkShelfModule = (function () {
 
   // ---- Mini SVG cup (timer strip) ----
   function miniSVG(cup) {
+    const signature = signatureSVG(cup, 'mini-' + cup.timestamp);
+    if (signature) return '<div class="shelf-mini-cup" style="width:30px;height:38px">' + signature + '</div>';
     const lc   = getLiquidColor(cup);
     const aura = getAura(cup);
     const te   = tierEmoji(cup.tier);
@@ -221,7 +231,7 @@ const DrinkShelfModule = (function () {
                 return `
                   <div class="shelf-cup-wrap"
                     data-key="${escapeHTML(cup.drinkKey)}"
-                    data-tip="${escapeHTML(cup.drinkKey)} · ${fmtTime(cup.sessionSeconds)} · ${fmtDate(cup.timestamp)}${cup.tier !== 'house' ? ' · ' + escapeHTML(cup.tier) : ''}">
+                    data-tip="${escapeHTML(cupName(cup))} · ${fmtTime(cup.sessionSeconds)} · ${fmtDate(cup.timestamp)}${cup.tier !== 'house' ? ' · ' + escapeHTML(cup.tier) : ''}">
                     ${silhouetteSVG(cup)}
                     <div class="shelf-cup-aura rarity-${aura.rarity}"
                       style="background:${aura.glow}"></div>
@@ -259,7 +269,7 @@ const DrinkShelfModule = (function () {
     container.querySelectorAll('.shelf-mini-cup').forEach((el,index)=>makeCupInteractive(el,recent[index]));
   }
 
-  function cupName(cup){return (typeof ShopModule!=='undefined'?ShopModule.DRINKS.find(d=>d.id===cup.drinkKey)?.name:null)||String(cup.drinkKey||'Drink').replace(/_/g,' ');}
+  function cupName(cup){if(cup.customRecipe && typeof WorkshopModule!=='undefined'){const recipe=WorkshopModule.sanitizeRecipe(cup.customRecipe);if(recipe)return recipe.name;}return (typeof ShopModule!=='undefined'?ShopModule.DRINKS.find(d=>d.id===cup.drinkKey)?.name:null)||String(cup.drinkKey||'Drink').replace(/_/g,' ');}
   function makeCupInteractive(el,cup){
     el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',`View study session: ${cupName(cup)}, ${fmtTime(cup.sessionSeconds)}`);
     el.onclick=()=>showCup(cup);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();showCup(cup);}};

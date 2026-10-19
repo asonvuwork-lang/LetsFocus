@@ -1,0 +1,31 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+function node(){return {innerHTML:'',textContent:'',dataset:{},style:{},children:[],handlers:{},queries:new Map(),classList:{add(){},remove(){}},addEventListener(type,fn){this.handlers[type]=fn;},setAttribute(){},appendChild(child){this.children.push(child);},querySelector(selector){if(!this.queries.has(selector))this.queries.set(selector,node());return this.queries.get(selector);},querySelectorAll(selector){return selector==='.col-signature-card'?this.querySelector('#colRecipeGrid').children:[];},focus(){this.focused=true;}};}
+const data=new Map(),container=node(),listeners={};
+const ctx={console,Date,Math,Set,JSON,Number,Object,Array,String,setTimeout(){},requestAnimationFrame(){},CustomEvent:class{constructor(type){this.type=type;}},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},document:{getElementById:id=>id==='collectionTabContent'?container:null,querySelector:()=>null,querySelectorAll:()=>[],createElement:node,dispatchEvent(){},body:node()},window:{addEventListener:(type,fn)=>listeners[type]=fn,dispatchEvent:e=>listeners[e.type]?.()},showCustomAlert(){}};
+vm.createContext(ctx);
+vm.runInContext(read('script-shop.js')+'\nthis.shop=ShopModule;',ctx);
+vm.runInContext(read('script-xp.js')+'\nthis.xp=XPModule;',ctx);
+vm.runInContext(read('script-workshop.js')+'\nthis.workshop=WorkshopModule;',ctx);
+const shop=ctx.shop,w=ctx.workshop;
+assert.equal(shop.getDiscoveredDrinkCount(),0);assert.equal(w.getProgress().unlocked,false);
+const catalog=shop.getCollectionDrinks();assert.equal(catalog.filter(d=>d.starter).length,7);assert.equal(new Set(catalog.map(d=>d.id)).size,catalog.length);assert(catalog.every(d=>['common','uncommon','rare','epic','legendary'].includes(d.rarity)));
+const seven=Array.from(shop.DRINKS.slice(0,7),d=>d.id);
+data.set('letsfocus_shop',JSON.stringify({owned_drinks:[...seven,...seven,'unknown','☕ Coffee'],owned_equipment:['frother'],active_drink:'boba',rollCount:11}));
+assert.equal(shop.getDiscoveredDrinkCount(),7);assert.equal(w.getProgress().unlocked,false);ctx.xp.checkAchievements(ctx.xp.load());assert(!ctx.xp.load().unlockedAchievements.includes('creative_barista'));
+const saved=JSON.parse(data.get('letsfocus_shop'));saved.owned_drinks.push('birthday_cake');data.set('letsfocus_shop',JSON.stringify(saved));
+assert.equal(shop.getDiscoveredDrinkCount(),8);assert.equal(w.getProgress().unlocked,true);
+ctx.xp.checkAchievements(ctx.xp.load());const earned=ctx.xp.load();assert.equal(earned.totalXP,50);assert.deepEqual(Array.from(earned.unlockedAchievements),['creative_barista']);assert.equal(shop.getBeans(),25);
+ctx.xp.checkAchievements(ctx.xp.load());assert.equal(ctx.xp.load().totalXP,50);assert.equal(shop.getBeans(),25);
+assert.equal(shop.getOwned().activeDrink,'boba');assert.equal(shop.getOwned().equipment[0],'frother');assert.equal(JSON.parse(data.get('letsfocus_shop')).rollCount,11);
+const input={name:'Rose cloud',cup:'glass',base:'milk',flavor:'rose',cream:'whipped',topping:'petals',favorite:true};
+const first=w.saveRecipe(input),second=w.saveRecipe({...input,name:'<img src=x onerror=alert(1)>',favorite:false});assert(first&&second);
+let source=read('script-collection.js');source=source.replace('return { init, renderCollectionTab };','return { init, renderCollectionTab, setView:(value)=>collectionView=value, setFavorites:(value)=>favoritesOnly=value };');vm.runInContext(source+'\nthis.collection=CollectionModule;',ctx);
+const col=ctx.collection;col.setView('recipes');col.renderCollectionTab();let grid=container.querySelector('#colRecipeGrid');assert.equal(grid.children.length,2);assert(grid.children[1].innerHTML.includes('&lt;img'));assert(!grid.children[1].innerHTML.includes('<img'));
+function render(){container.queries.clear();col.renderCollectionTab();return container.querySelector('#colRecipeGrid');}
+col.setFavorites(true);grid=render();assert.equal(grid.children.length,1);assert(grid.children[0].innerHTML.includes('Rose cloud'));
+let toggleCalled=0;const toggle=w.toggleFavorite;w.toggleFavorite=()=>{toggleCalled++;return false;};grid.children[0].querySelector('.col-recipe-favorite').handlers.click();assert.equal(toggleCalled,1);assert.match(container.querySelector('#colRecipeStatus').textContent,/Could not save/);assert.equal(w.getRecipes()[0].favorite,true);w.toggleFavorite=toggle;
+assert(w.toggleFavorite(first.id));grid=render();assert.equal(grid.children.length,0);assert.match(grid.innerHTML,/No favorites yet/);
+col.setFavorites(false);grid=render();assert.equal(grid.children.length,2);const confirmation=grid.children[0].querySelector('.col-delete-confirm');grid.children[0].querySelector('.col-recipe-delete').handlers.click();assert.equal(confirmation.hidden,false);assert.equal(w.getRecipes().length,2);grid.children[0].querySelector('.col-delete-no').handlers.click();assert.equal(confirmation.hidden,true);assert.equal(w.getRecipes().length,2);
+col.init();assert.equal(typeof listeners['letsfocus:workshop-changed'],'function');
+console.log('Collection: rarity coverage, eight unique acquired recipes, preserved unlocks, one-time achievement/reward, favorites filtering, escaped recipe names, save failures and delete cancellation passed.');

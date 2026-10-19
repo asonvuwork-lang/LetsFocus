@@ -142,7 +142,7 @@ const TourModule = (function () {
       text: 'Every drink you\'ve unlocked lives here — organised by rarity tier on wooden shelves.',
       bullets: [
         '🟤 Common → 🟢 Uncommon → 🔵 Rare → 🟣 Epic → 🌟 Legendary',
-        '27 drinks to collect across the whole game',
+        'Collect unique drinks and create your own recipes',
         '🔒 Locked drinks show as ??? — a hint of what\'s waiting',
         '👑 Each drink has 3 recipe stages: House → Signature → Mastercraft',
       ],
@@ -214,13 +214,13 @@ const TourModule = (function () {
       position: 'top',
     },
 
-    // ── 13. Music & Sounds ─────────────────────────────────────────────────────
+    // ── 13. Drink Workshop ─────────────────────────────────────────────────────
     {
-      tab: 'music',
-      target: '.music-setup-header',
-      fallback: '.tab-btn[data-tab="music"]',
-      title: '🎵 Ambient Sounds',
-      text: 'Preview and layer ambient sounds here. Your active sounds carry over into the timer, where you can adjust their volume.',
+      tab: 'workshop',
+      target: '#workshopRoot',
+      fallback: '.tab-btn[data-tab="workshop"]',
+      title: '🧑‍🍳 Your Drink Workshop',
+      text: 'Collect 8 different shop drinks to earn Creative Barista and open your Workshop. Design a signature recipe, save favorites in My Collection, and brew it during a focus session. Ambient sounds are still available in the timer.',
       bullets: [
         '☕ Café — barista + keyboard + writing',
         '🌧 Rainy Day — soft rain + thunder + wind',

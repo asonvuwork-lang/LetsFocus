@@ -288,6 +288,7 @@ document.addEventListener('letsfocus:ready', function() {
       if (target) target.classList.add('active');
       if (tab === 'deadlines') GoalsModule.renderDeadlinesTab();
       if (tab === 'categories') { CategoriesModule.renderTab(); CategoriesModule.injectCategoryStyles(); }
+      if (tab === 'workshop' && typeof WorkshopModule !== 'undefined') WorkshopModule.render();
       if (tab === 'collection') { if (typeof CollectionModule !== 'undefined') CollectionModule.renderCollectionTab(); }
     });
   });
@@ -355,8 +356,12 @@ document.addEventListener('letsfocus:ready', function() {
       stats: JSON.parse(localStorage.getItem('letsfocus_stats') || '{}'),
       xp: JSON.parse(localStorage.getItem('letsfocus_xp') || '{}'),
       volumes: JSON.parse(localStorage.getItem('letsfocus_volumes') || '{}'),
+      shop: JSON.parse(localStorage.getItem('letsfocus_shop') || '{}'),
+      shelf: JSON.parse(localStorage.getItem('letsfocus_shelf') || '[]'),
+      beans: Number(localStorage.getItem('letsfocus_beans') || 0),
+      notes: JSON.parse(localStorage.getItem('letsfocus_session_notes') || '[]'),
       exportedAt: new Date().toISOString(),
-      version: '2.1',
+      version: '2.2',
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -412,6 +417,7 @@ document.addEventListener('letsfocus:ready', function() {
 
   // ---- Shop + Collection ----
   if (typeof ShopModule !== 'undefined') { ShopModule.init(); ShopModule.updateBeanDisplay(); }
+  if (typeof WorkshopModule !== 'undefined') WorkshopModule.init();
   if (typeof CollectionModule !== 'undefined') CollectionModule.init();
   if (typeof DrinkShelfModule !== 'undefined') DrinkShelfModule.init();
 

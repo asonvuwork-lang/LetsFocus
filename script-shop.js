@@ -43,6 +43,22 @@ const ShopModule = (function () {
     { id: 'affogato',       name: 'Affogato',              rarity: 'epic',      cost: 115, emoji: '🍨', desc: 'Espresso drowns the gelato.' },
   ];
 
+  // Starter recipes stay free and outside the shop's weighted purchase pool.
+  const STARTER_DRINKS = [
+    ['☕ Coffee','Coffee','☕'], ['🍵 Matcha','Matcha','🍵'], ['🧋 Milk Tea','Milk Tea','🧋'],
+    ['🍊 Orange Juice','Orange Juice','🍊'], ['🫖 Chamomile Tea','Chamomile Tea','🫖'],
+    ['🥤 Smoothie','Smoothie','🥤'], ['🍋 Lemonade','Lemonade','🍋'],
+  ].map(([id,name,emoji]) => ({id,name,emoji,rarity:'common',starter:true,desc:'A complimentary house recipe. Always available.'}));
+  const EXCLUSIVE_DRINKS = [{id:'birthday_cake',name:'Birthday Cake',emoji:'🎂',rarity:'legendary',desc:'A celebration in a cup.'}];
+  function getCollectionDrinks() { return [...STARTER_DRINKS,...DRINKS,...EXCLUSIVE_DRINKS]; }
+  function getDiscoveredDrinkCount() {
+    const known = new Set([...DRINKS,...EXCLUSIVE_DRINKS].map(drink => drink.id));
+    return new Set(getOwned().drinks.filter(id => known.has(id))).size;
+  }
+  function notifyCollectionChange() {
+    if (typeof XPModule !== 'undefined') XPModule.checkAchievements(XPModule.load());
+  }
+
   const EQUIPMENT = [
     { id: 'ice_bucket',       name: 'Ice Bucket',         cost: 80,  emoji: '🪣', desc: 'Essential for iced drinks.' },
     { id: 'frother',          name: 'Milk Frother',       cost: 100, emoji: '🫧', desc: 'Velvety foam on command.' },
@@ -99,7 +115,7 @@ const ShopModule = (function () {
 
   function getOwned() {
     const d = loadShop();
-    return { drinks: d.owned_drinks||[], equipment: d.owned_equipment||[], activeDrink: d.active_drink||null };
+    return { drinks: Array.isArray(d.owned_drinks) ? d.owned_drinks : [], equipment: Array.isArray(d.owned_equipment) ? d.owned_equipment : [], activeDrink: d.active_drink||null };
   }
   function isOwned(id) { const o=getOwned(); return o.drinks.includes(id)||o.equipment.includes(id); }
 
@@ -253,6 +269,7 @@ const ShopModule = (function () {
     slots[slotIndex].owned = true;
     d.slots = slots;
     saveShop(d);
+    notifyCollectionChange();
     updateBeanDisplay();
     renderShopTab();
     renderSideShop();
@@ -503,6 +520,7 @@ const ShopModule = (function () {
     d.rollCount = (d.rollCount || 0) + 1;
 
     saveShop(d);
+    notifyCollectionChange();
     return { drink, isNew, rarity };
   }
 
@@ -744,6 +762,7 @@ const ShopModule = (function () {
     try { localStorage.setItem(CODES_KEY, JSON.stringify(d.redeemed_codes)); } catch(e) {}
     if (typeof CollectionModule !== 'undefined') CollectionModule.renderCollectionTab();
     if (typeof CategoriesModule !== 'undefined') CategoriesModule.renderTab();
+    notifyCollectionChange();
     return { ok: true, status: 'success', message: entry.message };
   }
 
@@ -865,5 +884,5 @@ const ShopModule = (function () {
 
   return { init, awardBeans, getBeans, getOwned, isOwned, setActiveDrink,
            renderShopTab, renderSideShop, updateBeanDisplay, DRINKS, EQUIPMENT,
-           doSingleRoll, doTenRoll, redeemCode, getCodeDrinks, showCodeModal };
+           doSingleRoll, doTenRoll, redeemCode, getCodeDrinks, showCodeModal, getCollectionDrinks, getDiscoveredDrinkCount };
 })();

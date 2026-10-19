@@ -7,6 +7,17 @@ LetsFocus is a beautifully crafted, coffee-shop themed productivity app that hel
 
 ## ✨ Features
 
+### 🧪 Drink Workshop
+- Replaces Music Setup; ambient sounds remain available in the timer.
+- Collect 8 unique shop or code drinks to earn Creative Barista and unlock the workshop (the 7 free starter drinks do not count).
+- Design a recipe with a cup, base, flavor, cream, topping, and name; save up to 40 recipes locally.
+- Mix drink and swirl colors with the hue wheel, full color pickers, or four coordinated palettes. Choose silky marbling, rising bubbles, pearl shimmer, or a smooth blend, with gentle/lively/still movement. Reduced-motion preferences are respected.
+- Edit recipes and keep favorites in My Collection → My recipes / Favorites.
+- Brew a recipe through a focus session. Saved sessions and completed shelf drinks retain their recipe even if the original is later edited or deleted.
+- Collection cards show rarity without changing existing shop prices, odds, or mastery.
+- Recipes are included in local backup/import; this feature requires no active Supabase connection.
+
+
 ### 🎯 Goal Management
 - Add goals and sub-goals with a simple input
 - Assign **categories** with custom colors and drink pairings

@@ -339,6 +339,7 @@ const DrinkModule = (function () {
   const DRINK_KEYS = Object.keys(DRINKS).filter(k => k !== '🎲 Random' && !k.startsWith('_'));
 
   let currentDrink  = null;
+  let currentWorkshopRecipe = null;
   let currentDrinkId = null;   // tracks the actual key for recipe lookup
   let currentPct    = 0;
   let visualPct = 0;
@@ -419,6 +420,10 @@ const DrinkModule = (function () {
   }
 
   function setDrink(drinkKey, initialPct = 0) {
+    if (currentWorkshopRecipe) {
+      try { localStorage.removeItem('letsfocus_drink_sync'); } catch (_) {}
+    }
+    currentWorkshopRecipe = null;
     currentDrinkId = drinkKey;
     // If key is a shop ID rather than an emoji key, map to the visual DRINKS entry
     const visualKey = DRINKS[drinkKey] ? drinkKey : (SHOP_ID_TO_VISUAL[drinkKey] || DRINK_KEYS[Math.floor(Math.random() * DRINK_KEYS.length)]);
@@ -537,6 +542,10 @@ const DrinkModule = (function () {
     const el = document.getElementById('drinkProgressLabel');
     if (!el) return;
 
+    if (currentWorkshopRecipe) {
+      el.textContent = pct <= 0 ? 'Start focusing to brew your signature recipe' : pct < 65 ? 'Your flavors are blending as you focus' : pct < 85 ? 'Building the finishing layers' : pct < 100 ? 'Adding your finishing touches' : 'Your signature drink is ready!';
+      return;
+    }
     // Try recipe step label first
     const recipeKey = DRINK_KEY_TO_RECIPE[currentDrinkId] || null;
     const tierCfg   = recipeKey ? getCurrentTierConfig(recipeKey) : null;
@@ -1922,6 +1931,8 @@ const DrinkModule = (function () {
       }
       if (old.nodeType === 3) { if (old.nodeValue !== next.nodeValue) old.nodeValue = next.nodeValue; return; }
       if (old.nodeType !== 1) return;
+      // Keep the signature animation's original phase while only its fill changes.
+      if (old.localName === 'style' && old.parentNode?.id === next.parentNode?.id && old.textContent.includes('signature-drift')) return;
       for (const attr of [...old.attributes]) if (!next.hasAttribute(attr.name)) old.removeAttribute(attr.name);
       for (const attr of [...next.attributes]) {
         // Negative delays establish a phase on creation; changing them every
@@ -1946,6 +1957,10 @@ const DrinkModule = (function () {
   function renderCup(pct) {
     const scene = document.getElementById('drinkScene');
     if (!scene || !currentDrink) return;
+    if (currentWorkshopRecipe && typeof WorkshopModule !== 'undefined') {
+      paintScene(scene, WorkshopModule.renderPreview(currentWorkshopRecipe, pct, 'brewing'));
+      return;
+    }
     const d = currentDrink;
 
     // Recipe integration
@@ -2529,7 +2544,21 @@ const DrinkModule = (function () {
   }
 
   // Called by TimerModule when session starts with a goal
-  function onSessionStart(goalCategoryName, drinkKeyOverride) {
+  function onSessionStart(goalCategoryName, drinkKeyOverride, recipeSnapshot) {
+    const custom = typeof WorkshopModule !== 'undefined' ? WorkshopModule.sanitizeRecipe(recipeSnapshot) : null;
+    if (custom) {
+      setDrink('☕ Coffee');
+      currentWorkshopRecipe = custom;
+      currentDrinkId = 'signature:' + custom.id;
+      currentDrink = {label:custom.name, type:'signature', liquidColor:custom.color || ({coffee:'#956348',matcha:'#94ad6a',milk:'#f4e6ce',berry:'#c283a0'})[custom.base] || '#a77856', rarity:'signature'};
+      const title = document.getElementById('drinkProgressTitle');
+      if (title) title.textContent = custom.name + ' ✦';
+      const bill = document.getElementById('drinkRecipeBill');
+      if (bill) bill.innerHTML = '<div class="bill-drink-name">' + escapeHTML(custom.name) + '</div><div class="bill-section-label">Your signature recipe</div><p>' + [custom.base, custom.flavor, custom.cream, custom.topping].filter(Boolean).map(escapeHTML).join(' · ') + '</p>';
+      renderCup(0); updateLabel(0);
+      try { localStorage.setItem('letsfocus_drink_sync', JSON.stringify({customRecipe:custom, label:custom.name, tier:'signature'})); } catch (_) {}
+      return;
+    }
     _currentCategoryName = goalCategoryName || null;  // store for category pill in setDrink
     // If user has an active shop drink set, use that for the recipe
     let drinkKey = drinkKeyOverride || null;
@@ -2552,10 +2581,11 @@ const DrinkModule = (function () {
     const recipeKey = DRINK_KEY_TO_RECIPE[currentDrinkId] || null;
     const tierCfg   = recipeKey ? getCurrentTierConfig(recipeKey) : null;
     return {
+      customRecipe: currentWorkshopRecipe ? JSON.parse(JSON.stringify(currentWorkshopRecipe)) : null,
       drinkKey:     currentDrinkId,
       drinkType:    currentDrink.type || 'coffee',
       liquidColor:  currentDrink.liquidColor,
-      tier:         tierCfg?.tier || 'house',
+      tier:         currentWorkshopRecipe ? 'signature' : tierCfg?.tier || 'house',
     };
   }
 

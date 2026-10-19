@@ -36,3 +36,35 @@ const missingCategoryName=JSON.parse(JSON.stringify(original));missingCategoryNa
 const legacyVolume=JSON.parse(JSON.stringify(api.capture()));legacyVolume.data.letsfocus_volumes=JSON.stringify({rain:'35',fire:70});a.doesNotThrow(()=>api.validate(legacyVolume));
 rejectValue('letsfocus_volumes',{rain:'loud'});rejectValue('letsfocus_volumes',{rain:''});rejectValue('letsfocus_volumes',{rain:'101'});
 console.log('Legacy numeric-string volumes accepted; nonnumeric, empty and out-of-range volumes rejected.');
+
+// Workshop recipes travel with shop data in local and private cloud backups.
+const recipe={id:'recipe_backup',name:'Rose café',cup:'glass',base:'coffee',flavor:'rose',cream:'whipped',topping:'petals',favorite:true,createdAt:1234};
+const workshop={version:1,recipes:[recipe],selectedRecipeId:recipe.id};
+api.importBackupText(JSON.stringify({shop:{owned_drinks:['espresso'],workshop},shelf:[],beans:140,notes:[]}));
+a.equal(JSON.parse(storage.getItem('letsfocus_shop')).workshop.recipes[0].name,recipe.name);
+const workshopCloud=api.capture();storage.setItem('letsfocus_shop','{}');api.apply(workshopCloud);
+a.equal(JSON.parse(storage.getItem('letsfocus_shop')).workshop.recipes[0].favorite,true);
+rejectValue('letsfocus_shop',{workshop:{...workshop,recipes:[{...recipe,cup:'<script>'}]}});
+rejectValue('letsfocus_shop',{workshop:{...workshop,recipes:[{...recipe,name:'x'.repeat(41)}]}});
+rejectValue('letsfocus_shop',{workshop:{...workshop,recipes:[recipe,recipe]}});
+rejectValue('letsfocus_shop',{workshop:{...workshop,selectedRecipeId:'missing'}});
+rejectValue('letsfocus_shop',{workshop:{...workshop,recipes:Array.from({length:41},(_,i)=>({...recipe,id:'recipe_'+i}))}});
+const workshopBefore=storage.getItem('letsfocus_shop');api.importBackupText(JSON.stringify({goals:[]}));a.equal(storage.getItem('letsfocus_shop'),workshopBefore,'legacy backup preserves recipes');
+console.log('Workshop backups: local/cloud round trip, favorites, malformed recipes, limits and legacy preservation passed.');
+
+// Custom styling is copied without losing old recipes or finished drink snapshots.
+const styledRecipe={...recipe,color:'#aBc123',accentColor:'#FfEEDD',effect:'shimmer',motion:'lively'};
+const finishedCup={drinkKey:'signature:'+recipe.id,sessionSeconds:1500,customRecipe:styledRecipe};
+api.importBackupText(JSON.stringify({shop:{workshop:{...workshop,recipes:[styledRecipe]}},shelf:[finishedCup,{drinkKey:'espresso'}, {customRecipe:recipe}]}));
+const styledCloud=api.capture();storage.setItem('letsfocus_shop','{}');storage.setItem('letsfocus_shelf','[]');api.apply(styledCloud);
+a.deepEqual(JSON.parse(storage.getItem('letsfocus_shop')).workshop.recipes[0],styledRecipe);
+a.deepEqual(JSON.parse(storage.getItem('letsfocus_shelf'))[0],finishedCup);
+a.deepEqual(JSON.parse(storage.getItem('letsfocus_shelf'))[2].customRecipe,recipe,'legacy snapshot remains unchanged');
+for(const fields of [{color:null,accentColor:null},{effect:'marble',motion:'gentle'},{effect:'bubbles',motion:'off'},{effect:'still'}]){
+  const payload=api.capture();payload.data.letsfocus_shop=JSON.stringify({workshop:{...workshop,recipes:[{...recipe,...fields}]}});a.doesNotThrow(()=>api.validate(payload));
+}
+for(const fields of [{color:'url(https://example.com)'},{color:'#fff'},{color:'#11223344'},{color:'#112233\n'},{accentColor:'" onload="alert(1)'},{accentColor:[]},{effect:'<animate>'},{effect:null},{motion:'fast'},{motion:null}]){
+  rejectValue('letsfocus_shop',{workshop:{...workshop,recipes:[{...recipe,...fields}]}});
+  rejectValue('letsfocus_shelf',[{...finishedCup,customRecipe:{...recipe,...fields}}]);
+}
+console.log('Workshop colors/effects: exact round trip, legacy snapshots, nullable colors, enum allowlists and hostile shop/shelf values passed.');

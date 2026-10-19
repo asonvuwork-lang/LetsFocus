@@ -7,6 +7,7 @@ const DRINK_SYNC_KEY = 'letsfocus_drink_sync';
 const audios = {};
 const initial = JSON.parse(document.getElementById("poInitialState").textContent);
 let poRunning = initial.state.running;
+let poBrewing = initial.state.brewing !== false;
 let poRemaining = initial.state.remaining;
 let poTotal = initial.state.total;
 let poDrinkPct = initial.drinkPct;
@@ -17,11 +18,21 @@ let poDrinkVisual = initial.drinkVisual;
 const buildPoCupSVG = TimerModule.renderPopOutCup;
 
 function pad(n) { return String(n).padStart(2,'0'); }
+function syncDrinkPlayback() {
+  const cupEl = document.getElementById('poDrinkCup');
+  if (cupEl) cupEl.dataset.running = String(poRunning && poBrewing);
+  const btn = document.getElementById('poStartBtn');
+  if (btn) {
+    btn.textContent = poRunning ? '⏸ Pause' : '▶ Start';
+    btn.classList.toggle('pause', poRunning);
+  }
+}
 function updateDrinkCup(pct) {
   const cupEl = document.getElementById('poDrinkCup');
   const labelEl = document.getElementById('poDrinkLabel');
   if (cupEl && pct !== poLastDrinkPct) cupEl.innerHTML = buildPoCupSVG(poDrinkVisual, pct);
   poLastDrinkPct = pct;
+  syncDrinkPlayback();
   if (labelEl) labelEl.textContent = poDrinkVisual
     ? (poDrinkVisual.label + (poDrinkVisual.tier === 'mastercraft' ? ' 👑' : poDrinkVisual.tier === 'signature' ? ' ✦' : ''))
     : 'No drink yet — start a session';
@@ -51,6 +62,7 @@ window.addEventListener('storage', (e) => {
     const data = JSON.parse(e.newValue);
     poRemaining = data.remaining;
     poTotal = data.total;
+    poBrewing = data.brewing !== false;
     if (Number.isFinite(data.drinkPct)) poDrinkPct = data.drinkPct;
     if (data.running !== poRunning) {
       poRunning = data.running;
@@ -58,9 +70,9 @@ window.addEventListener('storage', (e) => {
       if (poRunning) { btn.textContent = '⏸ Pause'; btn.classList.add('pause'); startLocalTick(); }
       else { btn.textContent = '▶ Start'; btn.classList.remove('pause'); clearInterval(poInterval); }
     }
+    if (data.action === 'complete') { clearInterval(poInterval); poRunning = false; }
     updateDisplay(poRemaining);
     document.getElementById('poSyncStatus').textContent = '🔄 Synced ' + new Date().toLocaleTimeString();
-    if (data.action === 'complete') { clearInterval(poInterval); poRunning = false; }
   } catch(err) {}
 });
 
@@ -72,7 +84,7 @@ function startLocalTick() {
   clearInterval(poInterval);
   poInterval = setInterval(() => {
     poRemaining--;
-    if (poRemaining < 0) { clearInterval(poInterval); poRemaining = 0; poRunning = false; }
+    if (poRemaining <= 0) { clearInterval(poInterval); poRemaining = 0; poRunning = false; }
     updateDisplay(poRemaining);
   }, 1000);
 }
@@ -82,9 +94,10 @@ document.getElementById('poStartBtn').addEventListener('click', () => {
   const btn = document.getElementById('poStartBtn');
   if (poRunning) { btn.textContent = '⏸ Pause'; btn.classList.add('pause'); startLocalTick(); sendCmd('toggle'); }
   else { btn.textContent = '▶ Start'; btn.classList.remove('pause'); clearInterval(poInterval); sendCmd('toggle'); }
+  syncDrinkPlayback();
 });
 
-document.getElementById('poResetBtn').addEventListener('click', () => { sendCmd('reset'); clearInterval(poInterval); poRunning = false; document.getElementById('poStartBtn').textContent = '▶ Start'; document.getElementById('poStartBtn').classList.remove('pause'); });
+document.getElementById('poResetBtn').addEventListener('click', () => { sendCmd('reset'); clearInterval(poInterval); poRunning = false; syncDrinkPlayback(); document.getElementById('poStartBtn').textContent = '▶ Start'; document.getElementById('poStartBtn').classList.remove('pause'); });
 
 document.getElementById('poExpand').addEventListener('click', () => { window.resizeTo(520, 720); });
 

@@ -17,6 +17,7 @@ const TimerModule = (function() {
   let sessionBeansEarned = 0;
   let configHours = 0, configMinutes = 25, configSeconds = 0;
   let selectedGoal = null;
+  let pendingWorkshopRecipe = null;
   let popOutWindow = null;
   let mainPageScrollY = 0;
 
@@ -46,6 +47,7 @@ const TimerModule = (function() {
     try { localStorage.setItem(RECOVERY_KEY, JSON.stringify({
       version: 1, savedAt: now, totalSeconds, remainingMs: remaining,
       focusElapsedMs: getFocusedMs(now), selectedGoal, pomodoroMode, pomoCurrentCycle, pomoIsWork,
+      customRecipe: typeof DrinkModule !== 'undefined' ? DrinkModule.getCurrentDrinkInfo?.()?.customRecipe : null,
       drinkKey: typeof DrinkModule !== 'undefined' ? DrinkModule.getCurrentDrinkInfo?.()?.drinkKey : null
     })); } catch (_) {}
   }
@@ -81,7 +83,7 @@ const TimerModule = (function() {
     remainingSeconds = Math.ceil(remainingMs / 1000);
     timerHours = Math.floor(remainingSeconds / 3600); timerMinutes = Math.floor(remainingSeconds % 3600 / 60); timerSeconds = remainingSeconds % 60;
     focusElapsedMs = saved.focusElapsedMs; focusRunStartedAtMs = null; phaseEndsAtMs = 0;
-    if (typeof DrinkModule !== 'undefined') DrinkModule.onSessionStart(selectedGoal?.category || null, saved.drinkKey);
+    if (typeof DrinkModule !== 'undefined') DrinkModule.onSessionStart(selectedGoal?.category || null, saved.drinkKey, saved.customRecipe);
     updateTimerDisplay(); updateTimerProgress(); updatePomoIndicator(); syncTimerVisualState();
     const button = document.getElementById('startPauseBtn');
     if (button) { button.textContent = '▶ Resume'; button.classList.remove('pause'); button.focus(); }
@@ -208,6 +210,7 @@ const TimerModule = (function() {
         remaining: remainingSeconds,
         total: totalSeconds,
         running: timerRunning,
+        brewing: drinkSessionActive && remainingMs > 0 && isFocusPhase(),
         drinkPct: totalSeconds > 0 ? getDrinkProgressPct((totalSeconds - remainingSeconds) / totalSeconds * 100) : 0,
         h: timerHours, m: timerMinutes, s: timerSeconds,
         ts: Date.now(),
@@ -781,6 +784,10 @@ const TimerModule = (function() {
   // the main timer, then calls the renderer through the public API. Keep it
   // self-contained so it does not depend on the main page DOM or DrinkModule.
   function buildPoCupSVG(dv, pct) {
+    if (dv?.customRecipe && typeof WorkshopModule !== 'undefined') {
+      const recipe = WorkshopModule.sanitizeRecipe(dv.customRecipe);
+      if (recipe) return WorkshopModule.renderPreview(recipe, pct, 'popup');
+    }
     if (!dv) {
       return `<svg width="96" height="112" viewBox="0 0 150 175" xmlns="http://www.w3.org/2000/svg">
         <text x="75" y="90" text-anchor="middle" font-family="Source Sans Pro,sans-serif" font-size="11" fill="rgba(212,165,116,0.4)">No drink yet</text>
@@ -1120,10 +1127,12 @@ const TimerModule = (function() {
     if (popOutWindow && !popOutWindow.closed) { popOutWindow.focus(); return; }
 
     const sounds = JSON.parse(localStorage.getItem('letsfocus_volumes') || '{}');
-    const state = { remaining: remainingSeconds, total: totalSeconds, running: timerRunning, h: timerHours, m: timerMinutes, s: timerSeconds };
+    const state = { remaining: remainingSeconds, total: totalSeconds, running: timerRunning, brewing: drinkSessionActive && remainingMs > 0 && isFocusPhase(), h: timerHours, m: timerMinutes, s: timerSeconds };
     let drinkVisual = null;
     try { drinkVisual = JSON.parse(localStorage.getItem('letsfocus_drink_sync') || 'null'); } catch(e) {}
 
+    const customInfo = typeof DrinkModule !== 'undefined' ? DrinkModule.getCurrentDrinkInfo?.() : null;
+    if (customInfo?.customRecipe) drinkVisual = {...customInfo, label:customInfo.customRecipe.name};
     const popHTML = buildPopOutHTML(sounds, state, drinkVisual);
     popOutWindow = window.open('', 'LetsFocusTimer', 'width=400,height=600,resizable=yes,scrollbars=no,toolbar=no,menubar=no,location=no,status=no');
     if (!popOutWindow) { showCustomAlert('Pop-out blocked! Please allow pop-ups for this site.'); return; }
@@ -1280,8 +1289,10 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
   <div class="po-drink-cup" id="poDrinkCup">${initialCupSVG}</div>
 </div>
 <div id="poInitialState" hidden>${escapeHTML(JSON.stringify({state, drinkPct:initialDrinkPct, drinkVisual}))}</div>
-<script src="script-timer.js?v=security-20261009"><\/script>
-<script src="script-timer-popout.js?v=security-20261009"><\/script></body></html>`;
+<script src="script-workshop-renderer.js?v=workshop-art-20261018"><\/script>
+<script src="script-workshop.js?v=workshop-art-20261018"><\/script>
+<script src="script-timer.js?v=workshop-art-20261018"><\/script>
+<script src="script-timer-popout.js?v=workshop-art-20261019"><\/script></body></html>`;
   }
 
   // Listen for commands from pop-out
@@ -1344,6 +1355,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     });
     document.getElementById('goalPickerCancelBtn')?.addEventListener('click', () => {
       overlay.classList.add('hidden');
+      pendingWorkshopRecipe = null;
       if (sessionStatsRecorded) hideTimerPage();
     });
 
@@ -1363,6 +1375,17 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     document.getElementById('confirmBackBtn')?.addEventListener('click', () => { populateGoalPicker(); showConfigStep(1); });
 
     initInputMode();
+  }
+
+  function brewRecipe(recipe) {
+    if (drinkSessionActive || readRecovery()) return false;
+    const safe = typeof WorkshopModule !== 'undefined' ? WorkshopModule.sanitizeRecipe(recipe) : null;
+    if (!safe) return false;
+    const cup = document.getElementById('coffeeCup');
+    if (!cup) return false;
+    pendingWorkshopRecipe = safe;
+    cup.click();
+    return true;
   }
 
   function getPendingSession(){return readRecovery();}
@@ -1444,7 +1467,8 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     if (typeof window.showFocusModeBanner === 'function') window.showFocusModeBanner();
     // Init drink for this session based on selected goal's category
     if (typeof DrinkModule !== 'undefined') {
-      DrinkModule.onSessionStart(selectedGoal?.category || null);
+      DrinkModule.onSessionStart(selectedGoal?.category || null, null, pendingWorkshopRecipe);
+      pendingWorkshopRecipe = null;
     }
     syncTimerVisualState();
   }
@@ -1765,5 +1789,5 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     setTimeout(offerRecovery, 0);
   }
 
-  return { init, showTimerPage, hideTimerPage, hasActiveSession: () => drinkSessionActive, renderPopOutCup: buildPoCupSVG, getPendingSession, resumePendingSession, discardPendingSession, startGoal, playChime: playSoftChime };
+  return { init, showTimerPage, brewRecipe, hideTimerPage, hasActiveSession: () => drinkSessionActive, renderPopOutCup: buildPoCupSVG, getPendingSession, resumePendingSession, discardPendingSession, startGoal, playChime: playSoftChime };
 })();

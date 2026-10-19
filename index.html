@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="styles-account.css?v=cloud-20261007">
   <link rel="stylesheet" href="styles-room.css?v=room-table-20261005">
   <link rel="stylesheet" href="styles-leaderboard.css?v=weekly-preview-20261001">
+  <link rel="stylesheet" href="style-workshop.css?v=workshop-art-20261018">
+  <link rel="stylesheet" href="style-workshop-collection.css?v=workshop-art-20261018">
 </head>
 <body>
 
@@ -81,7 +83,7 @@
       <button class="tab-btn" data-tab="stats">📊 Stats</button>
       <button class="tab-btn" data-tab="achievements">🏅 Achievements</button>
       <button class="tab-btn" data-tab="categories">🏷️ Categories</button>
-      <button class="tab-btn" data-tab="music">♪ Music Setup</button>
+      <button class="tab-btn" data-tab="workshop">🧑‍🍳 Workshop</button>
       <button class="tab-btn" data-tab="collection">🍵 My Collection</button>
     </nav>
 
@@ -358,74 +360,9 @@
       </div>
     </div>
 
-    <!-- TAB: Music Setup -->
-    <div class="tab-content" id="tab-music">
-      <div class="music-setup-page">
-        <div class="music-setup-header">
-          <h2>♪ Music & Sound Setup</h2>
-          <p class="music-setup-subtitle">Add songs and configure your focus sounds before starting a session</p>
-        </div>
-
-        <div class="music-setup-grid music-setup-grid-single">
-
-          <!-- Ambient Sounds Setup -->
-          <div class="goal-area-box setup-ambient-box">
-            <div class="goal-area-box-header">
-              <h3>🌿 Ambient Sounds</h3>
-              <button id="stopAllPreviewBtn" class="stop-all-btn-small">■ Stop All</button>
-            </div>
-            <p class="card-hint">Click a sound to preview it. Active sounds carry over to your timer.</p>
-            <div class="noise-toggle-grid">
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="rain">
-                <span class="ntb-icon">🌦️</span>
-                <span class="ntb-name">Soft Rain</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="thunder">
-                <span class="ntb-icon">⛈️</span>
-                <span class="ntb-name">Thunder</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="ocean">
-                <span class="ntb-icon">🌊</span>
-                <span class="ntb-name">Ocean</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="forest">
-                <span class="ntb-icon">🌲</span>
-                <span class="ntb-name">Forest</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="fire">
-                <span class="ntb-icon">🔥</span>
-                <span class="ntb-name">Fireplace</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="coffee">
-                <span class="ntb-icon">☕</span>
-                <span class="ntb-name">Barista</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="wind">
-                <span class="ntb-icon">🌾</span>
-                <span class="ntb-name">Field Wind</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="writing">
-                <span class="ntb-icon">✍️</span>
-                <span class="ntb-name">Writing</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="keyboard">
-                <span class="ntb-icon">⌨️</span>
-                <span class="ntb-name">Keyboard</span>
-              </button>
-              <button class="noise-toggle-btn setup-noise-btn" data-sound="ac">
-                <span class="ntb-icon">❄️</span>
-                <span class="ntb-name">AC Hum</span>
-              </button>
-            </div>
-            </div>
-          </div>
-
-        </div>
-
-        <div class="setup-start-hint">
-          <p>☕ Configure your ambient sounds, then click the <strong>coffee cup</strong> on the Goals tab to set your timer and begin!</p>
-        </div>
-      </div>
+    <!-- TAB: Drink Workshop -->
+    <div class="tab-content" id="tab-workshop">
+      <div id="workshopRoot"></div>
     </div>
 
     <!-- TAB: My Collection -->
@@ -695,29 +632,31 @@
 
   <!-- Core infrastructure first -->
   <script src="script-supabase.js?v=accounts-20261006"></script>
-  <script src="script-cloud.js?v=security-20261009"></script>
+  <script src="script-cloud.js?v=workshop-art-20261018"></script>
   <script src="script-auth.js?v=security-20261009"></script>
   <!-- Feature modules -->
   <script src="script-categories.js?v=security-20261009"></script>
   <script src="script-goals.js?v=security-20261009"></script>
   <script src="script-session-completion.js?v=experience-20260927"></script>
-  <script src="script-timer.js?v=security-20261009"></script>
+  <script src="script-timer.js?v=workshop-art-20261018"></script>
   <script src="script-music.js"></script>
   <script src="script-stats.js"></script>
   <script src="script-drink-recipes.js"></script>
-  <script src="script-drink.js?v=security-20261009"></script>
-  <script src="script-xp.js?v=security-20261009"></script>
+  <script src="script-drink.js?v=workshop-art-20261018"></script>
+  <script src="script-xp.js?v=workshop-art-20261018"></script>
   <script src="script-templates.js"></script>
-  <script src="script-tour.js?v=brew-20260928"></script>
-  <script src="script-shop.js?v=security-20261009"></script>
-  <script src="script-collection.js"></script>
-  <script src="script-shelf.js?v=security-20261009"></script>
+  <script src="script-tour.js?v=workshop-art-20261018"></script>
+  <script src="script-shop.js?v=workshop-art-20261018"></script>
+  <script src="script-workshop-renderer.js?v=workshop-art-20261018"></script>
+  <script src="script-workshop.js?v=workshop-art-20261018"></script>
+  <script src="script-collection.js?v=workshop-art-20261018"></script>
+  <script src="script-shelf.js?v=workshop-art-20261018"></script>
   <script src="script-timer-layout.js?v=panels-20260927"></script>
   <script src="script-focus-mode.js?v=experience-20260927"></script>
   <script src="script-main-controls.js?v=brew-20260928"></script>
   <script src="script-room.js?v=room-table-20261005"></script>
   <script src="script-leaderboard.js?v=weekly-preview-20261001"></script>
   <!-- Bootstrap last -->
-  <script src="script-main.js?v=security-20261009"></script>
+  <script src="script-main.js?v=workshop-art-20261018"></script>
 </body>
 </html>
