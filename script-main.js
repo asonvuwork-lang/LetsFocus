@@ -281,9 +281,10 @@ document.addEventListener('letsfocus:ready', function() {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       btn.classList.add('active');
+      btn.setAttribute('aria-current', 'page');
       const target = document.getElementById('tab-' + tab);
       if (target) target.classList.add('active');
       if (tab === 'deadlines') GoalsModule.renderDeadlinesTab();

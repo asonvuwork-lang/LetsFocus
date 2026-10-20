@@ -21,7 +21,7 @@ const LeaderboardModule = (() => {
     const summary=weekSummary(data.daily);root.replaceChildren();
     root.append(node('h3','Your weekly brew','stats-section-title'));
     root.append(node('p',`${format(summary.seconds)} focused · ${summary.days} active day${summary.days===1?'':'s'}`,'weekly-brew-total'));
-    root.append(node('p',`${summary.start} – ${summary.end} · Monday–Sunday, UTC · This browser only`,'leaderboard-note'));
+    root.append(node('p',`${summary.start} – ${summary.end} · Week so far, UTC · This browser only`,'leaderboard-note'));
     if(!summary.seconds)root.append(node('p','Finish a focus session to begin this week’s progress.'));
     const details=document.createElement('details');details.className='leaderboard-sample';details.open=wasOpen;details.append(node('summary','Explore the leaderboard preview'));
     details.append(node('p','SAMPLE DATA — These are fictional people and times. Your progress is not included, ranked, or shared.','leaderboard-note'));

@@ -1,0 +1,79 @@
+/* Café dashboard polish: component-scoped so timer and room layouts stay independent. */
+#tab-stats .stats-page,
+#tab-deadlines .deadlines-page,
+#tab-categories .categories-page,
+#tab-achievements .achievements-page {
+  max-width: 1320px !important;
+  background: linear-gradient(145deg, #fcf7ed, #f2e8d8);
+  border: 1px solid #d3bd9c;
+  box-shadow: 0 8px 26px #563a2010, inset 0 1px #fffaf3;
+}
+#tab-stats .stats-header,
+#tab-deadlines .deadlines-header,
+#tab-categories .cat-tab-header { text-align: left; margin-bottom: 24px; padding-bottom: 20px; }
+:is(#tab-goals, #tab-stats, #tab-deadlines, #tab-categories, #tab-achievements, #tab-collection) :is(h2,h3) { text-wrap: balance; }
+:is(#tab-goals, #tab-stats, #tab-deadlines, #tab-categories, #tab-achievements, #tab-collection) button { min-height: 44px; }
+:is(#tab-goals, #tab-stats, #tab-deadlines, #tab-categories, #tab-achievements, #tab-collection) :is(button,input,select,summary):focus-visible {
+  outline: 3px solid #8d5d2e; outline-offset: 3px;
+}
+#tab-goals .goal-controls { padding: 16px; border: 1px solid #d3bd9c; border-radius: 18px; background: #f8f0e3; }
+#tab-goals .controls-center { justify-content: flex-start; gap: 10px !important; }
+#tab-goals .goal-input-wrap { flex: 1 1 260px; }
+#tab-goals .goal-view-toggle { gap: 8px; margin-bottom: 20px; }
+#tab-goals .goal-view-toggle button { padding-inline: 18px; }
+#tab-deadlines .deadlines-header-top { gap: 16px; }
+#tab-deadlines .dl-view-toggle { gap: 8px; margin-top: 18px; }
+#tab-deadlines :is(.overdue-actions, .upcoming-actions) { gap: 8px; }
+#tab-deadlines .deadlines-empty { border: 1px dashed #bfa47f; border-radius: 18px; background: #fffaf2; margin-block: 20px; }
+#tab-deadlines :is(.deadlines-empty-sub,.deadlines-subtitle) { color: #735d47; line-height: 1.6; }
+#tab-stats .stats-section { padding: 20px; border: 1px solid #dfcdb2; border-radius: 18px; background: #fffaf2; margin-bottom: 20px; }
+#tab-stats .stat-card { box-shadow: 0 3px 10px #5437190c; }
+#tab-stats .stat-card:hover { transform: none; }
+#tab-stats :is(.stat-card-value,.stats-bar-val,.xp-current-val,.xp-progress-label),
+#tab-achievements :is(.ach-summary-count,.ach-tab-prog-label),
+#tab-collection .col-progress-pill { font-variant-numeric: tabular-nums; }
+#tab-stats .stat-card-label { color: #715637; font-size: .8rem; line-height: 1.5; }
+#tab-stats .stats-subtitle, #tab-categories .cat-tab-subtitle { color: #735d47; line-height: 1.6; }
+#tab-achievements .ach-tab-header { position: static; background: #f4ead9; border-radius: 16px; border: 1px solid #d3bd9c; margin-bottom: 20px; }
+#tab-achievements :is(.ach-show-tabs,.ach-cat-filter) { display: flex; flex-wrap: wrap; gap: 8px; }
+#tab-achievements .ach-tab-grid { padding: 0; gap: 16px; }
+#tab-achievements .ach-tab-card { min-width: 0; padding: 18px; }
+#tab-achievements .ach-tab-card:hover { transform: none; }
+#tab-achievements .ach-tab-card-desc { color: #705941; line-height: 1.55; }
+#tab-achievements .ach-tab-locked { opacity: 1; }
+#tab-achievements .ach-tab-empty { grid-column: 1/-1; padding: 32px 20px; border: 1px dashed #bfa47f; border-radius: 16px; }
+#tab-categories .cat-row { padding: 18px !important; gap: 14px !important; }
+#tab-categories .cat-row-actions { position: static !important; align-self: flex-end; margin-top: auto; }
+#tab-categories .cat-row-btn { min-width: 44px; transition: background-color 160ms, border-color 160ms; }
+#tab-categories .cat-row-info { min-width: 0; line-height: 1.6; }
+#tab-categories .cat-row-name { overflow-wrap: anywhere; }
+#tab-categories .cat-add-btn { background: #fff9ee; color: #715233; margin-top: 18px; }
+#tab-collection .col-page { max-width: 1400px; margin-inline: auto; padding: clamp(16px,3vw,36px); }
+#tab-collection .col-header { gap: 20px; margin-bottom: 24px; }
+#tab-collection .col-view-controls { gap: 10px; padding-block: 4px 12px; }
+#tab-collection .col-signature-card { display: flex; flex-direction: column; }
+#tab-collection .col-recipe-actions { margin-top: auto; padding-top: 16px; }
+#tab-collection .col-recipe-brew { background: #735233; color: #fffaf0; border-color: #735233; }
+#tab-collection .col-recipe-ingredients { color: #725b42; line-height: 1.6; }
+#tab-collection .col-recipe-delete { margin-left: auto; }
+#shopPage .chalk-card.chalk-owned { opacity: 1; background: #ffffff09; }
+#shopPage .chalk-card-desc { color: #d5c7b3; font-size: .9rem; line-height: 1.6; }
+#shopPage :is(.chalk-earn-hint,.chalk-subtitle,.chalk-footer-note) { color: #c7b69b; line-height: 1.6; }
+#shopPage .chalk-buy-btn { min-height: 44px; border-radius: 10px; transition: background-color 160ms, border-color 160ms; }
+#shopPage button:focus-visible { outline: 3px solid #f0d2a6; outline-offset: 4px; }
+@media (max-width: 600px) {
+  #tab-goals .goal-controls { padding: 12px; }
+  #tab-stats .stats-section { padding: 14px; }
+  #tab-stats .stats-grid { gap: 10px; }
+  #tab-stats .stat-card { padding: 16px 10px; }
+  #tab-achievements .ach-tab-header { padding: 16px; }
+  #tab-achievements .ach-tab-summary { align-items: flex-start; }
+  #tab-collection .col-header { flex-wrap: wrap; }
+  #tab-collection .col-view-controls button { flex: 1 1 120px; }
+  #tab-collection .col-recipe-actions button { flex: 1 1 110px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#tab-goals,#tab-stats,#tab-deadlines,#tab-categories,#tab-achievements,#tab-collection,#shopPage) :is(button,.cat-row,.stat-card,.ach-tab-card) { transition: none !important; }
+}
+/* Category pairings sit on cream cards, so chalkboard rarity colors are too pale. */
+#tab-categories .cat-row-drink { color:#6b5038 !important; font-size:.875rem; line-height:1.5; }

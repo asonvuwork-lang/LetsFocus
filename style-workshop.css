@@ -6,3 +6,130 @@
 @media(max-width:850px){.workshop-layout{grid-template-columns:minmax(160px,.65fr) minmax(0,1.35fr);gap:20px}.workshop-customization{padding:14px}.workshop-color-mixer{gap:12px}}
 @media(max-width:650px){.workshop-layout{grid-template-columns:1fr}.workshop-preview{position:static;padding:8px 12px}.workshop-customization .workshop-stations{grid-template-columns:1fr}.workshop-color-mixer{grid-template-columns:minmax(110px,.9fr) minmax(0,1.1fr)}.workshop-color-wheel{width:126px;height:auto}.workshop-palette{font-size:12px}.workshop-customization{margin-top:20px}.workshop-color-fields{gap:8px}.workshop-color-fields .workshop-station{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.workshop button{transition:none}.workshop button:active{transform:none}}
+
+/* A framed tasting station, with room to work beside the finished cup. */
+.workshop,.workshop-locked{
+  box-sizing:border-box;
+  width:100%;
+  max-width:1400px;
+  padding:clamp(20px,3vw,38px);
+}
+.workshop > header{
+  padding-bottom:22px;
+  border-bottom:1px solid #dbc7ac;
+}
+.workshop > header p{margin-bottom:0;max-width:66ch}
+.workshop-layout{
+  grid-template-columns:minmax(260px,.95fr) minmax(0,1.15fr);
+  gap:clamp(24px,3vw,40px);
+  margin-top:28px;
+}
+.workshop-preview{
+  box-sizing:border-box;
+  top:90px;
+  isolation:isolate;
+  padding:clamp(22px,3vw,38px) 20px 24px;
+  border:9px solid #92704c;
+  border-radius:26px;
+  background:
+    radial-gradient(ellipse at 50% 34%,#fffaf0 12%,#f3e3cc 70%,#ead5b8);
+  box-shadow:
+    0 3px 0 #67492f,
+    0 12px 28px #4a30151c,
+    inset 0 0 0 2px #d9bb8c,
+    inset 0 0 0 7px #fff6e75c;
+}
+.workshop-preview::before{
+  content:"";
+  display:block;
+  width:46px;
+  height:4px;
+  margin:0 auto 12px;
+  border-radius:4px;
+  background:#b29362;
+  box-shadow:0 1px 0 #fffcf0;
+}
+.workshop-preview .workshop-cup{
+  width:100%;
+  max-height:430px;
+  filter:drop-shadow(0 8px 8px #6242260c);
+}
+.workshop-preview .workshop-badge{
+  margin-top:10px;
+  padding:7px 18px;
+  background:#fff9edd9;
+  border-color:#b79462;
+  box-shadow:0 2px 4px #75512a0d;
+}
+.workshop-preview > p{
+  margin:12px 0 0;
+  color:#76583d;
+  font-size:15px;
+}
+#workshopForm{
+  min-width:0;
+  padding:22px;
+  border:1px solid #ddc8aa;
+  border-radius:20px;
+  background:#fffaf373;
+}
+#workshopForm > .workshop-stations{gap:20px 16px}
+.workshop-station > span{font-weight:600;line-height:1.4}
+.workshop-station select,.workshop-station input{
+  transition:border-color 150ms ease,box-shadow 150ms ease;
+}
+.workshop-station select:hover,.workshop-station input:hover{border-color:#94714b}
+.workshop-customization{
+  margin-top:28px;
+  padding:20px;
+  background:#f4eadb;
+  box-shadow:inset 0 1px 0 #fffaf3;
+}
+.workshop-customization legend{font-size:21px}
+.workshop-palettes{gap:10px}
+.workshop-favorite{
+  margin:22px 0 18px;
+  padding:10px 12px;
+  border-radius:10px;
+  background:#f3e8d98c;
+  line-height:1.5;
+}
+.workshop-actions{gap:10px;padding-top:18px;border-top:1px solid #dfcdb5}
+.workshop-actions button{flex:1 1 125px;line-height:1.4}
+.workshop #workshopNew{flex:0 1 auto;background:transparent;color:#795632;border-color:#bfa480}
+.workshop-help{line-height:1.6}
+.workshop-locked progress{margin:12px 0;font-variant-numeric:tabular-nums}
+@media(max-width:1000px){
+  .workshop-layout{grid-template-columns:minmax(220px,.85fr) minmax(0,1.15fr);gap:24px}
+  #workshopForm{padding:18px}
+  .workshop-customization{padding:14px}
+  .workshop-color-mixer{grid-template-columns:1fr;gap:20px}
+  .workshop-wheel-wrap{display:grid;grid-template-columns:126px minmax(0,1fr);gap:16px;align-items:center}
+  .workshop-color-wheel{margin:0;width:126px}
+}
+@media(max-width:760px){
+  .workshop-layout{grid-template-columns:1fr;gap:24px}
+  .workshop-preview{position:static;width:100%;max-width:520px;margin:0 auto;padding:20px 18px}
+  .workshop-preview .workshop-cup{max-height:300px}
+  #workshopForm{padding:20px}
+  .workshop-color-mixer{grid-template-columns:minmax(120px,.8fr) minmax(0,1.2fr)}
+  .workshop-wheel-wrap{display:block}
+  .workshop-color-wheel{margin:0 auto 12px}
+}
+@media(max-width:480px){
+  .workshop,.workshop-locked{padding:18px 14px;border-radius:20px}
+  .workshop > header{padding-bottom:18px}
+  .workshop-layout{margin-top:22px;gap:22px}
+  .workshop-preview{border-width:7px;border-radius:22px;padding:16px 12px 20px}
+  .workshop-preview .workshop-cup{max-height:260px}
+  #workshopForm{padding:16px 12px;border-radius:16px}
+  .workshop-customization{padding:14px 10px}
+  .workshop-color-mixer{grid-template-columns:1fr}
+  .workshop-wheel-wrap{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}
+  .workshop-color-wheel{width:110px;margin:0}
+  .workshop-stations{gap:16px}
+  .workshop-actions button,.workshop #workshopNew{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .workshop-station select,.workshop-station input{transition:none}
+}
