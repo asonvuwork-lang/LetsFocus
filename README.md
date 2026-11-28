@@ -284,7 +284,9 @@ and cross-device save/reload. Calendar authorization must remain a separate opti
 
 ### Study Room preview
 
-The Study Room tab is a local, in-memory prototype with explicitly labeled sample
+Study Room is hidden from the public navigation for launch; its script and stylesheet
+are not loaded by `index.html`. The source remains available for future development.
+It is a local, in-memory prototype with explicitly labeled sample
 people. It supports capacity (2/4/6/8), locking, guest removal, leaving with host
 handoff, and simulated connection loss/reconnect. My Timer links to the existing
 Focus controls without starting a session. Refresh resets the preview. Invites
