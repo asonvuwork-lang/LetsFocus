@@ -62,4 +62,9 @@ assert.match(src,/if\(!layouts\[profile\]&&previous\.brew\)layouts\[profile\]=pr
 assert.match(css,/grid-template-areas:"timer drink" "goal drink" "sounds sounds" "quote quote"/);
 assert.match(css,/grid-template-areas:"timer" "drink" "goal" "sounds" "quote"/);
 assert.match(css,/prefers-reduced-motion:reduce/);
+assert.match(css,/latte-craft-row \.drink-recipe-bill \{ min-height:0;/);
+assert.match(css,/#layout-drink \{ grid-area:drink; align-self:start;/);
+assert.match(css,/#layout-sounds \.noise-toggle-grid \{ grid-column:1\/-1;/);
+assert.match(css,/max-width:440px!important/);
+assert.match(css,/panel-wide #drinkScene\.latte-craft-scene svg \{ max-width:700px!important/);
 console.log('Brew Spotlight: responsive grid, editable dark theme, preserved legacy layouts and keyboard controls.');
