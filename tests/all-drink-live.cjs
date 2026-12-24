@@ -25,7 +25,7 @@ const motionQuery={matches:false,addEventListener:(_k,fn)=>events.motion=fn};
 const context=vm.createContext({Date,Math,console,document:doc,window:{addEventListener:(k,fn)=>events[k]=fn},setTimeout:()=>1,clearTimeout(){},
  localStorage:{getItem:k=>storage.get(k)??null,setItem(k,v){storage.set(k,v);writes.push(k)},removeItem:k=>storage.delete(k)},
  matchMedia:()=>motionQuery,requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),ShopModule:{getOwned:()=>({equipment:owned,drinks:[]})}});
-for(const name of ['script-categories.js','script-drink-recipes.js','script-latte-craft.js','script-drink-craft-profiles.js','script-drink-craft.js'])
+for(const name of ['script-categories.js','script-drink-recipes.js','script-latte-craft.js','script-drink-craft-profiles.js','script-drink-craft.js','script-workshop-renderer.js','script-workshop.js'])
   vm.runInContext(read(name),context);
 vm.runInContext(read('script-drink.js').replace('return { init, onSessionStart','return {audit:{setDrink,DRINK_KEY_TO_RECIPE,EQUIP_ID_MAP,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),context);
 vm.runInContext(read('script-timer.js'),context);
@@ -52,7 +52,7 @@ function checkRoot(id,tier){
   assert(svg,id+' missing live SVG');
   assert.equal(svg.getAttribute('data-tier'),tier,id+' visual tier');
   assert.equal(svg.getAttribute(id==='latte'?'data-latte-craft':'data-drink-craft'),'true',id+' craft renderer');
-  if(id!=='latte')assert.equal(svg.getAttribute('data-drink-id'),id);
+  if(id!=='latte'){assert.equal(svg.getAttribute('data-drink-id'),id);assert.equal(svg.getAttribute('data-rarity'),catalog.find(x=>x.id===id).rarity);}
   assert.equal(api.getCurrentDrinkInfo().drinkKey,id);assert.equal(api.getCurrentDrinkInfo().tier,tier);
   assert.equal(api.getCurrentDrinkVisual().tier,tier);
   const payload=JSON.parse(storage.get('letsfocus_drink_sync'));assert.equal(payload.craftId,id);assert.equal(payload.tier,tier);
@@ -96,6 +96,16 @@ for(const item of catalog){
   assert(!api.generateShopCupSVG(id,100,'static-'+freezeChecks).includes('data-drink-craft'),id+' shop still unchanged');
   freezeChecks++;
 }
+// A forged requested tier cannot grant a premium technique in the passive popup.
+const noGearPopup=timer.renderPopOutCup({craftId:'latte',tier:'mastercraft',equipment:[]},55);
+assert(noGearPopup.includes('data-tier="house"'));assert(!noGearPopup.includes('data-object="espresso-machine"'));
+assert(timer.renderPopOutCup({craftId:'unknown-recipe',tier:'mastercraft',equipment:[]},55).includes('No drink yet'));
+const custom={id:'recipe_audit',name:'Rose cloud',cup:'glass',base:'milk',flavor:'rose',cream:'foam',topping:'none',favorite:true,color:'#934fb1',accentColor:'#f6d99a',effect:'shimmer',motion:'gentle'};
+api.onSessionStart('Study',null,custom);api.onProgressUpdate(55);settle();
+assert(!scene.innerHTML.includes('data-drink-craft'));assert(!scene.innerHTML.includes('data-latte-craft'));assert(scene.innerHTML.includes('Rose cloud'));
+assert.equal(api.getCurrentDrinkInfo().tier,'signature');
+assert.equal(JSON.parse(storage.get('letsfocus_drink_sync')).customRecipe.id,custom.id);
+assert(timer.renderPopOutCup(api.getCurrentDrinkVisual(),55).includes('55% brewed'));
 const css=read('styles-drink-craft.css');
 assert(css.includes('drink-craft-scene'));
 const entry=read('index.html');
