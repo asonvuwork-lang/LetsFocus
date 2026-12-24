@@ -25,7 +25,7 @@ const motionQuery={matches:false,addEventListener:(_k,fn)=>events.motion=fn};
 const context=vm.createContext({Date,Math,console,document:doc,window:{addEventListener:(k,fn)=>events[k]=fn},setTimeout:()=>1,clearTimeout(){},
  localStorage:{getItem:k=>storage.get(k)??null,setItem(k,v){storage.set(k,v);writes.push(k)},removeItem:k=>storage.delete(k)},
  matchMedia:()=>motionQuery,requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),ShopModule:{getOwned:()=>({equipment:owned,drinks:[]})}});
-for(const name of ['script-categories.js','script-drink-recipes.js','script-latte-craft.js','script-drink-craft-profiles.js','script-drink-craft.js','script-workshop-renderer.js','script-workshop.js'])
+for(const name of ['script-categories.js','script-drink-recipes.js','script-latte-craft.js','script-drink-craft-profiles.js','script-drink-rarity-effects.js','script-drink-craft.js','script-workshop-renderer.js','script-workshop.js'])
   vm.runInContext(read(name),context);
 vm.runInContext(read('script-drink.js').replace('return { init, onSessionStart','return {audit:{setDrink,DRINK_KEY_TO_RECIPE,EQUIP_ID_MAP,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),context);
 vm.runInContext(read('script-timer.js'),context);

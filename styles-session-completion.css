@@ -13,3 +13,56 @@
 @keyframes completion-arrive{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.session-completion{animation:none}.completion-drink *{animation:none!important;transition:none!important}}
 @media(max-height:650px){.completion-drink{height:110px}.completion-drink .drink-scene{transform:scale(.6)}.session-completion{padding:18px}.completion-goal{margin-bottom:12px}}
+
+/* Give high-rarity artwork its own readable stage in the summary. It is
+   cloned exactly from the finished (or legitimately partial) live SVG, so
+   no new animation clock, replay, delay, reward, or extra rendering work. */
+.session-completion.completion-showcase {
+  width:min(680px,calc(100% - 24px));
+  padding:clamp(14px,2.6vw,25px);
+}
+.session-completion.completion-showcase .completion-drink {
+  height:auto;
+  min-height:0;
+  aspect-ratio:3/2;
+  max-height:min(40dvh,350px);
+  background:radial-gradient(ellipse,var(--ui-raised,#e9d6b9),transparent 72%);
+  overflow:visible;
+}
+.session-completion.completion-showcase .completion-drink .drink-scene {
+  width:100%; height:100%; min-width:0; min-height:0;
+  padding:0; aspect-ratio:auto; transform:none;
+  animation:none!important;
+}
+.session-completion.completion-showcase .completion-drink svg {
+  width:100%!important; max-width:600px!important;
+  height:100%!important; max-height:100%!important;
+  display:block; filter:none!important;
+}
+.session-completion.completion-showcase .completion-drink svg * {
+  animation:none!important; transition:none!important;
+}
+.completion-rarity {
+  display:inline-flex;
+  padding:5px 13px; margin:6px auto 0;
+  border:1px solid currentColor; border-radius:999px;
+  font:600 .85rem/1.4 'Source Sans Pro',sans-serif;
+  color:var(--ui-accent,#80532e);
+}
+.completion-rarity[hidden] { display:none!important; }
+:root[data-appearance="light"] .completion-showcase[data-rarity="rare"] .completion-rarity { color:#713c95; }
+:root[data-appearance="dark"] .completion-showcase[data-rarity="rare"] .completion-rarity { color:#d6a9f1; }
+:root[data-appearance="light"] .completion-showcase[data-rarity="epic"] .completion-rarity { color:#85205e; }
+:root[data-appearance="dark"] .completion-showcase[data-rarity="epic"] .completion-rarity { color:#ffabc9; }
+:root[data-appearance="light"] .completion-showcase[data-rarity="legendary"] .completion-rarity { color:#80532e; }
+:root[data-appearance="dark"] .completion-showcase[data-rarity="legendary"] .completion-rarity { color:#fbdc92; }
+.completion-showcase .completion-eyebrow { margin:8px 0 4px; }
+.completion-showcase .completion-goal { margin:0 0 10px; }
+.completion-showcase .completion-message { min-height:0; margin:8px 0 12px; }
+@media(max-height:650px) {
+  .session-completion.completion-showcase .completion-drink { max-height:32dvh; }
+  .session-completion.completion-showcase .completion-drink .drink-scene { transform:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .session-completion.completion-showcase,.session-completion.completion-showcase .completion-drink { animation:none!important; }
+}

@@ -16,6 +16,7 @@ const SessionCompletionModule = (() => {
     dialog.className = 'session-completion';
     dialog.setAttribute('aria-labelledby', 'sessionCompletionTitle');
     dialog.innerHTML = `<div class="completion-drink" aria-hidden="true"></div>
+      <p class="completion-rarity" hidden></p>
       <p class="completion-eyebrow">A moment well spent</p>
       <h2 id="sessionCompletionTitle"></h2><p class="completion-goal"></p>
       <div class="completion-stats"><div><strong class="completion-time"></strong><span>focused</span></div><div><strong class="completion-beans"></strong><span>beans earned</span></div></div>
@@ -27,6 +28,22 @@ const SessionCompletionModule = (() => {
     dialog.querySelector('.completion-beans').textContent = `+${Math.max(0, Math.floor(Number(options.beansEarned) || 0))}`;
     const source = document.querySelector('#drinkScene');
     if (source && source.childElementCount) {
+      // Present the actual rendered stage, not a simulated 100% brew. An early
+      // goal completion can legitimately have a partially prepared drink.
+      const artwork=source.querySelector?.('svg[data-drink-craft="true"]');
+      const rarity=artwork?.getAttribute('data-rarity');
+      if(['rare','epic','legendary'].includes(rarity)){
+        const id=artwork.getAttribute('data-drink-id');
+        const profile=typeof DrinkCraftProfiles!=='undefined'&&Object.hasOwn(DrinkCraftProfiles,id)?DrinkCraftProfiles[id]:null;
+        dialog.classList.add('completion-showcase');
+        dialog.setAttribute('data-rarity',rarity);
+        const complete=Number(artwork.getAttribute('data-progress'))===100;
+        dialog.setAttribute('data-brew-finished',String(complete));
+        const label=dialog.querySelector('.completion-rarity');
+        label.hidden=false;
+        label.textContent=rarity[0].toUpperCase()+rarity.slice(1)+(profile?' · '+profile.name:'');
+        if(complete)dialog.querySelector('.completion-eyebrow').textContent='Your finished creation';
+      }
       const clone = source.cloneNode(true);
       const ids = new Map();
       [clone, ...clone.querySelectorAll('[id]')].forEach(node => { if (node.id) { const old = node.id; node.id = `completion-${old}`; ids.set(old,node.id); } });
@@ -38,6 +55,7 @@ const SessionCompletionModule = (() => {
             value = value.split(`url(#${old})`).join(`url(#${replacement})`);
             if ((attribute.name === 'href' || attribute.name === 'xlink:href') && value === `#${old}`) value = `#${replacement}`;
           }
+          if(['aria-labelledby','aria-describedby'].includes(attribute.name))value=value.split(/\s+/).map(id=>ids.get(id)||id).join(' ');
           node.setAttribute(attribute.name,value);
         }
       });
