@@ -21,7 +21,7 @@ console.log('Timer layout: valid layouts preserved; invalid/duplicate/missing pa
 
 vm.runInContext('globalThis.preset=TimerLayoutModule.preset;globalThis.matchingPreset=TimerLayoutModule.matchingPreset;',context);
 for(const screen of ['phone','tablet','desktop']) {
- for(const name of ['balanced','spotlight','minimal']) {
+ for(const name of ['balanced','spotlight','brew','minimal']) {
   const layout=context.preset(name,screen);
   assert.equal(new Set(layout.order).size,5,'Every preset retains all five panels');
   assert.equal(context.matchingPreset(layout,screen),name);
@@ -40,3 +40,26 @@ assert.deepEqual(normalize({hidden:'sounds'}).hidden,[]);
 assert.deepEqual(normalize(visibility),visibility);
 assert.deepEqual(normalize({}).hidden,[],'old saved layouts keep all panels visible');
 console.log('Panel visibility: optional panels persist, unknown entries rejected, timer remains available.');
+
+for(const screen of ['phone','tablet','desktop']) {
+ const brew=context.preset('brew',screen);
+ assert.deepEqual(Array.from(brew.order),['timer','drink','goal','sounds','quote']);
+ assert.equal(brew.brew,true);
+ assert.equal(brew.hidden.length,0);
+ assert.equal(brew.sizes.drink.height,0,'Brew scene uses intrinsic responsive size, not forced height');
+ assert.equal(context.matchingPreset(normalize(brew),screen),'brew');
+ const custom=normalize(brew);custom.sizes.drink.wide=true;
+ assert.equal(context.matchingPreset(custom,screen),'custom');
+ assert.equal(normalize(custom).brew,true,'Layout editing retains dark theme');
+ assert.equal(context.preset('balanced',screen).brew,undefined,'Other presets opt out of theme');
+}
+assert.equal(normalize({brew:'true'}).brew,undefined);
+const src=fs.readFileSync('script-timer-layout.js','utf8');
+const css=fs.readFileSync('styles-brew-spotlight.css','utf8');
+assert.match(src,/handle\.onkeydown.*ArrowUp/);
+assert.match(src,/resize\.onkeydown/);
+assert.match(src,/if\(!layouts\[profile\]&&previous\.brew\)layouts\[profile\]=preset\('brew',profile\)/);
+assert.match(css,/grid-template-areas:"timer drink" "goal drink" "sounds sounds" "quote quote"/);
+assert.match(css,/grid-template-areas:"timer" "drink" "goal" "sounds" "quote"/);
+assert.match(css,/prefers-reduced-motion:reduce/);
+console.log('Brew Spotlight: responsive grid, editable dark theme, preserved legacy layouts and keyboard controls.');

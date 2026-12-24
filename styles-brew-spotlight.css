@@ -1,0 +1,140 @@
+/* Brew Spotlight is an opt-in timer-only treatment. Keep all real modules and controls. */
+#timerPage.brew-spotlight-theme {
+  --brew-ink:#f6e9d5;
+  --brew-muted:#c1ad96;
+  --brew-amber:#ebbd85;
+  --brew-border:#645143;
+  color:var(--brew-ink);
+  background:radial-gradient(ellipse at 78% 16%,#37291e 0,transparent 48%),linear-gradient(150deg,#211c19,#171514 70%);
+  color-scheme:dark;
+}
+.brew-spotlight-theme::before,.brew-spotlight-theme::after { display:none!important; }
+#timerPage.brew-spotlight-theme .timer-layout-toolbar { min-height:88px; padding-block:18px 10px; color:var(--brew-muted); }
+.brew-spotlight-theme .timer-layout-toolbar button,
+.brew-spotlight-theme .timer-layout-toolbar select,
+.brew-spotlight-theme .panel-visibility summary,
+.brew-spotlight-theme .panel-visibility-options,
+.brew-spotlight-theme .panel-layout-tools button,
+.brew-spotlight-theme .layout-resize {
+  color:var(--brew-ink); background:#302822; border:1px solid var(--brew-border); box-shadow:none;
+}
+.brew-spotlight-theme #timerLayoutPreset { border-color:var(--brew-amber); color:var(--brew-amber); }
+.brew-spotlight-theme #focusModeToggle[aria-pressed=true] { background:var(--brew-amber); color:#281b13; }
+.brew-spotlight-theme .hanging-chain,.brew-spotlight-theme .wood-grain { display:none; }
+.brew-spotlight-theme .hanging-sign:hover,.brew-spotlight-theme .sign-wood { transform:none; }
+.brew-spotlight-theme .sign-wood { border:1px solid var(--brew-border); background:#302822; color:var(--brew-ink); box-shadow:none; text-shadow:none; }
+.brew-spotlight-theme .sign-text { text-shadow:none; }
+.brew-spotlight-theme .customizable-layout { padding-block:8px 26px; gap:12px; }
+.brew-spotlight-theme .brew-arrangement {
+  grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);
+  grid-template-areas:"timer drink" "goal drink" "sounds sounds" "quote quote";
+  grid-template-rows:auto auto auto auto;
+  grid-auto-rows:auto; grid-auto-flow:row; align-items:start;
+}
+.brew-spotlight-theme .brew-arrangement #layout-timer { grid-area:timer; }
+.brew-spotlight-theme .brew-arrangement #layout-drink { grid-area:drink; align-self:stretch; }
+.brew-spotlight-theme .brew-arrangement #layout-goal { grid-area:goal; align-self:start; }
+.brew-spotlight-theme .brew-arrangement #layout-sounds { grid-area:sounds; }
+.brew-spotlight-theme .brew-arrangement #layout-quote { grid-area:quote; }
+.brew-spotlight-theme .layout-panel > .focus-session-box,
+.brew-spotlight-theme .layout-panel > .goal-area-box,
+.brew-spotlight-theme .layout-panel > .focus-goal-card-inline,
+.brew-spotlight-theme .layout-panel > .progress-quote-box {
+  background:#2b2521!important; border:1px solid var(--brew-border)!important;
+  box-shadow:0 8px 28px #0e0b092f!important;
+  border-radius:16px!important; color:var(--brew-ink); backdrop-filter:none; animation:none;
+  transform:none;
+}
+.brew-spotlight-theme .layout-panel > .focus-session-box::before,
+.brew-spotlight-theme .layout-panel > .goal-area-box::before,
+.brew-spotlight-theme .layout-panel > .focus-goal-card-inline::before { display:none; }
+.brew-spotlight-theme .layout-panel > .focus-session-box { padding:25px 22px 18px; gap:9px; }
+.brew-spotlight-theme .timer-title { color:var(--brew-muted); font:600 .85rem "Source Sans Pro",sans-serif; font-style:normal; text-transform:uppercase; letter-spacing:.20em; margin:0; }
+.brew-spotlight-theme .timer-title::after { display:none; }
+.brew-spotlight-theme .timer-display-large { color:var(--brew-ink); font-weight:400; font-size:clamp(2rem,11cqw,5.3rem); gap:clamp(1px,1cqw,7px); text-shadow:none; margin:8px 0; font-variant-numeric:tabular-nums; }
+.brew-spotlight-theme .timer-colon { animation:none!important; opacity:.7; }
+.brew-spotlight-theme .timer-progress-container { height:6px; background:#4e3c30; border:0; box-shadow:none; margin:3px 0 10px; }
+.brew-spotlight-theme .timer-progress-fill { background:var(--brew-amber); animation:none!important; box-shadow:none; }
+.brew-spotlight-theme .timer-progress-container::before,
+.brew-spotlight-theme .timer-progress-fill::after,
+.brew-spotlight-theme .timer-progress-fill::before { display:none; }
+.brew-spotlight-theme .timer-controls-large { width:100%; gap:9px; margin:0; }
+.brew-spotlight-theme .timer-btn-large { flex:1 1 0; min-height:48px; padding:12px 6px; text-transform:none; letter-spacing:0; font:600 1rem "Source Sans Pro",sans-serif; box-shadow:none; }
+.brew-spotlight-theme .timer-btn-large.start-btn,
+.brew-spotlight-theme .timer-btn-large.start-btn.pause { background:var(--brew-amber); color:#2a1c12; }
+.brew-spotlight-theme .timer-btn-large.reset-btn { background:#3c3028; border:1px solid var(--brew-border); color:var(--brew-ink); }
+.brew-spotlight-theme .session-stats { background:transparent; border:0; box-shadow:none; padding-top:6px; }
+.brew-spotlight-theme .stat-item { border-color:var(--brew-border); min-width:0; }
+.brew-spotlight-theme .stat-label { color:var(--brew-muted); font-size:.7rem; letter-spacing:.06em; }
+.brew-spotlight-theme .stat-value { color:var(--brew-ink); overflow-wrap:anywhere; }
+.brew-spotlight-theme .kbd-shortcuts-hint,.brew-spotlight-theme .kbd-key { color:var(--brew-muted); }
+.brew-spotlight-theme .kbd-key { background:#3f342c; border-color:var(--brew-border); }
+.brew-spotlight-theme .layout-panel > .focus-goal-card-inline { padding:16px 18px!important; }
+.brew-spotlight-theme .focus-goal-card-inline .focus-goal-label,
+.brew-spotlight-theme .focus-goal-card-inline .focus-goal-title { color:var(--brew-ink)!important; text-shadow:none!important; overflow-wrap:anywhere; }
+.brew-spotlight-theme .focus-goal-card-inline .focus-goal-title { font-size:1.15rem!important; }
+.brew-spotlight-theme .focus-goal-card-inline .focus-goal-label { margin:0!important; letter-spacing:.12em!important; }
+.brew-spotlight-theme .focus-goal-card-inline .focus-goal-header { flex-wrap:wrap; gap:6px!important; }
+.brew-spotlight-theme .focus-goal-card-inline .focus-goal-done-btn { background:#3d3529!important; color:var(--brew-amber)!important; border:1px solid var(--brew-border)!important; min-height:44px; box-shadow:none!important; }
+.brew-spotlight-theme .focus-subgoal-item { background:#39312a; border-color:var(--brew-border); }
+.brew-spotlight-theme .focus-subgoal-label,.brew-spotlight-theme .focus-subgoal-label span { color:var(--brew-ink)!important; overflow-wrap:anywhere; }
+.brew-spotlight-theme .layout-panel > .drink-progress-box { padding:18px; background:radial-gradient(ellipse at 52% 44%,#59402c 0,#2e251f 54%,#28211d 100%)!important; }
+.brew-spotlight-theme .drink-progress-title { color:var(--brew-ink); font-size:clamp(1.05rem,3cqw,1.65rem); }
+.brew-spotlight-theme .drink-category-pill { background:#f5e8d0; }
+.brew-spotlight-theme .drink-swap-btn { background:#3e3025; color:var(--brew-ink); border-color:var(--brew-border); min-height:44px; min-width:44px; }
+.brew-spotlight-theme .drink-content-row { gap:8px; align-items:center; }
+#timerPage.brew-spotlight-theme #drinkScene.latte-craft-scene svg { width:100%!important; max-width:700px!important; height:auto!important; }
+.brew-spotlight-theme .drink-scene { min-height:0; }
+.brew-spotlight-theme .drink-recipe-bill { color:var(--brew-ink); background:#382b23; border:1px solid var(--brew-border); box-shadow:none; }
+.brew-spotlight-theme .bill-drink-name,.brew-spotlight-theme .bill-items,.brew-spotlight-theme .bill-section-label,.brew-spotlight-theme .bill-tier,.brew-spotlight-theme .bill-rule { color:var(--brew-muted); }
+.brew-spotlight-theme #drinkProgressLabel { color:var(--brew-amber); text-align:center; font-size:.90rem; line-height:1.4; margin:8px 0 0; }
+.brew-spotlight-theme .goal-area-box-header { margin:0 0 9px; padding:0 0 8px; border-color:var(--brew-border); }
+.brew-spotlight-theme .goal-area-box-header h3 { color:var(--brew-ink); font-size:1.05rem; }
+.brew-spotlight-theme #layout-sounds > .goal-area-box { padding:13px 16px; }
+.brew-spotlight-theme .sound-presets-row { margin:0 0 8px; display:flex; flex-wrap:wrap; gap:6px; }
+.brew-spotlight-theme .sound-preset-btn,.brew-spotlight-theme .stop-all-btn-small { background:#3b3029; color:var(--brew-ink); border-color:var(--brew-border); min-height:44px; box-shadow:none; }
+.brew-spotlight-theme .sound-preset-btn.active,.brew-spotlight-theme .noise-toggle-btn.active { background:var(--brew-amber); color:#261c16; border-color:var(--brew-amber); box-shadow:none; transform:none; }
+.brew-spotlight-theme #layout-sounds .noise-toggle-grid { grid-template-columns:repeat(auto-fit,minmax(85px,1fr)); gap:7px; }
+.brew-spotlight-theme .noise-toggle-btn { flex-direction:row; gap:5px; padding:6px; background:#352b25; border:1px solid var(--brew-border); min-height:44px; min-width:0; }
+.brew-spotlight-theme .noise-toggle-btn .ntb-name { color:var(--brew-ink); font:.8rem "Source Sans Pro",sans-serif; overflow-wrap:anywhere; }
+.brew-spotlight-theme .noise-toggle-btn.active .ntb-name { color:#261c16; }
+.brew-spotlight-theme .ntb-icon { font-size:1rem; }
+.brew-spotlight-theme .ntb-wrap { min-width:0; overflow:visible; }
+.brew-spotlight-theme .ntb-wrap.slider-visible .ntb-volume-row { max-height:44px; min-height:44px; }
+.brew-spotlight-theme .ntb-volume-slider { accent-color:var(--brew-amber); appearance:auto; -webkit-appearance:auto; height:24px; }
+.brew-spotlight-theme .layout-panel > .progress-quote-box { min-height:0; padding:12px; }
+.brew-spotlight-theme #progressQuoteText { color:var(--brew-muted); font-size:1rem; margin:0; }
+.brew-spotlight-theme #progressQuoteMilestone { color:var(--brew-amber); }
+.brew-spotlight-theme #layoutStatus:empty { display:none; }
+.brew-spotlight-theme :is(button,select,summary,input,[role=button]):focus-visible { outline:3px solid #ffcd8b!important; outline-offset:3px; }
+#timerPage.brew-spotlight-theme.calm-focus-mode .customizable-layout { grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); grid-template-areas:"timer drink"; grid-template-rows:auto; grid-auto-rows:auto; max-width:1320px; }
+.brew-spotlight-theme.calm-focus-mode #layout-timer { grid-area:timer; }
+.brew-spotlight-theme.calm-focus-mode #layout-drink { grid-area:drink; }
+.brew-spotlight-theme.calm-focus-mode #layout-timer,.brew-spotlight-theme.calm-focus-mode #layout-drink { grid-column:auto!important; grid-row:auto; }
+@media(min-width:800px) {
+  .brew-spotlight-theme.calm-focus-mode #layout-timer { grid-column:1!important; grid-row:1; }
+  .brew-spotlight-theme.calm-focus-mode #layout-drink { grid-column:2!important; grid-row:1; }
+}
+@media(max-width:799px) {
+  #timerPage.brew-spotlight-theme .timer-layout-toolbar { padding:86px 12px 8px; min-height:0; justify-content:flex-start; }
+  .brew-spotlight-theme .brew-arrangement,
+  #timerPage.brew-spotlight-theme.calm-focus-mode .customizable-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"timer" "drink" "goal" "sounds" "quote"; grid-template-rows:auto; padding:8px 12px 24px; }
+  #timerPage.brew-spotlight-theme.calm-focus-mode .customizable-layout { grid-template-areas:"timer" "drink"; }
+  .brew-spotlight-theme .layout-panel > .focus-session-box { padding:17px 12px 13px; }
+  .brew-spotlight-theme .layout-panel > .drink-progress-box { padding:12px; }
+  .brew-spotlight-theme .drink-title-group { gap:5px; }
+  .brew-spotlight-theme .noise-toggle-btn { padding:6px 4px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .brew-spotlight-theme .layout-panel *, .brew-spotlight-theme .timer-layout-toolbar * { transition:none!important; }
+}
+/* Hover retains the same contrast instead of inheriting the light café theme. */
+.brew-spotlight-theme .timer-btn-large.start-btn:hover,
+.brew-spotlight-theme .timer-btn-large.start-btn.pause:hover { background:#f6d5a7; color:#2a1c12; }
+.brew-spotlight-theme .timer-btn-large.reset-btn:hover,
+.brew-spotlight-theme .sound-preset-btn:not(.active):hover,
+.brew-spotlight-theme .noise-toggle-btn:not(.active):hover,
+.brew-spotlight-theme .stop-all-btn-small:hover,
+.brew-spotlight-theme .drink-swap-btn:hover { background:#514034; color:var(--brew-ink); border-color:var(--brew-amber); }
+.brew-spotlight-theme .timer-shelf-label { color:var(--brew-muted); }
+.brew-spotlight-theme .noise-toggle-btn:hover,.brew-spotlight-theme .timer-btn-large:hover { transform:none; }

@@ -10,7 +10,7 @@ const TimerLayoutModule = (() => {
     IDS.forEach(id=>{if(!order.includes(id))order.push(id);});
     const sizes={};
     IDS.forEach(id=>{const s=value?.sizes?.[id];sizes[id]={wide:s?.wide===true,height:Number.isFinite(s?.height)?Math.max(0,Math.min(800,s.height)):0};});
-    return {order,sizes,hidden:IDS.filter(id=>id!=='timer'&&Array.isArray(value?.hidden)&&value.hidden.includes(id))};
+    return {order,sizes,hidden:IDS.filter(id=>id!=='timer'&&Array.isArray(value?.hidden)&&value.hidden.includes(id)),...(value?.brew===true?{brew:true}:{})};
   }
   // Presets always return fresh state, so customizing one cannot mutate another.
   function preset(name,screen='desktop') {
@@ -18,6 +18,9 @@ const TimerLayoutModule = (() => {
     if(name==='spotlight') {
       value.order=['drink','timer','goal','sounds','quote'];
       value.sizes.drink={wide:true,height:screen==='phone'?480:0};
+    } else if(name==='brew') {
+      value.order=['timer','drink','goal','sounds','quote'];
+      value.brew=true;
     } else if(name==='minimal') {
       value.order=['timer','goal','drink','sounds','quote'];
       value.sizes.timer.wide=true;
@@ -25,12 +28,13 @@ const TimerLayoutModule = (() => {
     return value;
   }
   function matchingPreset(value,screen) {
-    return ['balanced','spotlight','minimal'].find(name=>JSON.stringify(normalize(value))===JSON.stringify(preset(name,screen)))||'custom';
+    return ['balanced','spotlight','brew','minimal'].find(name=>JSON.stringify(normalize(value))===JSON.stringify(preset(name,screen)))||'custom';
   }
   function finishEditing(){
     endGesture({type:'pointercancel'});
     editing=false;
     grid?.classList.remove('layout-editing');
+    if(grid)apply();
     const button=document.getElementById('editTimerLayout');
     if(button){button.textContent='Edit layout';button.setAttribute('aria-pressed','false');document.getElementById('resetTimerLayout').hidden=true;}
   }
@@ -39,6 +43,11 @@ const TimerLayoutModule = (() => {
     cancelAnimationFrame(packingFrame);
     packingFrame=requestAnimationFrame(()=>{
       if(!grid)return;
+      const page=document.getElementById('timerPage');
+      if(grid.classList.contains('brew-arrangement')||(page.classList.contains('brew-spotlight-theme')&&page.classList.contains('calm-focus-mode'))) {
+        grid.querySelectorAll('.layout-panel').forEach(panel=>{panel.style.gridRowEnd='';});
+        return;
+      }
       const gap=8;
       grid.querySelectorAll('.layout-panel').forEach(panel=>{
         if(!panel.getClientRects().length)return;
@@ -51,7 +60,9 @@ const TimerLayoutModule = (() => {
   function status(text){document.getElementById('layoutStatus').textContent=text;}
   function apply(){
     const focused=document.activeElement;
-    const s=state();
+    const s=state(),name=matchingPreset(s,profile);
+    document.getElementById('timerPage').classList.toggle('brew-spotlight-theme',s.brew===true);
+    grid.classList.toggle('brew-arrangement',name==='brew'&&!editing);
     s.order.forEach((id,index)=>{
       const panel=document.getElementById(`layout-${id}`),size=s.sizes[id];
       if(grid.children[index]!==panel)grid.insertBefore(panel,grid.children[index]||null);panel.classList.toggle('panel-wide',size.wide);
@@ -65,7 +76,7 @@ const TimerLayoutModule = (() => {
       panel.querySelector('[data-move="-1"]').disabled=visibleOrder.indexOf(id)===0;
       panel.querySelector('[data-move="1"]').disabled=visibleOrder.indexOf(id)===visibleOrder.length-1;
     });
-    const picker=document.getElementById('timerLayoutPreset');if(picker)picker.value=matchingPreset(s,profile);
+    const picker=document.getElementById('timerLayoutPreset');if(picker)picker.value=name;
     if(focused?.isConnected)focused.focus({preventScroll:true});
     pack();
   }
@@ -95,8 +106,9 @@ const TimerLayoutModule = (() => {
   }
   function init(){
     grid=document.querySelector('.timer-layout');if(!grid)return;
-    try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');for(const key of ['phone','tablet','desktop'])layouts[key]=normalize(raw?.[key]);}catch{}
+    try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');for(const key of ['phone','tablet','desktop'])if(raw?.[key])layouts[key]=normalize(raw[key]);}catch{}
     profile=device();
+    if(!layouts[profile]&&Object.values(layouts).some(value=>value.brew))layouts[profile]=preset('brew',profile);
     const nodes={timer:grid.querySelector('.focus-session-box'),drink:document.getElementById('drinkProgressBox'),goal:document.getElementById('focusGoalCard'),sounds:grid.querySelector('.timer-right-col > .goal-area-box'),quote:document.getElementById('progressQuoteBox')};
     // Detach the goal before moving its former parent; preserve all handlers and IDs.
     nodes.goal.remove();
@@ -114,7 +126,7 @@ const TimerLayoutModule = (() => {
       resize.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();e.stopPropagation();const size=state().sizes[id];if(e.key==='ArrowLeft'||e.key==='ArrowRight')size.wide=e.key==='ArrowRight';else size.height=Math.max(0,Math.min(800,(size.height||panel.offsetHeight)+(e.key==='ArrowDown'?40:-40)));apply();save();};
     });
     grid.querySelectorAll(':scope > .timer-left-col,:scope > .timer-right-col').forEach(el=>el.remove());grid.classList.add('customizable-layout');
-    const bar=document.createElement('div');bar.className='timer-layout-toolbar';bar.innerHTML='<label class="layout-preset-label" for="timerLayoutPreset">Layout</label><select id="timerLayoutPreset"><option value="balanced">Balanced</option><option value="spotlight">Drink spotlight</option><option value="minimal">Minimal focus</option><option value="custom" disabled>Custom</option></select><button id="editTimerLayout" aria-pressed="false">Edit layout</button><button id="resetTimerLayout" hidden>Reset layout</button><span id="layoutStatus" role="status"></span>';
+    const bar=document.createElement('div');bar.className='timer-layout-toolbar';bar.innerHTML='<label class="layout-preset-label" for="timerLayoutPreset">Layout</label><select id="timerLayoutPreset"><option value="balanced">Balanced</option><option value="spotlight">Drink spotlight</option><option value="brew">Brew Spotlight</option><option value="minimal">Minimal focus</option><option value="custom" disabled>Custom</option></select><button id="editTimerLayout" aria-pressed="false">Edit layout</button><button id="resetTimerLayout" hidden>Reset layout</button><span id="layoutStatus" role="status"></span>';
     grid.before(bar);
     const popout=document.getElementById('timerPopOutBtn');
     const expand=document.createElement('button');expand.id='expandTimerView';expand.textContent='Expand view';expand.setAttribute('aria-pressed','false');
@@ -129,18 +141,18 @@ const TimerLayoutModule = (() => {
     new MutationObserver(pack).observe(document.getElementById('timerPage'),{attributes:true,attributeFilter:['class']});
 
     bar.querySelector('#timerLayoutPreset').onchange=e=>{
-      if(!['balanced','spotlight','minimal'].includes(e.target.value))return;
+      if(!['balanced','spotlight','brew','minimal'].includes(e.target.value))return;
       const name=e.target.value;
       endGesture({type:'pointercancel'});
       layouts[profile]=preset(name,profile);apply();save();
     };
-    bar.querySelector('#editTimerLayout').onclick=()=>{editing=!editing;grid.classList.toggle('layout-editing',editing);bar.querySelector('#editTimerLayout').textContent=editing?'Done editing':'Edit layout';bar.querySelector('#editTimerLayout').setAttribute('aria-pressed',String(editing));bar.querySelector('#resetTimerLayout').hidden=!editing;status(editing?(profile==='phone'?'Drag or use arrows to reorder. Choose Expand for more room.':'Drag a handle or use the arrows. Resize with the corner handle.'):'');};
+    bar.querySelector('#editTimerLayout').onclick=()=>{editing=!editing;grid.classList.toggle('layout-editing',editing);apply();bar.querySelector('#editTimerLayout').textContent=editing?'Done editing':'Edit layout';bar.querySelector('#editTimerLayout').setAttribute('aria-pressed',String(editing));bar.querySelector('#resetTimerLayout').hidden=!editing;status(editing?(profile==='phone'?'Drag or use arrows to reorder. Choose Expand for more room.':'Drag a handle or use the arrows. Resize with the corner handle.'):'');};
     bar.querySelector('#resetTimerLayout').onclick=()=>{layouts[profile]=normalize();apply();save();status('Default layout restored for this screen size.');};
     grid.addEventListener('pointermove',e=>{if(!gesture)return;gesture.pointerX=e.clientX;gesture.pointerY=e.clientY;gesture.moved ||= Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>5;if(!gesture.moved)return;if(gesture.kind==='resize'){const g=gesture,size=state().sizes[g.id],panel=document.getElementById(`layout-${g.id}`);size.height=Math.round(Math.max(0,Math.min(800,g.height+e.clientY-g.y)));if(profile!=='phone')size.wide=g.width+e.clientX-g.x>grid.clientWidth*.7;panel.style.minHeight=`${size.height}px`;panel.style.setProperty('--panel-extra',`${Math.max(0,size.height-350)}px`);pack();panel.classList.toggle('panel-wide',size.wide);return;}const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.layout-panel');grid.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));gesture.target=target?.dataset.panel;if(target&&target.dataset.panel!==gesture.id)target.classList.add('drop-target');});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gesture){e.preventDefault();e.stopImmediatePropagation();endGesture({type:'pointercancel'});}},true);
     window.addEventListener('blur',()=>endGesture({type:'pointercancel'}));
     grid.addEventListener('pointerup',endGesture);grid.addEventListener('pointercancel',endGesture);
-    window.addEventListener('resize',()=>{const next=device();if(next!==profile){endGesture({type:'pointercancel'});profile=next;apply();status('Layout adapted to this screen size.');}});
+    window.addEventListener('resize',()=>{const next=device();if(next!==profile){endGesture({type:'pointercancel'});const previous=state();profile=next;if(!layouts[profile]&&previous.brew)layouts[profile]=preset('brew',profile);apply();status('Layout adapted to this screen size.');}});
     apply();
   }
   document.addEventListener('letsfocus:interactive',init);
