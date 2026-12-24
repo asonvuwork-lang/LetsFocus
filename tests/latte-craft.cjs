@@ -92,7 +92,7 @@ demo.seek(92);demo.seek(8);assert.equal(demo.state().progress,8);assert.equal(de
 const html=read('latte-studio.html');
 assert(html.includes("connect-src 'none'"));
 assert(!/src="https?:|href="https?:|script-timer\.js|script-shop\.js|script-main\.js/.test(html));
-for(const name of ['script-latte-craft.js','latte-studio.js','latte-studio.css'])assert(html.includes('"'+name+'"'));
+for(const name of ['script-latte-craft.js','latte-studio.js','latte-studio.css'])assert(html.includes('"'+name+'"')||html.includes('"'+name+'?v='));
 assert(!/\b(?:localStorage|sessionStorage)\s*\.\s*(?:getItem|setItem|removeItem|clear)\s*\(|fetch\(/.test(read('latte-studio.js')));
 
 // The normal DrinkModule should select staged rendering ONLY for the real Latte ID;
