@@ -167,3 +167,8 @@ body::before { opacity:.025; }
 #shopAppearanceControl { position:absolute; top:24px; right:24px; z-index:1001; flex-wrap:wrap; justify-content:flex-end; }
 #shopAppearanceControl .appearance-status { max-width:220px; white-space:normal; }
 @media(max-width:600px){#shopAppearanceControl{top:16px;right:12px;}#shopAppearanceControl > span:first-child{display:none;}}
+/* Override the original light-only high-specificity category and picker rules. */
+:root[data-appearance] #tab-categories :is(.cat-row-drink,.cat-row-stage) { color:var(--ui-muted)!important; }
+:root[data-appearance] #tab-categories .cat-row-stage { background:var(--ui-raised); }
+:root[data-appearance] #drinkPickerModal :is(.cat-drink-section-header,.cat-drink-sel-rarity) { color:var(--ui-ink)!important; }
+:root[data-appearance] #drinkPickerModal #drinkPickCancel { color:var(--ui-ink)!important; background:var(--ui-raised)!important; }
