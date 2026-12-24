@@ -1,7 +1,7 @@
 /* Focus mode changes presentation only; layout preferences remain intact. */
 #focusModeNotice { font-size:.85rem; line-height:1.5; }
 #focusModeNotice:empty { display:none; }
-.calm-focus-mode .timer-layout-toolbar > :not(#focusModeToggle):not(#focusModeNotice),
+.calm-focus-mode .timer-layout-toolbar > :not(#focusModeToggle):not(#focusModeNotice):not(#timerAppearanceControl),
 .calm-focus-mode #layout-goal,
 .calm-focus-mode #layout-sounds,
 .calm-focus-mode #layout-quote,

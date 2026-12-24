@@ -6,6 +6,7 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>LetsFocus — Your focus café</title>
+  <script src="script-appearance.js?v=1"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+Pro:wght@300;400;600&display=swap" rel="stylesheet">
@@ -14,7 +15,7 @@
   <link rel="stylesheet" href="styles-responsive.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="styles-timer-layout.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="styles-session-completion.css?v=guest-rc-20261224">
-  <link rel="stylesheet" href="styles-focus-mode.css?v=guest-rc-20261224">
+  <link rel="stylesheet" href="styles-focus-mode.css?v=appearance-1">
   <link rel="stylesheet" href="styles-main-controls.css?v=guest-rc-20261224">
   <script src="https://cdn.jsdelivr.net/npm/vara@1.4.0/lib/vara.min.js" integrity="sha384-5tcNDpksO9uEmct/CXk/iIWcGJhbYk3oBhqZOvuphDpeBhYqLAdZF1u9CHulihPw" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="styles-account.css?v=guest-rc-20261224">
@@ -25,7 +26,8 @@
   <link rel="stylesheet" href="styles-cafe-shell.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="styles-accessibility.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="styles-latte-craft.css">
-  <link rel="stylesheet" href="styles-brew-spotlight.css?v=2">
+  <link rel="stylesheet" href="styles-brew-spotlight.css?v=3">
+  <link rel="stylesheet" href="styles-appearance.css?v=1">
 </head>
 <body>
 
@@ -55,6 +57,8 @@
     <header>
       <div id="welcome-container"><span>LetsFocus</span></div>
       <div class="header-actions">
+        <label class="appearance-control"><span>Appearance</span><select id="mainAppearanceSelect" data-appearance-select aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        <span class="appearance-status" data-appearance-status role="status"></span>
         <button id="localDataBtn" class="account-btn" type="button">Local data</button>
         <button id="helpBtn" aria-label="Guided tour" class="help-btn" title="Guided tour — learn how to use LetsFocus">?</button>
       </div>
@@ -116,7 +120,7 @@
               <div class="goal-settings-wrap">
                 <button id="goalSettingsBtn" class="goal-settings-btn" type="button" title="Backup and recovery settings" aria-label="Backup and recovery settings" aria-expanded="false">⚙</button>
                 <div class="goal-settings-dropdown hidden" id="goalSettingsDropdown">
-                  <button id="exportBtn">⬇ Export Data</button>
+                  <label class="appearance-control settings-appearance"><span>Appearance</span><select data-appearance-select aria-label="Appearance in settings"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button id="exportBtn">⬇ Export Data</button>
                   <button id="importBtn">⬆ Import Data</button>
                   <button id="recoverBrowserBtn" type="button" disabled>Recover previous browser copy</button>
                 </div>
@@ -461,6 +465,7 @@
       </div>
     </div>
     <!-- Pop-out button -->
+    <label id="timerAppearanceControl" class="appearance-control"><span>Appearance</span><select id="timerAppearanceSelect" data-appearance-select aria-label="Timer appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><span class="appearance-status" data-appearance-status role="status"></span></label>
     <button id="timerPopOutBtn" class="timer-popout-btn" title="Pop out timer window">⤢ Pop Out</button>
 
     <div class="timer-layout">
@@ -617,9 +622,9 @@
   <script src="script-cloud.js?v=guest-rc-20261224"></script>
   <!-- Feature modules -->
   <script src="script-categories.js?v=guest-rc-20261224"></script>
-  <script src="script-goals.js?v=guest-rc-20261224"></script>
+  <script src="script-goals.js?v=appearance-1"></script>
   <script src="script-session-completion.js?v=guest-rc-20261224"></script>
-  <script src="script-timer.js?v=guest-rc-20261224"></script>
+  <script src="script-timer.js?v=appearance-1"></script>
   <script src="script-music.js?v=guest-rc-20261224"></script>
   <script src="script-stats.js?v=guest-rc-20261224"></script>
   <script src="script-drink-recipes.js?v=guest-rc-20261224"></script>
@@ -633,11 +638,11 @@
   <script src="script-workshop.js?v=guest-rc-20261224"></script>
   <script src="script-collection.js?v=guest-rc-20261224"></script>
   <script src="script-shelf.js?v=guest-rc-20261224"></script>
-  <script src="script-timer-layout.js?v=brew-spotlight-1"></script>
+  <script src="script-timer-layout.js?v=appearance-1"></script>
   <script src="script-focus-mode.js?v=guest-rc-20261224"></script>
   <script src="script-main-controls.js?v=guest-rc-20261224"></script>
   <script src="script-leaderboard.js?v=guest-rc-20261224"></script>
-  <script src="script-tab-guard.js?v=guest-rc-20261224"></script>
+  <script src="script-tab-guard.js?v=appearance-1"></script>
   <script src="script-completion-journal.js?v=guest-rc-20261224"></script>
   <!-- Bootstrap last -->
   <script src="script-main.js?v=guest-rc-20261224"></script>

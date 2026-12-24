@@ -131,6 +131,7 @@ const TimerLayoutModule = (() => {
     const popout=document.getElementById('timerPopOutBtn');
     const expand=document.createElement('button');expand.id='expandTimerView';expand.textContent='Expand view';expand.setAttribute('aria-pressed','false');
     if(popout)bar.prepend(popout);bar.prepend(expand);
+    const appearance=document.getElementById('timerAppearanceControl');if(appearance)bar.append(appearance);
     expand.onclick=()=>{const page=document.getElementById('timerPage'),on=page.classList.toggle('expanded-timer-view');expand.textContent=on?'Compact view':'Expand view';expand.setAttribute('aria-pressed',String(on));pack();};
     const visibility=document.createElement('details');visibility.className='panel-visibility';
     const summary=document.createElement('summary');summary.textContent='Panels';visibility.append(summary);

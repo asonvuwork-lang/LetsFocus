@@ -1,0 +1,135 @@
+/* Appearance is orthogonal to layout. UI color tokens never affect drink SVGs,
+   category swatches, equipment ownership, timer timing or reward state. */
+:root,:root[data-appearance="light"] {
+  color-scheme:light;
+  --ui-bg:#f6f4f1; --ui-surface:#fffdf9; --ui-raised:#eee6dc;
+  --ui-ink:#38271e; --ui-muted:#705440; --ui-accent:#80532e;
+  --ui-border:#92765c; --ui-focus:#80532e;
+  --ui-primary:#795538; --ui-primary-ink:#fffaf2;
+  --ui-success:#2e633a; --ui-warning:#8a4d14; --ui-danger:#9c3127;
+  --ui-shadow:0 5px 22px #48321b14;
+}
+:root[data-appearance="dark"] {
+  color-scheme:dark;
+  --ui-bg:#1b1715; --ui-surface:#2b2521; --ui-raised:#382f28;
+  --ui-ink:#f6e9d5; --ui-muted:#c1ad96; --ui-accent:#ebbd85;
+  --ui-border:#927a61; --ui-focus:#ffcd8b;
+  --ui-primary:#ebbd85; --ui-primary-ink:#281b13;
+  --ui-success:#a6d6a0; --ui-warning:#f1c488; --ui-danger:#ffb3a7;
+  --ui-shadow:0 5px 22px #08060430;
+}
+body { background:var(--ui-bg); color:var(--ui-ink); accent-color:var(--ui-accent); }
+body::before { opacity:.025; }
+.appearance-control { display:inline-flex; align-items:center; gap:7px; min-width:0; font:600 .85rem 'Source Sans Pro',sans-serif; color:var(--ui-ink); white-space:nowrap; }
+.appearance-control select { min-height:44px; min-width:90px; font:inherit; border:1px solid var(--ui-border); border-radius:10px; background:var(--ui-surface); color:var(--ui-ink); padding:5px 8px; cursor:pointer; }
+.appearance-status { color:var(--ui-ink); font-size:.8rem; }
+.appearance-status:empty { display:none; }
+#mainPage > header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:8px 18px; min-height:60px; background:var(--ui-surface); color:var(--ui-ink); border-bottom:1px solid var(--ui-border); box-shadow:var(--ui-shadow); }
+#mainPage > header #welcome-container { width:auto; min-width:110px; max-width:260px; justify-content:flex-start; }
+#welcome-container > span { color:var(--ui-ink)!important; }
+#welcome-art svg path { stroke:var(--ui-ink)!important; }
+#mainPage > header .header-actions { position:static; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.header-actions .appearance-control select { min-height:40px; }
+#mainPage .header-actions .account-btn,#mainPage .header-actions .help-btn { background:var(--ui-raised); color:var(--ui-ink); border:1px solid var(--ui-border); box-shadow:none; }
+.settings-appearance { display:flex; padding:8px; justify-content:space-between; }
+#timerAppearanceControl { order:-3; margin-right:auto; }
+#timerPage .timer-layout-toolbar .appearance-control select { background:var(--ui-surface); color:var(--ui-ink); box-shadow:none; border-color:var(--ui-border); padding:8px; }
+#timerPage .timer-layout-toolbar .appearance-control { color:var(--ui-ink); }
+@media(max-width:650px) {
+  #mainPage > header { padding:8px 12px; gap:6px; }
+  #mainPage > header .header-actions { justify-content:flex-start; gap:6px; }
+  #mainPage > header .appearance-control span { display:none; }
+  #mainPage > header #welcome-container { min-width:90px; }
+  #timerAppearanceControl { margin-right:0; }
+}
+@media(max-width:390px) { #mainPage > header .header-actions { flex-basis:100%; } }
+
+/* Shared cards and popovers. Their type and structure, not their existing
+   artwork or semantic accent, determine their surface. */
+:root[data-appearance] :is(#goalPanel,.goal-controls,.goals-container,.goal-item,.subgoal-item,.widget,.focus-next-card,.stats-page,.stats-section,.stat-card,.deadlines-page,.deadline-card,.deadlines-empty,.categories-page,.cat-row,.achievements-page,.ach-tab-header,.ach-tab-card,.achievement-card,.xp-rank-card,.workshop,.workshop-locked,.workshop-station,.workshop-customization,.col-signature-card,.col-workshop-achievement,.col-drink-card,.col-info-panel,.col-tier,.bill-card,.dl-column,.dl-chip,.dl-popover,.goal-settings-dropdown,.filter-category-dropdown,.pick-category-dropdown,.sort-dropdown,.floating-deadline-picker,.no-goals-message,.cat-editor-modal,.templates-modal,.template-card,.account-dialog,.guest-recovery-panel,.main-action-dialog,.session-recovery-card,.session-completion,.tour-tooltip,.shelf-session-detail,.shelf-tooltip) {
+  color:var(--ui-ink)!important; background:var(--ui-surface)!important; border-color:var(--ui-border); box-shadow:var(--ui-shadow);
+}
+:root[data-appearance] :is(.goal-controls,.goals-container,.subgoal-item,.dl-column,.col-tier,.workshop-station,.workshop-customization,.ach-tab-header,.col-workshop-achievement,.col-shelf-label,.col-shelf-cards,.col-recipe-method,.account-coming,#recoveryDetail) {
+  background:var(--ui-raised)!important;
+}
+:root[data-appearance] :is(.goal-item,.subgoal-item,.cat-row,.bill-card,.dl-chip,.deadline-card,.col-drink-card,.ach-tab-card,.stat-card) { border-color:var(--ui-border); }
+:root[data-appearance] :is(#mainPage .tab-content,.guest-recovery-panel,.account-dialog,.main-action-dialog,.session-recovery-card,.session-completion,.templates-modal,.cat-editor-modal,.dl-popover,.shelf-session-detail) :is(h1,h2,h3,h4,p,label,legend,small) { color:var(--ui-ink); }
+:root[data-appearance] :is(.goal-text,.subgoal-text,.goal-item-title,.goal-category,.category-tag,.filter-tag,.filter-section-title,.sort-option,.goal-settings-dropdown button,.bill-title,.bill-goal-text,.bill-subgoal-text,.dl-pop-cat,.dl-pop-title,.dl-pop-date,.dl-pop-sub,.dl-pop-subitem,.deadline-card-title,.deadline-card-body,.dl-chip-title,.cat-row-name,.cat-row-info,.cat-row-drink,.cat-drink-sel-name,.cat-drink-sel-rarity,.cat-drink-name,.cat-drink-rarity,.col-title,.col-section-title,.col-drink-name,.col-shelf-label-text,.col-panel-name,.col-tier-name,.col-recipe-title,.col-recipe-list,.col-recipe-method,.col-eq-tag.owned,.ach-tab-card-name,.achievement-name,.stat-card-value,.stats-title,.stats-bar-val,.xp-current-val,.xp-progress-label,.workshop-preview .workshop-badge,.workshop-station > span,.brew-progress-label,.po-display) { color:var(--ui-ink)!important; text-shadow:none; }
+:root[data-appearance] :is(.goal-text.completed,.goal-category-label,.no-goals-message,.stat-card-label,.stats-subtitle,.stats-section-title,.stats-bar-label,.stats-chart-label,.cat-tab-subtitle,.cat-row-desc,.cat-row-count,.deadlines-subtitle,.deadlines-empty-sub,.dl-pop-shift-note,.ach-tab-card-desc,.ach-tab-prog-label,.ach-tab-title,.ach-summary-count,.ach-tab-empty,.col-subtitle,.col-panel-desc,.col-rarity-count,.col-tier-label,.col-tier-free,.col-recipe-label,.col-recipe-ingredients,.col-recipe-meta,.col-recipe-unknown,.workshop-eyebrow,.workshop-help,.workshop-preview > p,.account-local-note,.account-eyebrow,.guest-recovery-note,.recovery-eyebrow,.completion-eyebrow,.completion-goal,.completion-stats span,.tour-text,.po-sync-status) { color:var(--ui-muted)!important; text-shadow:none; }
+
+/* Native form controls and the shared navigation. */
+:root[data-appearance] :is(#mainPage,#timerPage,#shopPage,.main-action-dialog,.account-dialog,.session-completion,.session-recovery-card,.guest-recovery-panel,.cat-editor-modal,.templates-modal,.dl-popover) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),textarea,select) {
+  color:var(--ui-ink)!important; background:var(--ui-surface)!important; border-color:var(--ui-border)!important;
+}
+:root[data-appearance] :is(input,textarea)::placeholder { color:var(--ui-muted)!important; opacity:1; }
+:root[data-appearance] :is(#mainPage > .tab-nav .tab-btn,.view-toggle-btn,.dl-view-btn,.cat-row-btn,.col-view-controls button,.col-recipe-actions button,.goal-settings-dropdown button,.filter-tag,.category-tag,.sort-option,.clear-filters-btn,.cat-add-btn,.workshop #workshopNew,.guest-recovery-actions button,.main-action-buttons button,.recovery-actions button,.completion-actions button,.cloud-save-controls button,.account-continue,.template-card button,.layout-toolbar button,.timer-layout-toolbar button,.timer-layout-toolbar summary,.panel-layout-tools button,.layout-resize,.panel-visibility-options) {
+  color:var(--ui-ink)!important; background:var(--ui-raised)!important; border-color:var(--ui-border)!important; box-shadow:none;
+}
+:root[data-appearance] :is(#mainPage > .tab-nav .tab-btn.active,.view-toggle-btn.active,.dl-view-btn.active,.category-tag.active,.filter-tag.active,.sort-option.active,.col-view-controls button[aria-pressed=true],.col-recipe-favorite[aria-pressed=true],.timer-layout-toolbar button[aria-pressed=true],.completion-actions [data-action=continue],#recoveryResume,.account-dialog .account-primary) {
+  background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important;
+}
+:root[data-appearance] :is(button,select,summary,input,[role=button]):focus-visible { outline:3px solid var(--ui-focus)!important; outline-offset:3px; }
+:root[data-appearance] :is(.goal-item,.subgoal-item,.col-tier,.col-drink-card,.ach-tab-card) :is(.delete-goal-btn,.cat-row-btn,.col-panel-close,.dl-pop-close) { color:var(--ui-accent); }
+:root[data-appearance] .col-drink-card.col-locked { opacity:.8; }
+:root[data-appearance] .col-tier { opacity:.85; }
+:root[data-appearance] :is(.dl-days-overdue,.col-eq-tag.locked,.deadline-overdue,.overdue-streak-pill) { color:var(--ui-danger)!important; }
+:root[data-appearance] :is(.dl-days-today,.dl-days-soon,.dl-pop-shift-note) { color:var(--ui-warning)!important; }
+:root[data-appearance] :is(.chalk-discount,.chalk-owned-stamp,.col-eq-tag.owned) { color:var(--ui-success)!important; }
+:root[data-appearance] #brewProgressBar { background:var(--ui-raised); border-color:var(--ui-border); box-shadow:none; }
+:root[data-appearance] :is(.goal-progress-bar,.stats-bar-bg,.xp-progress-track,.ach-tab-prog-bar) { background:var(--ui-raised); }
+:root[data-appearance] .col-shelf,.col-info-panel { border-color:var(--ui-border); }
+
+/* Focus timer — layout controls and sizing stay untouched. */
+:root[data-appearance] #timerPage,
+:root[data-appearance] #shopPage { background:var(--ui-bg)!important; color:var(--ui-ink); }
+:root[data-appearance] #timerPage::before,:root[data-appearance] #timerPage::after { display:none; }
+:root[data-appearance] #timerPage :is(.focus-session-box,.goal-area-box,.focus-goal-card-inline,.progress-quote-box) { background:var(--ui-surface)!important; color:var(--ui-ink); border-color:var(--ui-border)!important; box-shadow:var(--ui-shadow)!important; }
+:root[data-appearance] #timerPage :is(.timer-title,.timer-display-large,.stat-value,.goal-area-box-header h3,.focus-goal-title,.drink-progress-title,.ntb-name,.focus-subgoal-label,.focus-subgoal-label span) { color:var(--ui-ink)!important; text-shadow:none!important; }
+:root[data-appearance] #timerPage :is(.layout-preset-label,.stat-label,.kbd-shortcuts-hint,.kbd-key,.focus-goal-label,.drink-progress-label,.timer-shelf-label,.progress-quote-text,.progress-quote-milestone,.no-subgoals,#layoutStatus,#focusModeNotice) { color:var(--ui-muted)!important; }
+:root[data-appearance] #timerPage :is(.session-stats,.timer-progress-container,.focus-subgoal-item,.kbd-key,.drink-recipe-bill,.layout-editing .layout-panel) { background:var(--ui-raised)!important; border-color:var(--ui-border)!important; box-shadow:none; }
+:root[data-appearance] #timerPage :is(.bill-drink-name,.bill-items,.bill-section-label,.bill-tier,.bill-rule) { color:var(--ui-ink)!important; }
+:root[data-appearance] #timerPage :is(.sound-preset-btn,.noise-toggle-btn,.stop-all-btn-small,.drink-swap-btn,.reset-btn,.focus-goal-done-btn) { background:var(--ui-raised)!important; color:var(--ui-ink)!important; border:1px solid var(--ui-border)!important; box-shadow:none!important; }
+:root[data-appearance] #timerPage :is(.noise-toggle-btn.active,.sound-preset-btn.active,.start-btn) { background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important; }
+:root[data-appearance] #timerPage .noise-toggle-btn.active .ntb-name { color:var(--ui-primary-ink)!important; }
+:root[data-appearance] #timerPage .timer-progress-fill { background:var(--ui-accent)!important; }
+:root[data-appearance] #timerPage .timer-progress-container::before,:root[data-appearance] #timerPage .timer-progress-fill::before,:root[data-appearance] #timerPage .timer-progress-fill::after { opacity:.2; }
+:root[data-appearance] #timerPage :is(.hanging-sign .sign-wood,.panel-visibility-options) { background:var(--ui-raised)!important; color:var(--ui-ink); border-color:var(--ui-border); box-shadow:none; }
+:root[data-appearance] #timerPage .sign-text { text-shadow:none; }
+:root[data-appearance] #timerPage .drink-category-pill { background:var(--ui-raised); color:var(--ui-ink)!important; }
+:root[data-appearance] #timerPage.brew-spotlight-theme { --brew-ink:var(--ui-ink); --brew-muted:var(--ui-muted); --brew-amber:var(--ui-accent); --brew-border:var(--ui-border); }
+:root[data-appearance="dark"] #timerPage.brew-spotlight-theme { background:radial-gradient(ellipse at 78% 16%,#37291e 0,transparent 48%),linear-gradient(150deg,#211c19,#171514 70%)!important; }
+:root[data-appearance="dark"] #timerPage.brew-spotlight-theme #drinkProgressBox { background:radial-gradient(ellipse at 52% 44%,#59402c 0,#2e251f 54%,#28211d 100%)!important; }
+:root[data-appearance="light"] #timerPage.brew-spotlight-theme { background:radial-gradient(ellipse at 78% 16%,#eee3d2 0,transparent 48%),#f6f4f1!important; }
+:root[data-appearance="light"] #timerPage.brew-spotlight-theme #drinkProgressBox { background:radial-gradient(ellipse at 52% 44%,#ecd9c0 0,#fffdf9 71%)!important; }
+:root[data-appearance="light"] #timerPage.brew-spotlight-theme { color-scheme:light; }
+:root[data-appearance] #timerPage.brew-spotlight-theme .timer-layout-toolbar button,:root[data-appearance] #timerPage.brew-spotlight-theme .timer-layout-toolbar summary { background:var(--ui-raised); color:var(--ui-ink); }
+:root[data-appearance] #timerPage.brew-spotlight-theme #timerLayoutPreset { color:var(--ui-ink)!important; border-color:var(--ui-border)!important; }
+:root[data-appearance] #timerPage.brew-spotlight-theme .timer-progress-container { background:var(--ui-raised)!important; }
+:root[data-appearance] #timerPage.brew-spotlight-theme .timer-btn-large.start-btn:hover { background:var(--ui-primary); color:var(--ui-primary-ink); }
+
+/* Full shop preserves rarity borders, swatches and actual drink artwork. */
+:root[data-appearance] #shopPage :is(.chalkboard-shop,.chalk-title,.chalk-card-name,.chalk-price-final,.chalk-beans-val,.chalk-card-rarity,.chalk-card-rarity-pill,.chalk-combo-tag,.roll-card-name,.roll-card-rarity,.roll-title,.roll-panel,.roll-card,.roll-history,.chalk-beans-label,.chalk-subtitle,.chalk-earn-hint,.chalk-footer-note,.chalk-card-desc,.chalk-combo-note,.chalk-price-old) { color:var(--ui-ink)!important; text-shadow:none; }
+:root[data-appearance] #shopPage :is(.chalk-card,.chalk-card.chalk-owned,.chalk-beans-display,.roll-panel,.roll-card,.roll-history) { background:var(--ui-surface)!important; box-shadow:var(--ui-shadow)!important; }
+:root[data-appearance] #shopPage :is(.chalk-buy-btn,.roll-btn,.chalk-code-btn,.chalk-refresh-btn,.chalk-board-btn) { background:var(--ui-raised)!important; color:var(--ui-ink)!important; border-color:var(--ui-border)!important; }
+:root[data-appearance] #shopPage :is(.chalk-discount,.chalk-owned-stamp) { color:var(--ui-success)!important; }
+:root[data-appearance] #shopPage .sign-wood { background:var(--ui-raised); color:var(--ui-ink); border-color:var(--ui-border); box-shadow:none; }
+
+/* Dialogs generated after boot, including inline legacy picker styles. */
+:root[data-appearance] :is(#drinkPickerModal,#codeRedeemModal,#appearanceDatePicker,#earlyShiftModal) > div:first-child { background:var(--ui-surface)!important; color:var(--ui-ink)!important; border-color:var(--ui-border)!important; }
+:root[data-appearance] :is(#drinkPickerModal,#codeRedeemModal,#appearanceDatePicker,#earlyShiftModal) :is(h2,h3,p,label,div[style*="color:"],span[style*="color:"],input,button:not([class])) { color:var(--ui-ink)!important; }
+:root[data-appearance] :is(#drinkPickerModal,#codeRedeemModal,#appearanceDatePicker,#earlyShiftModal) :is(input,button) { background:var(--ui-raised)!important; border-color:var(--ui-border)!important; }
+:root[data-appearance] :is(#timerConfirmOverlay .timer-confirm-content,#timerConfirmOverlay .config-step) { background:var(--ui-surface)!important; color:var(--ui-ink); border-color:var(--ui-border)!important; box-shadow:var(--ui-shadow); }
+:root[data-appearance] #timerConfirmOverlay :is(.timer-config-title,.time-label,.time-separator,.timer-input-hint,.goal-picker-title,.goal-picker-text,.goal-picker-sub,.goal-picker-empty,.selected-goal-preview,.pomo-cycle-count,.pomo-cycle-sep) { color:var(--ui-ink)!important; }
+:root[data-appearance] #timerConfirmOverlay :is(.goal-picker-item,.time-segment-box,.pomo-mode-btn) { background:var(--ui-raised)!important; color:var(--ui-ink)!important; border-color:var(--ui-border)!important; }
+:root[data-appearance] #timerConfirmOverlay :is(.goal-picker-item.selected,.pomo-mode-btn.active) { outline:2px solid var(--ui-accent); }
+:root[data-appearance] :is(.achievement-toast,.beans-toast) { color:var(--ui-ink); background:var(--ui-surface)!important; border-color:var(--ui-border); }
+
+/* The pop-out receives the same read-only appearance script. */
+:root[data-appearance] body:has(.po-header) { background:var(--ui-bg)!important; color:var(--ui-ink)!important; }
+:root[data-appearance] :is(.po-clock-card,.po-sounds-toggle,.po-sound-btn,.po-expand,.po-reset,.po-drink-label) { color:var(--ui-ink)!important; background:var(--ui-surface)!important; border-color:var(--ui-border)!important; box-shadow:none!important; }
+:root[data-appearance] :is(.po-title,.po-pct,.po-sounds-title,.po-sounds-arrow,.po-drink-label) { color:var(--ui-ink)!important; text-shadow:none; }
+:root[data-appearance] :is(.po-start,.po-sound-btn.active) { color:var(--ui-primary-ink)!important; background:var(--ui-primary)!important; border-color:var(--ui-primary)!important; }
+:root[data-appearance] .po-progress { background:var(--ui-raised)!important; }
+
+#timerAppearanceControl { flex-wrap:wrap; }
+#timerAppearanceControl .appearance-status { white-space:normal; flex-basis:100%; font-weight:400; }

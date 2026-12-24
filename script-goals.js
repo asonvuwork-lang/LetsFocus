@@ -818,6 +818,7 @@ const GoalsModule = (function() {
 
   function showDatePickerModal(goal, callback) {
     const modal = document.createElement('div');
+    modal.id='appearanceDatePicker';
     modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(74,52,41,0.5);backdrop-filter:blur(3px);z-index:10000;display:flex;align-items:center;justify-content:center;';
     const dialog = document.createElement('div');
     dialog.style.cssText = 'background:rgba(245,241,235,0.98);border-radius:16px;padding:2rem;max-width:360px;width:90%;box-shadow:0 12px 35px rgba(139,111,71,0.25);border:2px solid rgba(139,111,71,0.3);text-align:center;';
