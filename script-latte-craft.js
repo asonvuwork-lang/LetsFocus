@@ -192,9 +192,9 @@ const LatteCraft = (() => {
     const pour=eased(phase(s.p,14,19))*(1-eased(phase(s.p,37,42)));
     // An ordinary kitchen coffee pot, not the shop's unlockable pour-over kit.
     // During pouring the spout rotates to (126,108) directly over the glass.
-    const x=mix(72,91.43,pour), y=mix(118,77.17,pour), tilt=mix(0,28,pour);
+    const x=mix(65,91.43,pour), y=mix(158,77.17,pour), tilt=mix(0,28,pour);
     return `<g data-object="manual-coffee-pot" opacity="${fmt(opacity)}">
-      <ellipse cx="72" cy="205" rx="51" ry="7" fill="#785238" opacity=".18"/>
+      <ellipse cx="65" cy="201" rx="49" ry="7" fill="#785238" opacity=".18"/>
       <g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(tilt)})">
         <path d="M-30 -25 Q-38 4 -28 35 Q0 47 28 35 L30 -25Z" fill="url(#${n}_machine)" stroke="#927253" stroke-width="1.4"/>
         <ellipse cy="-25" rx="30" ry="8" fill="#aa8764" stroke="#f1dcc0" stroke-width="1.3"/>
