@@ -5,7 +5,7 @@ const source = fs.readFileSync(require('node:path').join(__dirname,'../script-to
 const context = {};
 vm.runInNewContext(source.replace('return { init, start, stop };','return { init, start, stop, placeCard, targetFor, STEPS };')+'\nthis.tour = TourModule;',context);
 const {placeCard,targetFor,STEPS}=context.tour;
-assert.equal(STEPS.length,19);
+assert.equal(STEPS.length,20);
 // Placement at each edge must remain on screen and choose an unoccluded side.
 let checks=0;
 for(const [W,H] of [[1280,720],[390,844],[320,568],[844,390]]) {

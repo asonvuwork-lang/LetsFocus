@@ -1,0 +1,78 @@
+/* Guided tour: keep the full application read-only beneath one viewport
+   relative overlay. Theme tokens match the user-selected café appearance. */
+#tourOverlay {
+  box-sizing:border-box;
+  inset:auto; left:0; top:0; width:100%; height:100%;
+  padding:12px;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  overflow:hidden;
+}
+#tourOverlay #tourHighlight, #tourOverlay .tour-tooltip { position:absolute; }
+#tourOverlay .tour-tooltip {
+  max-width:none;
+  padding:16px; border-radius:16px;
+  background:var(--ui-surface,#faf5ed);
+  color:var(--ui-ink,#4a3429);
+  border-color:var(--ui-border,#ddc5a5);
+  box-shadow:0 18px 60px #160e0a55;
+  display:flex; flex-direction:column; gap:8px; overflow:hidden;
+  line-height:1.4;
+}
+#tourOverlay .tour-progress-track { flex-shrink:0; margin:0; height:3px; }
+#tourOverlay .tour-step-row { display:flex; justify-content:space-between; align-items:center; gap:8px; min-width:0; }
+#tourOverlay .tour-tooltip-step { color:var(--ui-muted,#806445); font-size:.7rem; letter-spacing:.08em; margin:0; white-space:nowrap; }
+#tourOverlay #tourJump {
+  min-width:0; width:130px; max-width:58%;
+  min-height:44px; padding:4px 6px;
+  font:600 .82rem 'Source Sans Pro',sans-serif;
+  color:var(--ui-ink,#4a3429); background:var(--ui-raised,#f5f1eb);
+  border:1px solid var(--ui-border,#ddc5a5); border-radius:8px;
+}
+#tourOverlay .tour-copy {
+  min-height:0; min-width:0; flex:1 1 auto; overflow:auto;
+  overflow-wrap:anywhere; overscroll-behavior:contain;
+  padding:2px; scrollbar-width:thin;
+}
+#tourOverlay .tour-copy:focus-visible, #tourOverlay #tourJump:focus-visible {
+  outline:2px solid var(--ui-accent,#94672e); outline-offset:-2px;
+}
+#tourOverlay .tour-tooltip-title { margin:0 0 6px; font-size:1.12rem; line-height:1.25; }
+#tourOverlay .tour-tooltip-text { margin:0 0 8px; font-size:.92rem; line-height:1.45; }
+#tourOverlay .tour-bullets { margin:0; gap:4px; }
+#tourOverlay .tour-bullet {
+  padding:6px 8px;
+  color:var(--ui-ink,#4a3429);
+  background:var(--ui-raised,#f4eee5);
+  font-size:.84rem; line-height:1.38;
+}
+#tourOverlay .tour-tooltip-actions { flex-shrink:0; gap:6px; margin:0; align-items:center; }
+#tourOverlay button { min-height:44px; min-width:44px; }
+#tourOverlay .tour-btn-row { gap:6px; }
+#tourOverlay .tour-btn-skip { color:var(--ui-muted,#775e48); padding:4px 2px; white-space:normal; line-height:1.2; }
+#tourOverlay .tour-btn-prev,#tourOverlay .tour-btn-next { padding:6px 10px; white-space:nowrap; font-size:.88rem; }
+#tourOverlay .tour-btn-prev { background:var(--ui-raised,#f5f1eb); color:var(--ui-ink,#6b5139); border-color:var(--ui-border,#ddc5a5); }
+#tourOverlay .tour-btn-next { background:var(--ui-primary,#8b6f47); color:var(--ui-primary-ink,#fff); box-shadow:none; }
+#tourOverlay .tour-btn-next:hover { transform:none; box-shadow:none; }
+#tourOverlay .tour-btn-skip:focus-visible,#tourOverlay .tour-btn-prev:focus-visible,#tourOverlay .tour-btn-next:focus-visible { outline-offset:-3px; outline-color:var(--ui-accent,#94672e); }
+#tourOverlay .tour-btn-next:focus-visible { outline-color:var(--ui-primary-ink,#fff); }
+/* Replay remains easy to tap even where the decorative help circle is small. */
+#mainPage #helpBtn { min-width:44px; min-height:44px; }
+.tour-current-target { scroll-margin:18px; }
+#sessionMenuDialog[data-tour-preview] { pointer-events:none; }
+#sessionMenuDialog[data-tour-preview] .tour-current-target { scroll-margin-block-start:105px; }
+@media(max-width:450px), (max-height:450px) {
+  #tourOverlay .tour-tooltip { padding:10px; gap:5px; border-radius:12px; }
+  #tourOverlay .tour-tooltip-title { font-size:1.04rem; margin-bottom:5px; }
+  #tourOverlay .tour-tooltip-text { font-size:.86rem; margin-bottom:6px; }
+  #tourOverlay .tour-bullet { padding:4px 6px; font-size:.81rem; }
+  #tourOverlay #tourJump { width:120px; font-size:.82rem; }
+  #tourOverlay .tour-btn-prev,#tourOverlay .tour-btn-next { padding:6px 8px; font-size:.81rem; }
+}
+#tourOverlay.tour-small-height .tour-tooltip { overflow:auto; overscroll-behavior:contain; }
+#tourOverlay.tour-small-height .tour-copy { flex:none; overflow:visible; }
+@media(pointer:coarse) { #tourOverlay #tourJump { font-size:16px; } }
+@media(max-height:260px) {
+  #tourOverlay .tour-tooltip { overflow:auto; overscroll-behavior:contain; }
+  #tourOverlay .tour-copy { flex:none; overflow:visible; }
+}
+@media(prefers-reduced-motion:reduce) { #tourOverlay * { animation:none!important; transition:none!important; } }
