@@ -67,4 +67,6 @@ for(const d of catalog) {
   }
 }
 assert.equal(Object.keys(profiles.birthday_cake.variants).length,0,'exclusive cake has no invented premium tier');
+// The Americano premium paths must differ physically, not just in color or copy.
+assert.notDeepEqual(profiles.americano.variants.signature.stages.map(s=>[s.action,s.fill,s.tool]),profiles.americano.variants.mastercraft.stages.map(s=>[s.action,s.fill,s.tool]));
 console.log('35 built-in craft profiles match production catalog, recipe IDs, tier gear, unique choreography and rarity.');

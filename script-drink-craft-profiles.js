@@ -191,8 +191,8 @@ const DrinkCraftProfiles = (() => {
       2:S('brew',.52,'double espresso','Pull a double espresso','The machine extracts a concentrated shot separate from the filled water glass.','espresso crema','#45230f','espresso_machine'),
       3:S('layer',.95,'double espresso','Pour espresso over water','Dark espresso spreads downward through the water in soft tendrils.','coffee cloud','#573626')
     },['hot water','double espresso']),V({
-      2:S('brew',.52,'light-roast espresso','Extract a fragrant light roast','The machine pulls a short amber espresso for a transparent, bright brew.','golden crema','#8d592d','espresso_machine'),
-      3:S('layer',.95,'light-roast espresso','Bloom the espresso through water','Amber coffee ripples gradually through the long hot-water layer.','coffee bloom','#805332'),
+      2:S('grind',.52,'light-roast beans','Grind the fragrant light roast','Fine grounds gather while the hot water waits.','coffee grounds','#8d592d'),
+      3:S('brew',.95,'light-roast espresso','Extract espresso directly over water','The espresso machine pulls an amber shot directly into the hot-water layer, sending ripples down through it.','coffee bloom','#805332','espresso_machine'),
       4:S('serve',1,'light-roast americano','Serve the long light roast','A clear amber-brown body remains with almost no foam.','clear coffee ring','#59402d')
     },['hot water','light-roast espresso']));
 
