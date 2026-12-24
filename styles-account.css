@@ -23,3 +23,13 @@
 .cloud-save-controls button {min-height:44px;margin:5px 5px 5px 0;padding:10px;border:1px solid #bba17d;border-radius:8px;background:#fff8ed;color:#654b34;font:inherit;cursor:pointer;}
 .cloud-save-controls button:disabled {opacity:.5;cursor:not-allowed;}
 .cloud-save-controls button:focus-visible {outline:3px solid #a56f30;outline-offset:2px;}
+
+/* Guest recovery is a deliberately isolated, readable fallback screen. */
+.guest-recovery-panel { width:min(42rem,calc(100% - 2rem)); box-sizing:border-box; margin:clamp(1rem,8vh,5rem) auto; padding:clamp(1rem,4vw,2.5rem); color:#4a3429; background:#fff9ef; border:1px solid #c9ad88; border-radius:18px; box-shadow:0 12px 32px #4a34291c; line-height:1.55; }
+.guest-recovery-panel h1 { font-family:'Playfair Display',serif; font-size:clamp(1.6rem,5vw,2.3rem); margin:.4rem 0 1rem; }
+.guest-recovery-actions { display:grid; gap:.65rem; margin:1.5rem 0; }
+.guest-recovery-actions button { min-height:44px; padding:.7rem 1rem; color:#4a3429; background:#f3e4d0; font:600 1rem 'Source Sans Pro',sans-serif; border:1px solid #a77b4c; border-radius:10px; cursor:pointer; }
+.guest-recovery-actions button:disabled { opacity:.55; cursor:not-allowed; }
+.guest-recovery-actions button:focus-visible { outline:3px solid #8b5a2f; outline-offset:3px; }
+.guest-recovery-note { font-size:.9rem; color:#684c38; }
+.goal-settings-dropdown button:disabled { opacity:.55; cursor:not-allowed; }

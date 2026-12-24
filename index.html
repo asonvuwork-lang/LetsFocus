@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/vara@1.4.0/lib/vara.min.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' https://res.cloudinary.com; connect-src 'self' https://ipntjmcqlottizmmhytr.supabase.co https://cdn.jsdelivr.net/npm/vara@1.4.0/fonts/Satisfy/SatisfySL.json; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/vara@1.4.0/lib/vara.min.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' https://res.cloudinary.com; connect-src 'self' https://cdn.jsdelivr.net/npm/vara@1.4.0/fonts/Satisfy/SatisfySL.json; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Coffee Goal Tracker</title>
@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="styles-focus-mode.css?v=experience-20260927">
   <link rel="stylesheet" href="styles-main-controls.css?v=brew-20260928">
   <script src="https://cdn.jsdelivr.net/npm/vara@1.4.0/lib/vara.min.js" integrity="sha384-5tcNDpksO9uEmct/CXk/iIWcGJhbYk3oBhqZOvuphDpeBhYqLAdZF1u9CHulihPw" crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="styles-account.css?v=cloud-20261007">
+  <link rel="stylesheet" href="styles-account.css?v=guest-recovery-v1">
   <link rel="stylesheet" href="styles-leaderboard.css?v=weekly-preview-20261001">
   <link rel="stylesheet" href="style-workshop.css?v=cafe-20261019">
   <link rel="stylesheet" href="style-workshop-collection.css?v=workshop-art-20261018">
@@ -52,7 +52,7 @@
     <header>
       <div id="welcome-container"></div>
       <div class="header-actions">
-        <button id="accountBtn" class="account-btn" type="button">Sign in</button>
+        <button id="localDataBtn" class="account-btn" type="button">Local data</button>
         <button id="helpBtn" class="help-btn" title="Guided tour — learn how to use LetsFocus">?</button>
       </div>
     </header>
@@ -111,10 +111,11 @@
                 <input type="date" id="newGoalDeadline" class="new-goal-deadline hidden">
               </div>
               <div class="goal-settings-wrap">
-                <button id="goalSettingsBtn" class="goal-settings-btn" title="Export / Import data">⚙</button>
+                <button id="goalSettingsBtn" class="goal-settings-btn" type="button" title="Backup and recovery settings" aria-label="Backup and recovery settings" aria-expanded="false">⚙</button>
                 <div class="goal-settings-dropdown hidden" id="goalSettingsDropdown">
                   <button id="exportBtn">⬇ Export Data</button>
                   <button id="importBtn">⬆ Import Data</button>
+                  <button id="recoverBrowserBtn" type="button" disabled>Recover previous browser copy</button>
                 </div>
               </div>
               <button id="templatesBtn" class="templates-inline-btn" title="Load a goal template">📋 Templates</button>
@@ -626,16 +627,11 @@
     </div>
   </div><!-- end timerPage -->
 
-  <!-- Account identity only; study data remains local. -->
-  <script src="vendor/supabase-2.117.2.js"></script>
-
-  <!-- Core infrastructure first -->
-  <script src="script-supabase.js?v=accounts-20261006"></script>
-  <script src="script-cloud.js?v=workshop-art-20261018"></script>
-  <script src="script-auth.js?v=security-20261009"></script>
+  <!-- Guest-only launch: backup validation and recovery, no account SDK. -->
+  <script src="script-cloud.js?v=guest-recovery-v1"></script>
   <!-- Feature modules -->
   <script src="script-categories.js?v=security-20261009"></script>
-  <script src="script-goals.js?v=security-20261009"></script>
+  <script src="script-goals.js?v=guest-recovery-v1"></script>
   <script src="script-session-completion.js?v=experience-20260927"></script>
   <script src="script-timer.js?v=workshop-art-20261018"></script>
   <script src="script-music.js"></script>
@@ -645,7 +641,7 @@
   <script src="script-xp.js?v=workshop-art-20261018"></script>
   <script src="script-templates.js"></script>
   <script src="script-tour.js?v=workshop-art-20261018"></script>
-  <script src="script-shop.js?v=workshop-art-20261018"></script>
+  <script src="script-shop.js?v=guest-wallet-v1"></script>
   <script src="script-workshop-renderer.js?v=workshop-art-20261018"></script>
   <script src="script-workshop.js?v=workshop-art-20261018"></script>
   <script src="script-collection.js?v=workshop-art-20261018"></script>
@@ -655,6 +651,6 @@
   <script src="script-main-controls.js?v=brew-20260928"></script>
   <script src="script-leaderboard.js?v=cafe-20261019"></script>
   <!-- Bootstrap last -->
-  <script src="script-main.js?v=cafe-20261019"></script>
+  <script src="script-main.js?v=guest-recovery-v1"></script>
 </body>
 </html>

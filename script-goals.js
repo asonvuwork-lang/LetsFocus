@@ -9,7 +9,10 @@ const GoalsModule = (function() {
   }
 
 
-  let goals = JSON.parse(localStorage.getItem('goals')) || [];
+  // The guest bootstrap checks stored data before enabling any writes. A corrupt
+  // goal list must not prevent the backup/recovery interface from loading.
+  let goals = [];
+  try { const saved = JSON.parse(localStorage.getItem('goals')); if (Array.isArray(saved)) goals = saved; } catch (_) {}
   let selectedCategory = null;
   let selectedGoalId = null;
   let selectedParentId = null;

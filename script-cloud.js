@@ -2,6 +2,9 @@
 const CloudSaveModule = (() => {
   const types={goals:'array',letsfocus_categories_v2:'array',letsfocus_stats:'object',letsfocus_xp:'object',letsfocus_volumes:'object',letsfocus_shelf:'array',letsfocus_shop:'object',letsfocus_beans:'number',letsfocus_session_notes:'array'};
   const recoveryKey='letsfocus_cloud_recovery';
+  const pendingRecoveryKey='letsfocus_restore_pending_v1';
+  const quarantinePrefix='letsfocus_invalid_recovery';
+  const archivePrefix='letsfocus_recovery_archive';
   let generation=0,busy=false;
   const maxBytes=1500000;
   function invalid(){throw new Error('This save contains invalid data.');}
@@ -58,7 +61,8 @@ const CloudSaveModule = (() => {
       for(const [field,item] of Object.entries(value))if(!['dailyXP','categoryCount','unlockedAchievements','goalDays','xpLog'].includes(field)&&item!==null&&typeof item==='object')invalid();
     }
     if(key==='letsfocus_shop'){
-      fields(value,{owned_drinks:strings,owned_equipment:strings,redeemed_codes:strings,active_drink:string,slots_date:string});
+      fields(value,{owned_drinks:strings,owned_equipment:strings,redeemed_codes:strings,active_drink:string,slots_date:string,bean_balance:v=>number(v)&&v>=0});
+      if(Object.hasOwn(value,'bean_balance')&&(!number(value.bean_balance)||value.bean_balance<0))invalid();
       if(value.workshop!=null)workshop(value.workshop);
       if(value.rollHistory!=null)records(value.rollHistory,item=>fields(item,{id:string,name:string,rarity:string,emoji:string,isNew:bool,ts:number}));
       if(value.slots!=null)records(value.slots,item=>fields(item,{id:string,type:string,owned:bool,discount:number,comboId:string,comboBonus:number}));
@@ -76,25 +80,142 @@ const CloudSaveModule = (() => {
     if(Object.keys(payload.data).length!==Object.keys(types).length)throw new Error('This save is incomplete.');
     return payload;
   }
-  function capture(){const data={};for(const key of Object.keys(types))data[key]=localStorage.getItem(key);return validate({version:1,data});}
-  function apply(payload){
-    validate(payload);const previous=capture();
-    // Do not change live data unless the recovery copy was written successfully.
-    localStorage.setItem(recoveryKey,JSON.stringify(previous));
-    try{for(const [key,value] of Object.entries(payload.data)){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}}
-    catch(error){
-      for(const [key,value] of Object.entries(previous.data)){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(rollbackError){/* Preserve recovery even if storage continues failing. */}}
-      const restored=Object.entries(previous.data).every(([key,value])=>localStorage.getItem(key)===value);
-      throw new Error(restored?'Restore failed. Your previous data was retained.':'Restore failed. A recovery copy is saved on this device. Free storage and use Recover previous browser copy.');
+  // Keep literal browser bytes for rollback, including malformed JSON. Never
+  // require the currently damaged data to pass validation before repairing it.
+  function rawSnapshot(){const data={};for(const key of Object.keys(types))data[key]=localStorage.getItem(key);return {version:1,data};}
+  function canonicalSnapshot(payload){
+    const result={version:1,data:{...payload.data}};
+    try {
+      const shop=JSON.parse(result.data.letsfocus_shop);
+      if(number(shop?.bean_balance)&&shop.bean_balance>=0)result.data.letsfocus_beans=JSON.stringify(shop.bean_balance);
+    } catch (_) {}
+    return result;
+  }
+  function capture(){return validate(canonicalSnapshot(rawSnapshot()));}
+  function invalidKeys(){
+    const snapshot=canonicalSnapshot(rawSnapshot());
+    return Object.keys(types).filter(key=>{
+      const raw=snapshot.data[key];
+      if(raw===null)return false;
+      try{validateValue(key,JSON.parse(raw));return false;}catch(_){return true;}
+    });
+  }
+  // Portable backups retain the original separate beans field. If a new shop
+  // record has an atomic wallet balance, align it with the explicit backup value.
+  function normalizeWallet(payload){
+    const result={version:1,data:{...payload.data}};
+    const shop=JSON.parse(result.data.letsfocus_shop);
+    if(object(shop)&&Object.hasOwn(shop,'bean_balance')){
+      shop.bean_balance=JSON.parse(result.data.letsfocus_beans)??0;
+      result.data.letsfocus_shop=JSON.stringify(shop);
+    }
+    return result;
+  }
+  function restoreBytes(snapshot){
+    for(const [key,value] of Object.entries(snapshot.data)){
+      if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
     }
   }
+  function rollback(snapshot){
+    for(const [key,value] of Object.entries(snapshot.data)){
+      try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(_){}
+    }
+    try{return Object.entries(snapshot.data).every(([key,value])=>localStorage.getItem(key)===value);}catch(_){return false;}
+  }
+  function preserveRaw(prefix,raw){
+    let key=prefix,index=0;
+    while(localStorage.getItem(key)!==null){
+      if(localStorage.getItem(key)===raw)return;
+      key=prefix+'_'+Date.now()+'_'+(++index);
+    }
+    localStorage.setItem(key,raw);
+  }
+  function quarantine(snapshot){
+    try{preserveRaw(quarantinePrefix,JSON.stringify(snapshot));}
+    catch(_){throw new Error('Could not preserve the damaged browser data. Download raw recovery data and free browser storage before trying again.');}
+  }
+  function finalizePendingRecovery(){
+    const pending=localStorage.getItem(pendingRecoveryKey);
+    if(pending===null)return;
+    try{
+      let valid=true;try{validate(JSON.parse(pending));}catch(_){valid=false;}
+      if(valid){
+        const prior=localStorage.getItem(recoveryKey);
+        if(prior!==null&&prior!==pending)preserveRaw(archivePrefix,prior);
+        // Promote the recovered bytes, not a capture of the possibly damaged live state.
+        localStorage.setItem(recoveryKey,pending);
+      }else preserveRaw(quarantinePrefix,pending);
+      localStorage.removeItem(pendingRecoveryKey);
+    }catch(_){throw new Error('Browser data was restored, but the recovery copy could not be finalized. Free storage and recover again before continuing.');}
+  }
+  function readRecovery(){
+    let found=false;
+    for(const key of [pendingRecoveryKey,recoveryKey]){
+      const raw=localStorage.getItem(key);if(raw===null)continue;found=true;
+      try{return validate(JSON.parse(raw));}catch(_){}
+    }
+    throw new Error(found?'The previous browser copy is damaged. Import a valid backup instead.':'No previous browser copy is available yet.');
+  }
+  function requiresRecovery(){return localStorage.getItem(pendingRecoveryKey)!==null;}
+  function hasRecoveryCopy(){
+    try{return [pendingRecoveryKey,recoveryKey].some(key=>localStorage.getItem(key)!==null);}catch(_){return false;}
+  }
+  function rawRecoveryArchive(){
+    const saved={};
+    for(const key of [pendingRecoveryKey,recoveryKey,quarantinePrefix,archivePrefix]){
+      const value=localStorage.getItem(key);if(value!==null)saved[key]=value;
+    }
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(key?.startsWith(quarantinePrefix+'_')||key?.startsWith(archivePrefix+'_'))saved[key]=localStorage.getItem(key);
+    }
+    return {version:1,current:rawSnapshot(),recovery:saved};
+  }
+  function restore(payload,keepRecovery){
+    const target=validate(normalizeWallet(validate(payload)));
+    const previous=rawSnapshot();
+    let validPrevious=null;
+    try{validPrevious=validate(canonicalSnapshot(previous));}catch(_){}
+    if(!validPrevious)quarantine(previous);
+    // A second, temporary key protects the older recovery copy while applying
+    // a different backup. A failed restore must not replace that older copy.
+    let pendingWritten=false;
+    if(!keepRecovery&&validPrevious){
+      const raw=JSON.stringify(validPrevious),pending=localStorage.getItem(pendingRecoveryKey);
+      if(pending!==null){
+        let usable=true;try{validate(JSON.parse(pending));}catch(_){usable=false;}
+        if(usable)throw new Error('A previous restore did not finish. Recover the previous browser copy before importing another backup.');
+        preserveRaw(quarantinePrefix,pending);localStorage.removeItem(pendingRecoveryKey);
+      }
+      localStorage.setItem(pendingRecoveryKey,raw);pendingWritten=true;
+    }
+    try{
+      restoreBytes(target);
+      if(pendingWritten)localStorage.setItem(recoveryKey,JSON.stringify(validPrevious));
+    }catch(error){
+      const restored=rollback(previous);
+      if(restored&&pendingWritten)try{localStorage.removeItem(pendingRecoveryKey);}catch(_){}
+      throw new Error(restored?'Restore failed. Your previous data was retained.':'Restore failed. Recovery data is saved on this device. Free storage and use Recover previous browser copy or download raw recovery data.');
+    }
+    if(pendingWritten)try{localStorage.removeItem(pendingRecoveryKey);}catch(_){}
+    else if(!keepRecovery)finalizePendingRecovery();
+  }
+  function apply(payload){restore(payload,false);}
+  function recoverPrevious(){restore(readRecovery(),true);finalizePendingRecovery();}
   function importBackupText(text){
     if(typeof text!=='string'||new TextEncoder().encode(text).length>maxBytes)throw new Error('This backup is too large.');
     const backup=JSON.parse(text);bounded(backup);if(!object(backup))invalid();
     const names={goals:'goals',categories:'letsfocus_categories_v2',stats:'letsfocus_stats',xp:'letsfocus_xp',volumes:'letsfocus_volumes',shop:'letsfocus_shop',shelf:'letsfocus_shelf',beans:'letsfocus_beans',notes:'letsfocus_session_notes'};
-    const next=capture();let found=false;
+    const next=canonicalSnapshot(rawSnapshot());let found=false;
     for(const [name,key] of Object.entries(names))if(Object.hasOwn(backup,name)){validateValue(key,backup[name]);next.data[key]=JSON.stringify(backup[name]);found=true;}
     if(!found)throw new Error('This file contains no supported backup data.');
+    // Partial old backups retain all untouched fields; refuse to silently discard
+    // a damaged field that the selected backup does not actually replace.
+    const remaining=Object.keys(types).filter(key=>{
+      if(next.data[key]===null)return false;
+      try{validateValue(key,JSON.parse(next.data[key]));return false;}catch(_){return true;}
+    });
+    if(remaining.length)throw new Error('This backup does not replace all damaged data. Choose a complete backup or recover the previous browser copy.');
     apply(next);
   }
   function assertCurrent(id,stamp){if(SupabaseModule.uid()!==id||generation!==stamp)throw new Error('Your account changed. Reopen Account to continue.');}
@@ -103,16 +224,16 @@ const CloudSaveModule = (() => {
     section.innerHTML='<h3>Private cloud save</h3><p>Save goals, categories, study totals, XP, drinks, Workshop recipes and favorites, beans, session notes, and volume settings to this account. Saves are manual; active timers and panel layouts stay on this device.</p><p class="cloud-status" role="status">Check for a saved copy before choosing what to keep.</p><button type="button" data-cloud="check">Check cloud save</button><button type="button" data-cloud="save" disabled>Save this browser to cloud</button><button type="button" data-cloud="restore" disabled>Restore cloud save</button><button type="button" data-cloud="undo">Recover previous browser copy</button>';
     parent.append(section);const status=section.querySelector('.cloud-status'),buttons=[...section.querySelectorAll('button')];let remote,checked=false;
     const id=SupabaseModule.uid(),stamp=generation;
-    function enable(){buttons.forEach(b=>b.disabled=busy);buttons[1].disabled=busy||!checked;buttons[2].disabled=busy||!checked||!remote;buttons[3].disabled=busy||!localStorage.getItem(recoveryKey);}
+    function enable(){buttons.forEach(b=>b.disabled=busy);buttons[1].disabled=busy||!checked;buttons[2].disabled=busy||!checked||!remote;buttons[3].disabled=busy||!hasRecoveryCopy();}
     let cancelConfirmation;
     function confirmAction(message){return new Promise(resolve=>{const box=document.createElement('div');box.className='cloud-confirm';const text=document.createElement('p');text.textContent=message;const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.textContent='Confirm';no.textContent='Cancel';const finish=value=>{box.remove();cancelConfirmation=null;resolve(value);};yes.onclick=()=>finish(true);no.onclick=()=>finish(false);cancelConfirmation=()=>finish(false);box.append(text,yes,no);section.append(box);no.focus();});}
     async function run(action){if(busy)return;busy=true;enable();try{assertCurrent(id,stamp);await action();}catch(error){status.textContent=error.message;checked=false;}finally{busy=false;if(section.isConnected)enable();}}
     buttons[0].onclick=()=>run(async()=>{const {data,error}=await SupabaseModule.getClient().from('cloud_saves').select('revision,payload,updated_at').eq('user_id',id).maybeSingle();assertCurrent(id,stamp);if(error)throw new Error('Could not read your cloud save. Check your connection and try again.');remote=data;checked=true;status.textContent=data?`Cloud copy saved ${new Date(data.updated_at).toLocaleString()}. Choose which copy to keep.`:'No cloud copy yet. Your browser data has not been uploaded.';});
     buttons[1].onclick=()=>run(async()=>{if(!await confirmAction('Upload this browser’s study data to your signed-in account? This replaces your previous cloud copy. Other accounts cannot read it.'))return;assertCurrent(id,stamp);const payload=capture();const {data,error}=await SupabaseModule.getClient().rpc('save_private_cloud',{expected_revision:remote?.revision||0,new_payload:payload});assertCurrent(id,stamp);if(error)throw new Error(error.message==='Please wait five seconds between cloud saves'?'Please wait five seconds before saving again, then check the cloud copy.':'Save failed or another device saved first. Check the cloud copy again before retrying.');if(!data?.[0])throw new Error('The save could not be confirmed. Check the cloud copy.');remote={...data[0],payload};status.textContent='Saved to your account. Later changes need another save.';});
     async function restore(payload){if(typeof TimerModule!=='undefined'&&TimerModule.getPendingSession())throw new Error('Finish or discard your saved focus session before restoring.');if(!await confirmAction('Replace this browser’s study data? A recovery copy will be kept on this device. Close other LetsFocus tabs first.'))return;assertCurrent(id,stamp);apply(payload);location.reload();}
-    buttons[2].onclick=()=>run(()=>restore(remote.payload));buttons[3].onclick=()=>run(()=>restore(JSON.parse(localStorage.getItem(recoveryKey))));enable();
+    buttons[2].onclick=()=>run(()=>restore(remote.payload));buttons[3].onclick=()=>run(async()=>{if(typeof TimerModule!=='undefined'&&TimerModule.getPendingSession())throw new Error('Finish or discard your saved focus session before restoring.');if(!await confirmAction('Recover the previous browser copy? The saved recovery snapshot is kept. Close other LetsFocus tabs first.'))return;assertCurrent(id,stamp);recoverPrevious();location.reload();});enable();
     return ()=>{cancelConfirmation?.();section.remove();};
   }
   if(typeof SupabaseModule!=='undefined'){let lastId=null;SupabaseModule.onAuthChange(user=>{const next=user?.id||null;if(next!==lastId){generation++;lastId=next;}});}
-  return {mount,capture,validate,apply,importBackupText};
+  return {mount,capture,validate,apply,importBackupText,invalidKeys,hasRecoveryCopy,recoverPrevious,rawRecoveryArchive,requiresRecovery};
 })();

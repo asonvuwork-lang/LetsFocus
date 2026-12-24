@@ -271,11 +271,12 @@ protection, local-calendar deadline calculations and saved shelf metadata.
 
 ### Account preparation (local-only for now)
 
-The small **Sign in** button beside Help opens account information. Live Google sign-in,
+The **Local data** button beside Help explains browser-only storage. Live Google sign-in,
 cloud saving, and Calendar authorization are intentionally deferred until a new backend
 is provisioned. The retired Supabase project is no longer contacted and its browser SDK
 is no longer loaded. Existing guest storage remains unchanged; use Goal Area → Settings
-→ Export for a portable backup. The account dialog does not claim that local data is synced.
+→ Export for a portable backup. The guest settings also expose recovery of the previous
+browser copy. All account/backend sources are retained for a separate future release.
 
 Before activating accounts: configure the new provider and approved redirect URLs;
 implement account-isolated storage, explicit guest import, conflict-safe atomic saves,

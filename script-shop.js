@@ -108,11 +108,28 @@ const ShopModule = (function () {
   };
 
   // ---- Storage ----
-  function loadShop() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); } catch(e){ return {}; } }
+  function loadShopForWrite() {
+    const raw=localStorage.getItem(STORAGE_KEY);
+    const data=raw===null?{}:JSON.parse(raw);
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Shop data needs to be recovered before saving.');
+    return data;
+  }
+  function loadShop() { try { return loadShopForWrite(); } catch (_) { return {}; } }
   function saveShop(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
-  function getBeans() { try { return parseInt(localStorage.getItem(BEANS_KEY)||'0',10)||0; } catch(e){ return 0; } }
-  function saveBeans(n) { localStorage.setItem(BEANS_KEY, String(Math.max(0,n))); }
-
+  function getBeans(data = loadShop()) {
+    // The wallet and inventory now use the same atomic storage record. Older
+    // browser data still reads from the original separate beans key.
+    if(Number.isFinite(data.bean_balance)&&data.bean_balance>=0)return data.bean_balance;
+    try { return Math.max(0, parseInt(localStorage.getItem(BEANS_KEY)||'0',10)||0); } catch (_) { return 0; }
+  }
+  function saveWallet(data,balance) {
+    if(!Number.isFinite(balance)||balance<0)throw Error('Invalid bean balance.');
+    data.bean_balance=balance;
+    saveShop(data); // Commit ownership, history, refunds and resulting balance together.
+    // Keep the old key as a compatibility mirror; its failure cannot undo the
+    // already committed wallet and must not be reported as a failed purchase.
+    try { localStorage.setItem(BEANS_KEY,String(balance)); } catch (_) {}
+  }
   function getOwned() {
     const d = loadShop();
     return { drinks: Array.isArray(d.owned_drinks) ? d.owned_drinks : [], equipment: Array.isArray(d.owned_equipment) ? d.owned_equipment : [], activeDrink: d.active_drink||null };
@@ -121,7 +138,8 @@ const ShopModule = (function () {
 
   // ---- Beans earning ----
   function awardBeans(amount, reason) {
-    saveBeans(getBeans() + amount);
+    const d=loadShopForWrite();
+    saveWallet(d,getBeans(d)+amount);
     updateBeanDisplay();
     showBeansToast('+' + amount + ' ☕ ' + reason);
   }
@@ -144,7 +162,7 @@ const ShopModule = (function () {
   function todayUTC() { return new Date().toISOString().slice(0,10); }
 
   function getShopSlots() {
-    const d = loadShop();
+    const d = loadShopForWrite();
     if (d.slots_date === todayUTC() && Array.isArray(d.slots) && d.slots.length === 4) {
       // Stored slots may come from a backup: descriptions and SVG identifiers must
       // come from the shipped catalog, never from serialized display markup.
@@ -251,33 +269,41 @@ const ShopModule = (function () {
   }
 
   // ---- Buy ----
-  function buyItem(slotIndex) {
-    const slots = getShopSlots();
-    const slot  = slots[slotIndex];
-    if (!slot) return;
-    if (slot.owned || isOwned(slot.id)) { showCustomAlert('You already own this!'); return; }
-    const cost = slot.discount ? Math.floor(slot.cost*(1-slot.discount/100)) : slot.cost;
-    const beans = getBeans();
-    if (beans < cost) {
-      showCustomAlert(`Not enough ☕ beans!\nYou need ${cost} but have ${beans}.\n\nEarn beans by focusing and completing goals.`);
-      return;
+  function shopSaveError() {
+    showCustomAlert('Your purchase could not be saved. No beans were charged. Check browser storage and try again.');
+  }
+  function tryCollectionRefresh() {
+    try { notifyCollectionChange(); } catch (_) {
+      // Ownership is already durable. A later refresh can update achievements;
+      // never describe a successfully committed purchase as unsaved.
     }
-    saveBeans(beans - cost);
-    const d = loadShop();
-    if (slot.type === 'drink') d.owned_drinks = [...(d.owned_drinks||[]), slot.id];
-    else                       d.owned_equipment = [...(d.owned_equipment||[]), slot.id];
-    slots[slotIndex].owned = true;
-    d.slots = slots;
-    saveShop(d);
-    notifyCollectionChange();
-    updateBeanDisplay();
-    renderShopTab();
-    renderSideShop();
-    showBeansToast('🛍️ Purchased: ' + slot.name + '!');
+  }
+  function buyItem(slotIndex,expectedId) {
+    let slot;
+    try {
+      const slots=getShopSlots();slot=slots[slotIndex];
+      if(!slot)return false;
+      if(expectedId&&slot.id!==expectedId){showCustomAlert('The shop has restocked. Choose your item again.');renderShopTab();renderSideShop();return false;}
+      const d=loadShopForWrite();
+      const owned=slot.type==='drink'?d.owned_drinks:d.owned_equipment;
+      if(slot.owned||(Array.isArray(owned)&&owned.includes(slot.id))){showCustomAlert('You already own this!');return false;}
+      const cost=slot.discount?Math.floor(slot.cost*(1-slot.discount/100)):slot.cost;
+      const beans=getBeans(d);
+      if(beans<cost){showCustomAlert('Not enough ☕ beans!\nYou need '+cost+' but have '+beans+'.\n\nEarn beans by focusing and completing goals.');return false;}
+      if(slot.type==='drink')d.owned_drinks=[...(owned||[]),slot.id];
+      else d.owned_equipment=[...(owned||[]),slot.id];
+      slots[slotIndex].owned=true;d.slots=slots;
+      saveWallet(d,beans-cost);
+    } catch (_) { shopSaveError(); return false; }
+    // Presentation failures cannot undo (or retry) an already committed order.
+    tryCollectionRefresh();
+    try { updateBeanDisplay();renderShopTab();renderSideShop();showBeansToast('🛍️ Purchased: '+slot.name+'!'); }
+    catch (_) { showCustomAlert('Purchase saved. Reopen the shop or Collection to see your item.'); }
+    return true;
   }
 
   function setActiveDrink(drinkId) {
-    const d = loadShop(); d.active_drink = drinkId; saveShop(d);
+    const d = loadShopForWrite(); d.active_drink = drinkId; saveShop(d);
   }
 
   // ---- Side shop (in aside) ----
@@ -306,7 +332,7 @@ const ShopModule = (function () {
           <span class="side-shop-cost">${isOwnedNow ? '✓' : cost + ' ☕'}</span>
         </div>
       `;
-      if (!isOwnedNow) row.addEventListener('click', () => buyItem(i));
+      if (!isOwnedNow) row.addEventListener('click', () => buyItem(i,slot.id));
       container.appendChild(row);
     });
 
@@ -447,7 +473,7 @@ const ShopModule = (function () {
       }
 
       if (!isOwnedNow) {
-        card.querySelector('.chalk-buy-btn').addEventListener('click', () => buyItem(i));
+        card.querySelector('.chalk-buy-btn').addEventListener('click', () => buyItem(i,slot.id));
       }
       slotsEl.appendChild(card);
     });
@@ -497,72 +523,52 @@ const ShopModule = (function () {
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  function performRoll() {
-    const rarity = rollRarityForGacha();
-    const drink  = pickDrinkByRarity(rarity);
-    const d      = loadShop();
-    const owned  = d.owned_drinks || [];
-    const isNew  = !owned.includes(drink.id);
+  function stageRoll(d) {
+    const rarity=rollRarityForGacha(),drink=pickDrinkByRarity(rarity);
+    const owned=Array.isArray(d.owned_drinks)?d.owned_drinks:[];
+    const isNew=!owned.includes(drink.id);
+    if(isNew)d.owned_drinks=[...owned,drink.id];
 
-    if (isNew) {
-      d.owned_drinks = [...owned, drink.id];
-    } else {
-      // Refund beans for duplicate
-      saveBeans(getBeans() + ROLL_REFUND_DUPE);
+    // Stage every draw, including duplicate refunds and history, without any writes.
+    if(!Array.isArray(d.rollHistory))d.rollHistory=[];
+    d.rollHistory.unshift({id:drink.id,rarity:drink.rarity,emoji:drink.emoji,name:drink.name,isNew,ts:Date.now()});
+    d.rollHistory=d.rollHistory.slice(0,ROLL_HISTORY_MAX);
+    d.rollCount=(Number.isSafeInteger(d.rollCount)&&d.rollCount>=0?d.rollCount:0)+1;
+    return {drink,isNew,rarity};
+  }
+  function doRolls(count,cost) {
+    if(isRolling)return false;
+    let results;
+    try {
+      const d=loadShopForWrite(),beans=getBeans(d);
+      if(beans<cost){showBeansToast('Need '+(cost-beans)+' more ☕ beans');return false;}
+      isRolling=true;
+      results=Array.from({length:count},()=>stageRoll(d));
+      const refund=results.filter(result=>!result.isNew).length*ROLL_REFUND_DUPE;
+      saveWallet(d,beans-cost+refund);
+    } catch (_) {
+      isRolling=false;
+      try{updateRollButtons();}catch(_){}
+      shopSaveError();return false;
     }
 
-    // Save roll history (last ROLL_HISTORY_MAX)
-    if (!d.rollHistory) d.rollHistory = [];
-    d.rollHistory.unshift({ id: drink.id, rarity: drink.rarity, emoji: drink.emoji, name: drink.name, isNew, ts: Date.now() });
-    if (d.rollHistory.length > ROLL_HISTORY_MAX) d.rollHistory = d.rollHistory.slice(0, ROLL_HISTORY_MAX);
-
-    // Pity counter (stored for future use)
-    d.rollCount = (d.rollCount || 0) + 1;
-
-    saveShop(d);
-    notifyCollectionChange();
-    return { drink, isNew, rarity };
-  }
-
-  function doSingleRoll() {
-    if (isRolling) return;
-    const beans = getBeans();
-    if (beans < ROLL_COST_SINGLE) {
-      showBeansToast(`Need ${ROLL_COST_SINGLE - beans} more ☕ beans`);
-      return;
+    const finish=()=>{
+      // Always release the lock, even if the user left the shop or the reveal failed.
+      isRolling=false;
+      try{updateRollButtons();updateRollHistory();updateBeanDisplay();}catch(_){}
+    };
+    tryCollectionRefresh();
+    try {
+      updateBeanDisplay();updateRollButtons();
+      renderRollReveal(results,finish);
+    } catch (_) {
+      finish();
+      showCustomAlert('Roll saved. Reopen the shop or Collection to see your results.');
     }
-    isRolling = true;
-    saveBeans(beans - ROLL_COST_SINGLE);
-    updateBeanDisplay();
-
-    const result = performRoll();
-    renderRollReveal([result], () => {
-      isRolling = false;
-      updateRollButtons();
-      updateRollHistory();
-      if (result.isNew) updateBeanDisplay(); // collection count update
-    });
+    return true;
   }
-
-  function doTenRoll() {
-    if (isRolling) return;
-    const beans = getBeans();
-    if (beans < ROLL_COST_TEN) {
-      showBeansToast(`Need ${ROLL_COST_TEN - beans} more ☕ beans`);
-      return;
-    }
-    isRolling = true;
-    saveBeans(beans - ROLL_COST_TEN);
-    updateBeanDisplay();
-
-    const results = Array.from({ length: 10 }, () => performRoll());
-    renderRollReveal(results, () => {
-      isRolling = false;
-      updateRollButtons();
-      updateRollHistory();
-      updateBeanDisplay();
-    });
-  }
+  function doSingleRoll() { return doRolls(1,ROLL_COST_SINGLE); }
+  function doTenRoll() { return doRolls(10,ROLL_COST_TEN); }
 
   function renderRollReveal(results, onDone) {
     const stage = document.getElementById('rollRevealStage');

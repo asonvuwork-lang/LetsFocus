@@ -21,14 +21,17 @@ a.throws(()=>api.importBackupText('{"unrelated":true}'),/no supported/);
 values.set('letsfocus_beans','140');api.importBackupText(JSON.stringify({goals:[{text:'legacy',subgoals:[{text:'nested',completed:false}]}],exportedAt:'2025-01-01'}));
 a.equal(JSON.parse(storage.getItem('goals'))[0].text,'legacy');a.equal(storage.getItem('letsfocus_beans'),'140');
 a.equal(JSON.parse(storage.getItem('letsfocus_cloud_recovery')).data.goals,original.data.goals);
-const beforeQuota=[...values];failKey='letsfocus_cloud_recovery';a.throws(()=>api.importBackupText('{"goals":[]}'),/quota/);a.deepEqual([...values],beforeQuota,'failed recovery write must leave all live keys untouched');
+const beforeQuota=[...values];failKey='letsfocus_restore_pending_v1';a.throws(()=>api.importBackupText('{"goals":[]}'),/quota/);a.deepEqual([...values],beforeQuota,'failed pre-restore copy must leave all live keys untouched');
+const previousCopy=storage.getItem('letsfocus_cloud_recovery');failKey='letsfocus_cloud_recovery';a.throws(()=>api.importBackupText('{"goals":[]}'),/retained/);a.deepEqual([...values],beforeQuota,'promotion failure rolls back live data and preserves earlier recovery');a.equal(storage.getItem('letsfocus_cloud_recovery'),previousCopy);
 console.log('Cloud/import security: nested shape, prototype keys, depth/size limits, legacy partial backup compatibility and pre-write recovery failure passed.');
 
 const recoveryBefore=api.capture();writes=0;failFrom=3;
 const persistentChange=JSON.parse(JSON.stringify(recoveryBefore));persistentChange.data.goals='[{"text":"partial"}]';
-a.throws(()=>api.apply(persistentChange),/recovery copy/,'repeated storage failures must not claim rollback succeeded');
-a.equal(JSON.parse(storage.getItem('letsfocus_cloud_recovery')).data.goals,recoveryBefore.data.goals);
-failFrom=null;api.apply(JSON.parse(storage.getItem('letsfocus_cloud_recovery')));a.equal(storage.getItem('goals'),recoveryBefore.data.goals);
+a.throws(()=>api.apply(persistentChange),/Recovery data is saved/,'repeated storage failures must not claim rollback succeeded');
+a.equal(storage.getItem('letsfocus_cloud_recovery'),previousCopy,'earlier snapshot is not overwritten on failed restore');
+a.equal(JSON.parse(storage.getItem('letsfocus_restore_pending_v1')).data.goals,recoveryBefore.data.goals);a.equal(api.requiresRecovery(),true);
+const pendingCopy=storage.getItem('letsfocus_restore_pending_v1');failFrom=null;api.recoverPrevious();a.equal(storage.getItem('goals'),recoveryBefore.data.goals);
+a.equal(storage.getItem('letsfocus_cloud_recovery'),pendingCopy,'pending snapshot preserved byte-for-byte after recovery');a.equal(storage.getItem('letsfocus_recovery_archive'),previousCopy);a.equal(api.requiresRecovery(),false);
 console.log('Repeated storage failure: recovery retained, truthful failure message, and later recovery succeeds.');
 
 const missingCategoryName=JSON.parse(JSON.stringify(original));missingCategoryName.data.letsfocus_categories_v2='[{"name":null}]';a.throws(()=>api.validate(missingCategoryName),/invalid/);
@@ -68,3 +71,43 @@ for(const fields of [{color:'url(https://example.com)'},{color:'#fff'},{color:'#
   rejectValue('letsfocus_shelf',[{...finishedCup,customRecipe:{...recipe,...fields}}]);
 }
 console.log('Workshop colors/effects: exact round trip, legacy snapshots, nullable colors, enum allowlists and hostile shop/shelf values passed.');
+
+
+// A corrupted live key must not prevent a valid backup from restoring it.
+// The original unreadable bytes and useful prior snapshot stay available.
+const priorRecovery=storage.getItem('letsfocus_cloud_recovery');
+values.set('goals','not-json');
+a.deepEqual([...api.invalidKeys()],['goals']);a.throws(()=>api.capture());
+const corruptedBefore=[...values];
+a.throws(()=>api.importBackupText('{"beans":50}'),/does not replace all damaged/);
+a.deepEqual([...values],corruptedBefore);
+api.importBackupText('{"goals":[{"text":"Recovered from a file"}]}');
+a.equal(JSON.parse(storage.getItem('goals'))[0].text,'Recovered from a file');
+a.equal(JSON.parse(storage.getItem('letsfocus_invalid_recovery')).data.goals,'not-json');
+a.equal(storage.getItem('letsfocus_cloud_recovery'),priorRecovery,'prior good snapshot was not overwritten by damaged data');
+a.equal(api.invalidKeys().length,0);
+a.equal(JSON.parse(api.rawRecoveryArchive().recovery.letsfocus_invalid_recovery).data.goals,'not-json');
+values.set('goals','broken again');
+const savedCopy=storage.getItem('letsfocus_cloud_recovery');
+failKey='goals';a.throws(()=>api.recoverPrevious(),/retained/);
+a.equal(storage.getItem('goals'),'broken again');a.equal(storage.getItem('letsfocus_cloud_recovery'),savedCopy);
+api.recoverPrevious();a.equal(storage.getItem('goals'),JSON.parse(savedCopy).data.goals);a.equal(storage.getItem('letsfocus_cloud_recovery'),savedCopy);
+a.equal(api.hasRecoveryCopy(),true);
+console.log('Guest recovery: invalid live JSON repaired, incomplete backup rejected, raw damage quarantined, prior copy unchanged on failure and success.');
+
+// Legacy beans and new wallet balance coexist; stale mirrors must not invalidate
+// backups or silently replace the canonical balance during round trips.
+values.set('letsfocus_shop',JSON.stringify({owned_drinks:['espresso'],bean_balance:470,custom:'preserve'}));
+values.set('letsfocus_beans','500');
+a.equal(api.capture().data.letsfocus_beans,'470');
+api.importBackupText('{"beans":125}');
+a.equal(JSON.parse(storage.getItem('letsfocus_shop')).bean_balance,125);
+a.equal(storage.getItem('letsfocus_beans'),'125');
+api.importBackupText('{"shop":{"owned_drinks":["espresso"]}}');
+a.equal(JSON.parse(storage.getItem('letsfocus_shop')).bean_balance,undefined);
+a.equal(storage.getItem('letsfocus_beans'),'125');
+api.importBackupText('{"shop":{"owned_drinks":["espresso"],"bean_balance":999},"beans":210}');
+a.equal(JSON.parse(storage.getItem('letsfocus_shop')).bean_balance,210);
+a.equal(storage.getItem('letsfocus_beans'),'210');
+rejectValue('letsfocus_shop',{bean_balance:-1});rejectValue('letsfocus_shop',{bean_balance:null});rejectValue('letsfocus_shop',{bean_balance:'210'});
+console.log('Wallet backups: canonical balance, stale legacy mirror, legacy partial backups and explicit beans import remain compatible.');

@@ -266,15 +266,11 @@ document.addEventListener('DOMContentLoaded', function() {
   const quoteEl = document.getElementById('inspirationalQuote');
   if (quoteEl) quoteEl.textContent = quotes[Math.floor(Math.random() * quotes.length)];
 
-  // Auth init
-  if (typeof AuthModule !== 'undefined') {
-    AuthModule.init();
-  } else {
-    document.dispatchEvent(new CustomEvent('letsfocus:ready'));
-  }
+  // Guest release: start immediately, without any account or network request.
+  document.dispatchEvent(new CustomEvent('letsfocus:ready'));
 });
 
-// ---- App bootstrap (fires after auth is confirmed) ----
+// ---- Guest app bootstrap ----
 document.addEventListener('letsfocus:ready', function() {
 
   // ---- Tab switching ----
@@ -339,58 +335,107 @@ document.addEventListener('letsfocus:ready', function() {
     if (selectbarExpanded && !selectbarPanel.contains(e.target)) { selectbarPanel.classList.remove('expanded'); selectbarOverlay.classList.remove('visible'); selectbarOverlay.classList.add('hidden'); selectbarExpanded = false; }
   });
 
-  // ---- Goal Settings Gear (Export/Import) ----
-  document.getElementById('goalSettingsBtn')?.addEventListener('click', (e) => {
+  // ---- Guest backup & recovery settings ----
+  let recoveryMode = false, storageAvailable = true, damagedKeys = [];
+  try {
+    damagedKeys = CloudSaveModule.invalidKeys();
+    recoveryMode = damagedKeys.length > 0 || CloudSaveModule.requiresRecovery();
+  } catch (_) { recoveryMode = true; storageAvailable = false; }
+
+  const settingsButton = document.getElementById('goalSettingsBtn');
+  const settingsDropdown = document.getElementById('goalSettingsDropdown');
+  const recoverButton = document.getElementById('recoverBrowserBtn');
+  const importInput = document.getElementById('importFileInput');
+  function setSettingsOpen(open) {
+    settingsDropdown?.classList.toggle('hidden', !open);
+    settingsButton?.setAttribute('aria-expanded', String(open));
+    if (open && recoverButton) recoverButton.disabled = !CloudSaveModule.hasRecoveryCopy();
+  }
+  settingsButton?.addEventListener('click', (e) => {
     e.stopPropagation();
-    document.getElementById('goalSettingsDropdown')?.classList.toggle('hidden');
+    setSettingsOpen(settingsDropdown?.classList.contains('hidden'));
+  });
+  settingsDropdown?.addEventListener('keydown', e => {
+    if(e.key==='Escape'){e.stopPropagation();setSettingsOpen(false);settingsButton?.focus();}
   });
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.goal-settings-wrap')) {
-      document.getElementById('goalSettingsDropdown')?.classList.add('hidden');
-    }
+    if (!e.target.closest('.goal-settings-wrap')) setSettingsOpen(false);
   });
-
-  document.getElementById('exportBtn')?.addEventListener('click', () => {
-    const data = {
-      goals: JSON.parse(localStorage.getItem('goals') || '[]'),
-      categories: JSON.parse(localStorage.getItem('letsfocus_categories_v2') || '[]'),
-      stats: JSON.parse(localStorage.getItem('letsfocus_stats') || '{}'),
-      xp: JSON.parse(localStorage.getItem('letsfocus_xp') || '{}'),
-      volumes: JSON.parse(localStorage.getItem('letsfocus_volumes') || '{}'),
-      shop: JSON.parse(localStorage.getItem('letsfocus_shop') || '{}'),
-      shelf: JSON.parse(localStorage.getItem('letsfocus_shelf') || '[]'),
-      beans: Number(localStorage.getItem('letsfocus_beans') || 0),
-      notes: JSON.parse(localStorage.getItem('letsfocus_session_notes') || '[]'),
-      exportedAt: new Date().toISOString(),
-      version: '2.2',
-    };
+  document.getElementById('localDataBtn')?.addEventListener('click', () => {
+    showCustomAlert('LetsFocus saves progress on this browser. Accounts, cloud sync and live rooms are not available in this release. Use Goal Area → Settings to export a backup or recover a previous browser copy. On a shared device, use a separate browser profile.');
+  });
+  function downloadData(data, filename) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'letsfocus-backup.json'; a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  document.getElementById('importBtn')?.addEventListener('click', () => {
-    document.getElementById('importFileInput')?.click();
-  });
-
-  document.getElementById('importFileInput')?.addEventListener('change', async (e) => {
-    const file = e.target.files[0]; if (!file) return;
-    const ok = await showConfirm('Import this backup? Included data will be replaced and a recovery copy kept on this device. Close other LetsFocus tabs first.');
-    if (!ok) return;
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportData() {
     try {
+      const data = {
+        goals: JSON.parse(localStorage.getItem('goals') || '[]'),
+        categories: JSON.parse(localStorage.getItem('letsfocus_categories_v2') || '[]'),
+        stats: JSON.parse(localStorage.getItem('letsfocus_stats') || '{}'),
+        xp: JSON.parse(localStorage.getItem('letsfocus_xp') || '{}'),
+        volumes: JSON.parse(localStorage.getItem('letsfocus_volumes') || '{}'),
+        shop: JSON.parse(localStorage.getItem('letsfocus_shop') || '{}'),
+        shelf: JSON.parse(localStorage.getItem('letsfocus_shelf') || '[]'),
+        beans: ShopModule.getBeans(),
+        notes: JSON.parse(localStorage.getItem('letsfocus_session_notes') || '[]'),
+        exportedAt: new Date().toISOString(),
+        version: '2.2',
+      };
+      downloadData(data,'letsfocus-backup.json');setSettingsOpen(false);
+    } catch(err) { showCustomAlert('Could not export your backup. '+(err.message||'Check browser storage.')); }
+  }
+  document.getElementById('exportBtn')?.addEventListener('click', exportData);
+  function sessionBlocksRestore(){
+    return !recoveryMode&&typeof TimerModule!=='undefined'&&(TimerModule.hasActiveSession?.()||TimerModule.getPendingSession?.());
+  }
+  function refreshAfterRestore(message){
+    showCustomAlert(message+' Refreshing…');setTimeout(()=>location.reload(),1200);
+  }
+  async function recoverBrowser(){
+    if(sessionBlocksRestore()){showCustomAlert('Finish or discard your saved focus session before recovering.');return;}
+    if(!await showConfirm('Recover the previous browser copy? This replaces included study data. The saved recovery copy is kept. Close other LetsFocus tabs first.'))return;
+    try { CloudSaveModule.recoverPrevious(); refreshAfterRestore('Previous browser copy recovered.'); }
+    catch(err){showCustomAlert('❌ '+(err.message||'Could not recover browser data.'));}
+  }
+  recoverButton?.addEventListener('click',recoverBrowser);
+  document.getElementById('importBtn')?.addEventListener('click', () => importInput?.click());
+  importInput?.addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      if(sessionBlocksRestore())throw new Error('Finish or discard your saved focus session before importing.');
+      const ok = await showConfirm('Import this backup? Included data will be replaced and a recovery copy kept on this device. Close other LetsFocus tabs first.');
+      if (!ok) return;
       if(file.size>1500000)throw new Error('This backup is too large.');
-      if(typeof TimerModule!=='undefined'&&TimerModule.getPendingSession())throw new Error('Finish or discard your saved focus session before importing.');
       const text = await file.text();
       CloudSaveModule.importBackupText(text);
-      showCustomAlert('✅ Import successful! Refreshing…');
-      setTimeout(() => location.reload(), 1200);
+      refreshAfterRestore('✅ Import successful!');
     } catch(err) {
       showCustomAlert('❌ '+(err.message||'Invalid backup file. Please check the file and try again.'));
-    }
-    e.target.value = '';
+    } finally {e.target.value = '';}
   });
+
+  if(recoveryMode){
+    // Do not run modules that might auto-save defaults over damaged or
+    // partially restored local data. Recovery is usable even when goals fail to parse.
+    ['mainPage','timerPage','shopPage'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));
+    const panel=document.createElement('main');panel.className='guest-recovery-panel';panel.setAttribute('aria-labelledby','guestRecoveryTitle');
+    panel.innerHTML='<p class="account-eyebrow">☕ YOUR DATA COMES FIRST</p><h1 id="guestRecoveryTitle">Recover your café</h1><p id="guestRecoveryDetail" role="status"></p><p>Close other LetsFocus tabs and pop-outs before restoring. Nothing has been reset. Download a raw copy for safekeeping, or restore a valid backup.</p><div class="guest-recovery-actions"><button type="button" id="guestRawDownload">Download raw recovery data</button><button type="button" id="guestRecoverCopy">Recover previous browser copy</button><button type="button" id="guestImportBackup">Import backup</button><button type="button" id="guestRetryStorage">Check storage again</button></div><p class="guest-recovery-note">A raw recovery file contains original stored values for troubleshooting; it is not a standard import file. Any saved focus timer remains on this browser.</p>';
+    document.body.prepend(panel);
+    const detail=panel.querySelector('#guestRecoveryDetail');
+    detail.textContent=storageAvailable?(damagedKeys.length?'Some saved study data cannot be read.':'A previous backup restore may not have finished.'):'Browser storage is unavailable. Enable site storage and reload before restoring.';
+    panel.querySelector('#guestRecoverCopy').disabled = !CloudSaveModule.hasRecoveryCopy();
+    panel.querySelector('#guestRecoverCopy').addEventListener('click',recoverBrowser);
+    panel.querySelector('#guestImportBackup').addEventListener('click',()=>importInput?.click());
+    panel.querySelector('#guestRawDownload').addEventListener('click',()=>{try{downloadData(CloudSaveModule.rawRecoveryArchive(),'letsfocus-raw-recovery.json');}catch(err){showCustomAlert('Could not read recovery data. Enable browser storage and try again.');}});
+    panel.querySelector('#guestRetryStorage').addEventListener('click',()=>location.reload());
+    panel.querySelector('h1').tabIndex=-1;panel.querySelector('h1').focus();
+    return;
+  }
 
   // ---- Daily Quote ----
   function loadDailyQuote() {
