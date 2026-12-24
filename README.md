@@ -95,7 +95,7 @@ Unlocking an achievement shows a **Minecraft-style toast** — cream foam panel 
 - Grid layout with light color-tinted cards for easy identification
 - Default categories: Study, Work, Fitness, Creative, Personal, Other
 
-### 🎵 Music Setup
+### 🎵 Ambient sounds (timer)
 - 10 ambient sounds: Soft Rain, Thunder, Ocean, Forest, Fireplace, Barista, Field Wind, Writing, Keyboard, AC Hum
 - Mix multiple sounds with individual volume sliders
 - Quick presets save your favourite combinations
@@ -105,14 +105,14 @@ Unlocking an achievement shows a **Minecraft-style toast** — cream foam panel 
 When you complete a goal or session, a wooden **OPEN → CLOSED** sign flips with a satisfying 3D swing. A rotating congratulatory quote fades in, followed by a **session notes** field to capture what you accomplished — saved to your local log.
 
 ### 🗺️ Guided Tour
-- 10-step spotlight tour covers every tab and feature
+- 19-step spotlight tour covers the main tabs and timer controls
 - Auto-launches on first visit
 - Replay anytime via the **?** button
 - Each step shows bullet-point tips for that section
 
 ### ⬇ Export / Import
-- Export all your goals, categories, stats, and XP as a `.json` backup file
-- Import a backup to restore everything
+- Export goals, categories, stats, XP, volume settings, collection and workshop recipes, beans, shelf and session notes as a `.json` backup
+- Import supported backup data or recover the previous browser copy. Active timers, writer locks and pending operations are not part of ordinary portable backups.
 - Accessible via ⚙ in the goals toolbar
 
 ---
@@ -130,7 +130,7 @@ LetsFocus runs entirely in the browser — no install, no server, no account req
 
 ## 💾 Data Storage
 
-All data is stored in **localStorage** — nothing leaves your browser.
+Study data is stored in **localStorage** in this browser. Optional font and ambient-media resources may need network access; the guest app does not upload study records.
 
 | Key | Contents |
 |-----|----------|
@@ -142,6 +142,11 @@ All data is stored in **localStorage** — nothing leaves your browser.
 | `letsfocus_bill_positions` | Sticky note positions on the order board |
 | `letsfocus_daily_quote` | Cached daily quote (refreshed once per day) |
 | `letsfocus_tour_done` | Whether the onboarding tour has been seen |
+| `letsfocus_shop` | Inventory, recipes, atomic bean wallet and redemption markers |
+| `letsfocus_beans` | Legacy balance and compatibility mirror; the wallet is authoritative after migration |
+| `letsfocus_session_recovery_v1` | Unfinished local focus session, including its stable identity |
+| `letsfocus_pending_completion_v1` | Pending focus/goal accounting transaction; cleared only after all rewards are saved |
+| `letsfocus_cloud_recovery` | Previous valid local backup, despite its legacy key name |
 
 ---
 
@@ -238,6 +243,9 @@ validation checks.
   panels and controls without changing the saved arrangement or stopping ambient sounds.
 - Completion shows focused time and beans awarded, with an optional five-minute break,
   Continue and Finish. A break earns no focus rewards; Finish does not mark an unfinished goal complete.
+- Focus totals, XP, achievement credits, beans, shelf cups and goal rewards are recorded through a
+  pending local completion transaction. If storage fails, retry saving; a success summary is only shown
+  after the whole transaction is durable. A reload resumes pending accounting before normal editing.
 - Redeem codes ignore case and whitespace. Errors remain inline for correction, including
   unknown, already redeemed, expired (when configured) and storage errors. Existing codes
   have no newly added expiration. Rewards and redemption markers save together.
@@ -258,7 +266,10 @@ their panel. Wide cards still require a full-width row.
   session explicitly discards it after confirmation. Starting a different goal asks first.
 - Goal deletion, goal checkbox changes, subgoal changes/deletion and clearing goals offer
   a ten-second Undo. Goal-checkbox rewards commit after the Undo window, and rechecking
-  the same goal cannot repeatedly earn rewards. Recurring goals can earn rewards each cycle.
+  the same goal cannot repeatedly earn rewards. A checked goal carries a durable pending award
+  until the Undo window commits, so a quota failure or reload can finish the reward without duplicating it.
+  Daily/weekly goals use local calendar days and Sunday-start weeks. A restored old-cycle timer
+  earns focus but cannot complete a newer recurring goal.
 - Click or keyboard-activate a shelf cup in Stats or the timer to see studied duration,
   goal, category and completion date. Older cups without goal metadata say so.
 - Deadlines offers counts and filters for overdue, today, the next seven days and later,
@@ -274,9 +285,11 @@ protection, local-calendar deadline calculations and saved shelf metadata.
 The **Local data** button beside Help explains browser-only storage. Live Google sign-in,
 cloud saving, and Calendar authorization are intentionally deferred until a new backend
 is provisioned. The retired Supabase project is no longer contacted and its browser SDK
-is no longer loaded. Existing guest storage remains unchanged; use Goal Area → Settings
+is no longer loaded. Existing guest records are preserved and older wallets are read compatibly; use Goal Area → Settings
 → Export for a portable backup. The guest settings also expose recovery of the previous
-browser copy. All account/backend sources are retained for a separate future release.
+browser copy. If browser data is damaged or an import was interrupted, a recovery-only screen
+protects the original bytes until a valid repair succeeds. Export/import/recover wait for any pending
+goal Undo or focus reward to finish. All account/backend sources are retained for a separate future release.
 
 Before activating accounts: configure the new provider and approved redirect URLs;
 implement account-isolated storage, explicit guest import, conflict-safe atomic saves,

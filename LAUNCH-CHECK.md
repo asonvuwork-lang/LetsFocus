@@ -23,3 +23,12 @@ This is a scoped regression check, not a guarantee of complete security or launc
 ## Pre-push verification — 2026-11-27
 - Re-ran all 25 Node test suites successfully and checked the diff for whitespace errors.
 - Browser findings above are from October 22; they were not repeated on November 27.
+
+
+## Guest v1 release-candidate verification — 2026-12-24
+- The retired account SDK and Study Room are not loaded by the public entry point. Existing backend and room source remains deferred.
+- Local regression coverage includes guest backup corruption, incomplete rollback and recovery, atomic shop wallet transactions, keyboard and modal behavior, responsive board positioning, writer handoff and stale-tab checks, and interrupted timer/manual goal accounting.
+- Completion tests inject failures at each storage stage, reload, and verify once-only totals, XP, achievement credits, bean balance, shelf cup and goal rewards. Local-day and recurring-cycle migration tests cover midnight and year rollover.
+- New tests are deterministic Node/VM fixtures and local source checks. They do not substitute for an interactive browser audit or physical device testing.
+- Interactive browser verification of this candidate remained blocked in the review environment (browser runtime unavailable; permitted installer download failed). Before public launch, test real desktop and mobile browsers, keyboard/focus behavior, pop-out sync, actual audio playback, storage pressure and backup import/export end to end.
+- No cloud account operations were tested or enabled. This candidate remains a local review branch; nothing was published.
