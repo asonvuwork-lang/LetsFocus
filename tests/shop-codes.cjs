@@ -56,8 +56,10 @@ assert.equal(ctx.shop.getOwned().drinks.length,owned.drinks.length);
 console.log('Passed: empty, unknown, expired, already redeemed, whitespace, and atomic reward storage.');
 
 data.set('letsfocus_codes_redeemed','[" OldLegacy ", " MASTERBREW "]');
-const portable=ctx.shop.getPortableShop();
-assert(portable.redeemed_codes.includes('oldlegacy'));
+const portable=ctx.shop.shopSnapshotForBackup();
+assert(!portable.redeemed_codes.includes('oldlegacy'),'canonical markers override stale compatibility data');
 assert.equal(portable.redeemed_codes.filter(code=>code==='masterbrew').length,1);
 assert.equal(data.get('letsfocus_codes_redeemed'),'[" OldLegacy ", " MASTERBREW "]');
-console.log('Portable shop includes legacy redemption markers without changing them.');
+const restored=JSON.parse(data.get('letsfocus_shop'));delete restored.redeemed_codes;data.set('letsfocus_shop',JSON.stringify(restored));
+assert(ctx.shop.shopSnapshotForBackup().redeemed_codes.includes('oldlegacy'),'legacy fallback remains portable when canonical marker is absent');
+console.log('Portable shop preserves canonical markers and legacy-only fallback without changing saved data.');

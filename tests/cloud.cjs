@@ -159,11 +159,13 @@ console.log('Interrupted corrupt restore: persistent rollback failure gates rebo
 
 // Legacy one-time redemption markers travel inside the portable shop object.
 values.set('letsfocus_codes_redeemed','[" MASTERbrew ","YouDeserveIt"]');
-values.set('letsfocus_shop','{"owned_drinks":["espresso"],"redeemed_codes":["masterbrew"]}');
+values.set('letsfocus_shop','{"owned_drinks":["espresso"]}');
 const portable=api.capture();
 a.deepEqual(JSON.parse(portable.data.letsfocus_shop).redeemed_codes,['masterbrew','youdeserveit']);
 a.equal(values.get('letsfocus_codes_redeemed'),'[" MASTERbrew ","YouDeserveIt"]','legacy storage is not modified by export');
 values.delete('letsfocus_codes_redeemed');api.apply(portable);
 a.deepEqual(JSON.parse(storage.getItem('letsfocus_shop')).redeemed_codes,['masterbrew','youdeserveit']);
+values.set('letsfocus_codes_redeemed','["stale"]');
+a.deepEqual(JSON.parse(api.capture().data.letsfocus_shop).redeemed_codes,['masterbrew','youdeserveit'],'canonical marker is authoritative when present');
 rejectValue('letsfocus_shop',{code_drinks:{invalid:true}});
 console.log('Portable redemption markers: normalized legacy/canonical merge, round trip and malformed code-drink validation passed.');

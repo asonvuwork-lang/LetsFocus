@@ -418,7 +418,7 @@ document.addEventListener('letsfocus:ready', function() {
         stats: JSON.parse(localStorage.getItem('letsfocus_stats') || '{}'),
         xp: JSON.parse(localStorage.getItem('letsfocus_xp') || '{}'),
         volumes: JSON.parse(localStorage.getItem('letsfocus_volumes') || '{}'),
-        shop: ShopModule.getPortableShop(),
+        shop: ShopModule.shopSnapshotForBackup(),
         shelf: JSON.parse(localStorage.getItem('letsfocus_shelf') || '[]'),
         beans: ShopModule.getBeans(),
         notes: JSON.parse(localStorage.getItem('letsfocus_session_notes') || '[]'),

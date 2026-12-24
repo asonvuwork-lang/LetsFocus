@@ -2,6 +2,7 @@
 const CloudSaveModule = (() => {
   const types={goals:'array',letsfocus_categories_v2:'array',letsfocus_stats:'object',letsfocus_xp:'object',letsfocus_volumes:'object',letsfocus_shelf:'array',letsfocus_shop:'object',letsfocus_beans:'number',letsfocus_session_notes:'array'};
   const recoveryKey='letsfocus_cloud_recovery';
+  const legacyCodesKey='letsfocus_codes_redeemed';
   const pendingRecoveryKey='letsfocus_restore_pending_v1';
   const quarantinePrefix='letsfocus_invalid_recovery';
   const archivePrefix='letsfocus_recovery_archive';
@@ -63,6 +64,7 @@ const CloudSaveModule = (() => {
     if(key==='letsfocus_shop'){
       fields(value,{owned_drinks:strings,owned_equipment:strings,redeemed_codes:strings,code_drinks:strings,_lastCompletionId:string,active_drink:string,slots_date:string,bean_balance:v=>number(v)&&v>=0});
       if(Object.hasOwn(value,'bean_balance')&&(!number(value.bean_balance)||value.bean_balance<0))invalid();
+      for(const field of ['code_drinks','redeemed_codes'])if(Object.hasOwn(value,field)&&!strings(value[field]))invalid();
       if(value.workshop!=null)workshop(value.workshop);
       if(value.rollHistory!=null)records(value.rollHistory,item=>fields(item,{id:string,name:string,rarity:string,emoji:string,isNew:bool,ts:number}));
       if(value.slots!=null)records(value.slots,item=>fields(item,{id:string,type:string,owned:bool,discount:number,comboId:string,comboBonus:number}));
@@ -82,24 +84,31 @@ const CloudSaveModule = (() => {
   }
   // Keep literal browser bytes for rollback, including malformed JSON. Never
   // require the currently damaged data to pass validation before repairing it.
-  function rawSnapshot(){const data={};for(const key of Object.keys(types))data[key]=localStorage.getItem(key);return {version:1,data};}
-  function canonicalSnapshot(payload){
+  function rawSnapshot(){
+    const data={};for(const key of Object.keys(types))data[key]=localStorage.getItem(key);
+    const snapshot={version:1,data};
+    const legacyCodesRaw=localStorage.getItem(legacyCodesKey);
+    // Preserve literal legacy bytes in raw diagnostics/quarantine, not as a
+    // second authoritative portable backup field.
+    if(legacyCodesRaw!==null)snapshot.legacyCodesRaw=legacyCodesRaw;
+    return snapshot;
+  }
+  function legacyCodes(raw){
+    if(raw==null)return null;
+    try{
+      const codes=JSON.parse(raw);
+      if(!Array.isArray(codes))return null;
+      return [...new Set(codes.filter(string).map(code=>code.replace(/\s+/g,'').toLowerCase()).filter(Boolean))];
+    }catch(_){return null;}
+  }
+  function canonicalSnapshot(payload,foldCodes=true){
     const result={version:1,data:{...payload.data}};
     try {
       let shop=JSON.parse(result.data.letsfocus_shop);
       if(number(shop?.bean_balance)&&shop.bean_balance>=0)result.data.letsfocus_beans=JSON.stringify(shop.bean_balance);
-      // Old installations kept redemption markers in a separate key. Include
-      // those markers in portable shop data without changing or granting rewards.
-      let legacy=[];try{legacy=JSON.parse(localStorage.getItem('letsfocus_codes_redeemed')||'[]');}catch(_){}
-      if(Array.isArray(legacy)&&legacy.every(string)&&legacy.length&&(shop===null||object(shop))){
-        shop=shop||{};
-        if(shop.redeemed_codes==null||Array.isArray(shop.redeemed_codes)){
-          const normalize=code=>code.replace(/\s+/g,'').toLowerCase();
-          if((shop.redeemed_codes||[]).every(string)){
-            shop.redeemed_codes=[...new Set([...legacy,...(shop.redeemed_codes||[])].map(normalize).filter(Boolean))];
-            result.data.letsfocus_shop=JSON.stringify(shop);
-          }
-        }
+      if(foldCodes&&(shop===null||object(shop))&&!Object.hasOwn(shop||{},'redeemed_codes')){
+        const codes=legacyCodes(payload.legacyCodesRaw);
+        if(codes!==null){shop=shop||{};shop.redeemed_codes=codes;result.data.letsfocus_shop=JSON.stringify(shop);}
       }
     } catch (_) {}
     return result;
@@ -123,6 +132,27 @@ const CloudSaveModule = (() => {
       result.data.letsfocus_shop=JSON.stringify(shop);
     }
     return result;
+  }
+  function normalizeRedemptions(payload,providedKeys,legacyPresent){
+    if(!providedKeys.includes('letsfocus_shop'))return payload;
+    const result={version:1,data:{...payload.data}};
+    const shop=JSON.parse(result.data.letsfocus_shop);
+    // Explicitly replacing the shop with a pre-redemption backup must not
+    // resurrect redemption markers from the destination browser's old mirror.
+    if(object(shop)&&!Object.hasOwn(shop,'redeemed_codes')){
+      shop.redeemed_codes=[];result.data.letsfocus_shop=JSON.stringify(shop);
+    }else if(shop===null&&legacyPresent)result.data.letsfocus_shop=JSON.stringify({redeemed_codes:[]});
+    return result;
+  }
+  function mirrorRestoredCodes(target,providedKeys){
+    if(!providedKeys.includes('letsfocus_shop'))return;
+    try{
+      const shop=JSON.parse(target.data.letsfocus_shop);
+      if(!Array.isArray(shop?.redeemed_codes))return;
+      const previous=localStorage.getItem(legacyCodesKey);
+      if(previous!==null&&legacyCodes(previous)===null)return; // retain unreadable raw legacy bytes
+      if(previous!==null||shop.redeemed_codes.length)localStorage.setItem(legacyCodesKey,JSON.stringify(shop.redeemed_codes));
+    }catch(_){} // Canonical rewards and markers remain saved even if the mirror cannot be updated.
   }
   function restoreBytes(snapshot){
     for(const [key,value] of Object.entries(snapshot.data)){
@@ -198,8 +228,9 @@ const CloudSaveModule = (() => {
     return Object.keys(types);
   }
   function restore(payload,keepRecovery,providedKeys=Object.keys(types)){
-    const target=validate(normalizeWallet(validate(payload)));
+    const validated=validate(payload);
     const previous=rawSnapshot(),pending=localStorage.getItem(pendingRecoveryKey);
+    const target=validate(normalizeRedemptions(normalizeWallet(validated),providedKeys,previous.legacyCodesRaw!==undefined));
     const pendingUsable=isUsablePending(pending),rawPending=pending!==null&&!pendingUsable;
     if(!keepRecovery&&pendingUsable)throw new Error('A previous restore did not finish. Recover the previous browser copy before importing another backup.');
     if(!keepRecovery&&rawPending&&interruptedRepairKeys(pending).some(key=>!providedKeys.includes(key)))throw new Error('This backup does not replace all data affected by the interrupted restore. Choose the complete backup used earlier or recover the previous browser copy.');
@@ -234,6 +265,7 @@ const CloudSaveModule = (() => {
     }
     if(promote)try{localStorage.removeItem(pendingRecoveryKey);}catch(_){}
     else finalizePendingRecovery();
+    mirrorRestoredCodes(target,providedKeys);
   }
   function apply(payload){restore(payload,false);}
   function recoverPrevious(){restore(readRecovery(),true);}
@@ -241,7 +273,7 @@ const CloudSaveModule = (() => {
     if(typeof text!=='string'||new TextEncoder().encode(text).length>maxBytes)throw new Error('This backup is too large.');
     const backup=JSON.parse(text);bounded(backup);if(!object(backup))invalid();
     const names={goals:'goals',categories:'letsfocus_categories_v2',stats:'letsfocus_stats',xp:'letsfocus_xp',volumes:'letsfocus_volumes',shop:'letsfocus_shop',shelf:'letsfocus_shelf',beans:'letsfocus_beans',notes:'letsfocus_session_notes'};
-    const next=canonicalSnapshot(rawSnapshot()),providedKeys=[];
+    const next=canonicalSnapshot(rawSnapshot(),false),providedKeys=[];
     for(const [name,key] of Object.entries(names))if(Object.hasOwn(backup,name)){validateValue(key,backup[name]);next.data[key]=JSON.stringify(backup[name]);providedKeys.push(key);}
     if(!providedKeys.length)throw new Error('This file contains no supported backup data.');
     // Partial old backups retain all untouched fields; refuse to silently discard

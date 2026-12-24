@@ -789,32 +789,41 @@ const ShopModule = (function () {
   };
 
   const normalizeCode = code => String(code ?? '').replace(/\s+/g, '').toLowerCase();
-  function getRedeemedCodes() {
-    let legacy = [];
-    try { legacy = JSON.parse(localStorage.getItem(CODES_KEY) || '[]'); } catch(e) {}
-    const saved = loadShop().redeemed_codes;
-    return [...new Set([...(Array.isArray(legacy) ? legacy : []), ...(Array.isArray(saved) ? saved : [])].filter(code=>typeof code==='string').map(normalizeCode).filter(Boolean))];
+  function getRedeemedCodes(data=loadShop()) {
+    // Modern records contain rewards AND their redemption markers in one
+    // authoritative write. A restored empty list deliberately overrides a
+    // stale legacy mirror; otherwise a pre-redemption backup cannot redeem.
+    let source=data.redeemed_codes;
+    if(!Object.hasOwn(data,'redeemed_codes')){
+      try{source=JSON.parse(localStorage.getItem(CODES_KEY)||'[]');}catch(_){source=[];}
+    }
+    return [...new Set((Array.isArray(source)?source:[]).filter(code=>typeof code==='string').map(normalizeCode).filter(Boolean))];
   }
-
-  function getPortableShop(){
-    const data=loadShopForWrite(),markers=getRedeemedCodes();
-    if(markers.length)data.redeemed_codes=markers;
-    return data;
+  function shopSnapshotForBackup(){
+    const data=loadShopForWrite();
+    return {...data,redeemed_codes:getRedeemedCodes(data)};
   }
 
   function redeemCodeResult(code, registry = SECRET_CODES, now = Date.now()) {
+    if(!canUseShop())return {ok:false,status:'storage',message:'Finish saving your study data before redeeming a code.'};
     const normalised = normalizeCode(code);
     if (!normalised) return { ok: false, status: 'empty', message: 'Enter a code first.' };
     const matchKey = Object.keys(registry).find(k => normalizeCode(k) === normalised);
     if (!matchKey) return { ok: false, status: 'unknown', message: 'Code not recognised. Check the spelling and try again.' };
-    if (getRedeemedCodes().includes(normalised)) {
+    let d;
+    try{
+      d=loadShopForWrite();
+      for(const key of ['owned_drinks','owned_equipment','code_drinks','redeemed_codes']){
+        if(d[key]!=null&&(!Array.isArray(d[key])||!d[key].every(value=>typeof value==='string')))throw Error('Invalid saved collection');
+      }
+    }catch(_){return {ok:false,status:'storage',message:'Your collection needs recovery before redeeming a code.'};}
+    if (getRedeemedCodes(d).includes(normalised)) {
       return { ok: false, status: 'redeemed', message: 'You already redeemed this code. Your rewards are in your Collection.' };
     }
     const entry = registry[matchKey];
     if (entry.expiresAt && Date.parse(entry.expiresAt) <= now) {
       return { ok: false, status: 'expired', message: 'This code has expired. Try another code.' };
     }
-    const d = loadShop();
     // Unlock the drink reward
     if (entry.reward === 'drink') {
       if (!d.owned_drinks) d.owned_drinks = [];
@@ -835,13 +844,12 @@ const ShopModule = (function () {
       d.code_drinks = [...new Set([...(d.code_drinks || []), ...exclusiveDrinks])];
     }
     // Save the reward and its redemption marker together; retries cannot duplicate rewards.
-    d.redeemed_codes = [...new Set([...getRedeemedCodes(), normalised])];
+    d.redeemed_codes = [...new Set([...getRedeemedCodes(d), normalised])];
     try { saveShop(d); }
     catch(e) { return { ok: false, status: 'storage', message: 'Your browser could not save this reward. Free some browser storage or allow site storage, then try again.' }; }
     try { localStorage.setItem(CODES_KEY, JSON.stringify(d.redeemed_codes)); } catch(e) {}
-    if (typeof CollectionModule !== 'undefined') CollectionModule.renderCollectionTab();
-    if (typeof CategoriesModule !== 'undefined') CategoriesModule.renderTab();
-    notifyCollectionChange();
+    try{if(typeof CollectionModule!=='undefined')CollectionModule.renderCollectionTab();if(typeof CategoriesModule!=='undefined')CategoriesModule.renderTab();}catch(_){}
+    tryCollectionRefresh();
     return { ok: true, status: 'success', message: entry.message };
   }
 
@@ -962,6 +970,6 @@ const ShopModule = (function () {
   }
 
   return { init, awardBeans, creditCompletionOnce, getBeans, getOwned, isOwned, setActiveDrink,
-           renderShopTab, renderSideShop, updateBeanDisplay, getPortableShop, DRINKS, EQUIPMENT,
-           doSingleRoll, doTenRoll, redeemCode, getCodeDrinks, showCodeModal, getCollectionDrinks, getDiscoveredDrinkCount };
+           renderShopTab, renderSideShop, updateBeanDisplay, DRINKS, EQUIPMENT,
+           doSingleRoll, doTenRoll, redeemCode, getCodeDrinks, showCodeModal, getCollectionDrinks, getDiscoveredDrinkCount, shopSnapshotForBackup };
 })();
