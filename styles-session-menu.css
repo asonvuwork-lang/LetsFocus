@@ -143,3 +143,6 @@
 @media(prefers-reduced-motion:reduce) {
   #sessionMenuDialog *,#timerPage.session-calm .customizable-layout :is(.timer-controls-large,.timer-display-large) { transition:none!important; }
 }
+/* The icon's legacy rotation belongs only to the full-layout icon control.
+   The drawer presents a text button and must never tip its label on hover. */
+#sessionMenuDialog #drinkSwapBtn:is(:hover,:focus-visible,:active) { transform:none; }

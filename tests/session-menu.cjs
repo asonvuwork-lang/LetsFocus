@@ -61,3 +61,9 @@ const timer=fs.readFileSync('script-timer.js','utf8');assert.match(timer,/docume
 const layout=fs.readFileSync('script-timer-layout.js','utf8');assert.match(layout,/if\(accessoryHost\)return;/);assert.match(layout,/panel\.hidden=accessoryHost\?false:s\.hidden\.includes\(id\)/);
 assert.match(layout,/const host=accessory\?accessoryHost:grid/);
 console.log('Calm session: default/custom preferences, menu keyboard/native close, backdrop, same live DOM on full restore, no reparent on open/close, writer-loss and page exit passed.');
+
+const menuCSS=fs.readFileSync('styles-session-menu.css','utf8');
+const baseCSS=fs.readFileSync('styles-main.css','utf8');
+assert.match(menuCSS,/#sessionMenuDialog #drinkSwapBtn:is\(:hover,:focus-visible,:active\) \{ transform:none; \}/);
+assert.match(baseCSS,/\.drink-swap-btn:hover\s*\{[^}]*transform:\s*rotate\(90deg\)/,'Full controls retains the original icon rotation');
+console.log('Drawer Change drink stays horizontal in pointer and keyboard states; full-layout icon rotation preserved.');
