@@ -33,7 +33,7 @@ const DrinkCraft=(()=>{
     if(!has(id))return null;
     const profile=profiles[id], p=percent(pct), eligible=effectiveTier(profile,tier,ownedEquipment);
     const stages=eligible.tier==='house'?profile.stages:profile.variants[eligible.tier].stages;
-    const count=stages.length,index=Math.min(count-1,Math.floor(p/100*count)),start=index/count*100,end=(index+1)/count*100;
+    const count=stages.length,index=Math.min(count-1,Math.floor(p*count/100+1e-9)),start=index/count*100,end=(index+1)/count*100;
     const step=stages[index],fraction=phase(p,start,end),done=p===100;
     const fills=stages.map((step,i)=>clamp(Number.isFinite(step.fill)?step.fill:(i===count-1?1:liquidActions.has(step.action)?Math.min(.92,(i+1)/count):0)));
     for(let i=1;i<fills.length;i++)fills[i]=Math.max(fills[i-1],fills[i]);
@@ -135,10 +135,11 @@ const DrinkCraft=(()=>{
   }
   function vessel(s,n,x,baseY,scale=1){
     const g=vesselShape(s.profile),r=g.width,h=g.height,colors=palette(s),liquid=clamp(s.fill),surface=fmt(h*(1-liquid*.94)),
-      topRx=fmt(mix(r*.67,r*.93,liquid)), finishStage=s.stages.findIndex(v=>['art','garnish','serve','foam'].includes(v.action)),
+      topRx=fmt(mix(r*.67,r*.93,liquid)), finishStage=s.stages.findIndex(v=>['art','garnish','serve'].includes(v.action)),
       finish=finishStage<0?ease(phase(s.p,83,100)):clamp((s.index-finishStage+s.fraction)/Math.max(1,s.stageCount-finishStage));
     const fillColor=layerTone(s),k=keywords(s),ice=/ice|iced|cold.brew|lemonade|boba|soda/.test(k),pearls=/boba|pearl/.test(k),cake=/birthday.cake/.test(k);
-    const iceStarted=s.stages.slice(0,s.index+1).some(i=>i.action==='ice'),pearlsStarted=s.stages.slice(0,s.index+1).some(i=>i.action==='pearls');
+    const actionAmount=kind=>s.stages.slice(0,s.index).some(i=>i.action===kind)?1:s.action===kind?ease(s.fraction):0;
+    const iceAmount=actionAmount('ice'),pearlsAmount=actionAmount('pearls');
     const artAt=s.done?1:finish;
     let content='';
     if(liquid>0){
@@ -159,8 +160,8 @@ const DrinkCraft=(()=>{
         for(let i=0;i<5;i++)content+=motion('bubble',i,{x:-r*.5+i*r*.25,y:h-5,span:Math.max(1,h-surface-7),scale:1.4+(i%2)},s,colors.foam);
       }
     }
-    if(ice&&iceStarted){for(let i=0;i<4;i++){const q=(i+1)/4,x=(i-1.5)*r*.39,y=mix(h-18,Math.max(8,surface+9),q);content+=`<g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${i*13-22})" opacity=".83"><rect x="-9" y="-8" width="18" height="16" rx="4" fill="#d0e0dc" fill-opacity=".67" stroke="#fff6e2" stroke-width="1.3"/><path d="M-6 3v-7h8" fill="none" stroke="#fff9eb" stroke-width="1.2"/></g>`;}}
-    if(pearls&&pearlsStarted){for(let i=0;i<8;i++){const x=(i%4-1.5)*r*.34,y=h-10-Math.floor(i/4)*10;content+=`<circle cx="${fmt(x)}" cy="${fmt(y)}" r="5.2" fill="#412b22" stroke="#8a654c" stroke-width=".7"/><circle cx="${fmt(x-1.6)}" cy="${fmt(y-1.4)}" r="1.1" fill="#c29465" opacity=".65"/>`;}}
+    if(ice&&iceAmount>0){for(let i=0;i<Math.ceil(iceAmount*4);i++){const q=(i+1)/4,x=(i-1.5)*r*.39,y=mix(h-18,Math.max(8,surface+9),q);content+=`<g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${i*13-22})" opacity=".83"><rect x="-9" y="-8" width="18" height="16" rx="4" fill="#d0e0dc" fill-opacity=".67" stroke="#fff6e2" stroke-width="1.3"/><path d="M-6 3v-7h8" fill="none" stroke="#fff9eb" stroke-width="1.2"/></g>`;}}
+    if(pearls&&pearlsAmount>0){for(let i=0;i<Math.ceil(pearlsAmount*8);i++){const x=(i%4-1.5)*r*.34,y=h-10-Math.floor(i/4)*10;content+=`<circle cx="${fmt(x)}" cy="${fmt(y)}" r="5.2" fill="#412b22" stroke="#8a654c" stroke-width=".7"/><circle cx="${fmt(x-1.6)}" cy="${fmt(y-1.4)}" r="1.1" fill="#c29465" opacity=".65"/>`;}}
     if(cake&&liquid>.5)content+=`<path d="M-60 ${fmt(h*.42)} Q0 ${fmt(h*.49)} 60 ${fmt(h*.42)} M-60 ${fmt(h*.69)} Q0 ${fmt(h*.76)} 60 ${fmt(h*.69)}" stroke="${colors.foam}" stroke-width="5" fill="none"/>`;
     return `<g data-object="serving-vessel" data-vessel="${esc(s.profile.vessel)}" transform="translate(${fmt(x)} ${fmt(baseY-h*scale)}) scale(${fmt(scale)})">
       <defs><clipPath id="${n}_vessel"><path d="${g.path}"/></clipPath></defs>
@@ -240,12 +241,12 @@ const DrinkCraft=(()=>{
   }
   // Premium tools are only rendered through resolve().tool, which checks
   // both effective recipe tier and the actual owned inventory snapshot.
-  function gearTool(s,n){
+  function gearTool(s,n,serving){
     if(!s.tool)return '';
     const c=palette(s),t=s.tool,q=ease(s.fraction),metal='url(#'+n+'_metal)',ceramic='url(#'+n+'_ceramic)';
     let v='';
     if(t==='espresso_machine'){
-      v=`<ellipse cx="111" cy="220" rx="82" ry="8" fill="#6e4b36" opacity=".2"/><rect x="30" y="58" width="162" height="154" rx="12" fill="${ceramic}" stroke="#977657" stroke-width="1.5"/><rect x="43" y="109" width="136" height="86" rx="4" fill="#655144"/><path d="M49 120H174M49 139H174M49 158H174M49 177H174" stroke="#b38a63" opacity=".3"/><rect x="30" y="58" width="162" height="53" rx="10" fill="${ceramic}" stroke="#9e7e62"/><circle cx="57" cy="84" r="14" fill="#eee1c7" stroke="#785a40" stroke-width="1.5"/><path d="M57 84l6 -9" stroke="#664731" stroke-width="2"/><rect x="91" y="73" width="38" height="19" rx="4" fill="#584238"/><path d="M96 83h28" stroke="#d0ab72" stroke-width="2"/><circle cx="163" cy="83" r="8" fill="${c.accent}" stroke="#9b775a"/><ellipse cx="110" cy="115" rx="26" ry="6" fill="#3e3028"/><path d="M89 115l-30 15" stroke="#8b6d55" stroke-width="9" stroke-linecap="round"/><path d="M105 120v9m12-9v9" stroke="${metal}" stroke-width="5"/><rect x="25" y="205" width="172" height="14" rx="5" fill="${metal}" stroke="#8f755f"/>${smallGlass(n,111,163,c.base,q)}${droplets(s,105,130,108,187,c.base)}${droplets(s,117,130,116,188,c.base)}`;
+      v=`<ellipse cx="111" cy="220" rx="82" ry="8" fill="#6e4b36" opacity=".2"/><rect x="30" y="58" width="162" height="154" rx="12" fill="${ceramic}" stroke="#977657" stroke-width="1.5"/><rect x="43" y="109" width="136" height="86" rx="4" fill="#655144"/><path d="M49 120H174M49 139H174M49 158H174M49 177H174" stroke="#b38a63" opacity=".3"/><rect x="30" y="58" width="162" height="53" rx="10" fill="${ceramic}" stroke="#9e7e62"/><circle cx="57" cy="84" r="14" fill="#eee1c7" stroke="#785a40" stroke-width="1.5"/><path d="M57 84l6 -9" stroke="#664731" stroke-width="2"/><rect x="91" y="73" width="38" height="19" rx="4" fill="#584238"/><path d="M96 83h28" stroke="#d0ab72" stroke-width="2"/><circle cx="163" cy="83" r="8" fill="${c.accent}" stroke="#9b775a"/><ellipse cx="110" cy="115" rx="26" ry="6" fill="#3e3028"/><path d="M89 115l-30 15" stroke="#8b6d55" stroke-width="9" stroke-linecap="round"/><path d="M105 120v9m12-9v9" stroke="${metal}" stroke-width="5"/><rect x="25" y="205" width="172" height="14" rx="5" fill="${metal}" stroke="#8f755f"/>${serving?.direct?'':smallGlass(n,111,163,c.base,q)}${droplets(s,105,130,108,serving?.direct?serving.surface:187,c.base)}${droplets(s,117,130,116,serving?.direct?serving.surface:188,c.base)}`;
     }else if(t==='steam_wand'){
       v=`<rect x="40" y="56" width="113" height="88" rx="12" fill="${ceramic}" stroke="#a28566"/><circle cx="66" cy="80" r="11" fill="#795742" stroke="#d8b68e"/><path d="M140 86Q170 88 158 119L134 160" stroke="#8a7866" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M140 86Q170 88 158 119L134 160" stroke="#f3e6d0" stroke-width="2" fill="none"/>${pot(n,119,169,0,c.foam,'pitcher')}${vapour(s,132,159)}`;
     }else if(t==='frother'){
@@ -277,7 +278,7 @@ const DrinkCraft=(()=>{
     const c=palette(s),q=ease(s.fraction),action=s.action,liquid=color(s.stages[s.index]?.color,c.base);
     const x=108,y=157;
     if(action==='serve')return '';
-    if(action==='pour'||action==='layer'){
+    if(action==='pour'||action==='layer'||(action==='brew'&&s.fills[s.index]>(s.index?s.fills[s.index-1]:0))){
       // Source spout pivots to the cup rim. Its stream connects to the changing
       // liquid surface, rather than drawing unrelated falling decorations.
       const pivotX=cupX-73,pivotY=cupTop-35,angle=36;
@@ -324,7 +325,11 @@ const DrinkCraft=(()=>{
     s.phaseSeconds=reduced?0:seconds(options.phaseSeconds??actual.p*.45);
     if(s.done){s.action='serve';s.tool=null;}
     const present=s.action==='serve'?ease(s.fraction):0;
-    const scale=mix(1,1.25,present),cupX=mix(294,222,present),baseY=mix(229,234,present),v=vesselShape(s.profile),cupTop=baseY-v.height*scale;
+    const v=vesselShape(s.profile);
+    const direct=s.tool==='espresso_machine'&&s.action==='brew'&&s.fills[s.index]>(s.index?s.fills[s.index-1]:0);
+    const scale=direct?Math.min(.87,65/v.height):mix(1,1.25,present),
+      cupX=direct?111:mix(294,222,present),baseY=direct?204:mix(229,234,present),cupTop=baseY-v.height*scale,
+      serving={direct,surface:cupTop+v.height*scale*(1-s.fill*.94)};
     const rarity=String(s.profile.rarity||'common'),rare=['rare','epic','legendary'].includes(rarity),higher=['epic','legendary'].includes(rarity);
     const family=String(s.profile.family||'coffee');
     // A different physical setting, not simply changing the liquid color.
@@ -332,7 +337,7 @@ const DrinkCraft=(()=>{
       /juice|smoothie|soda/.test(family)?'<circle cx="274" cy="46" r="13" fill="#d8aa5d" stroke="#f8e4b8" stroke-width="2"/><path d="M274 37v18M265 46h18" stroke="#f8e4b8" stroke-width="1.3"/>':
       family==='dessert'?'<path d="M264 50h25l-4 -16h-16Z" fill="#c9957f" stroke="#e6c7a8"/><path d="M268 34q7 -11 15 0" stroke="#fff1d4" stroke-width="3" fill="none"/>':
       '<path d="M260 40q-3 15 12 15q15 0 12-15Z" fill="#d1ab83" stroke="#edd4ad"/><path d="M284 41q13 -3 10 5q-2 5-10 5" fill="none" stroke="#dfbc92" stroke-width="2"/>';
-    const gear=gearTool(s,n);
+    const gear=gearTool(s,n,serving);
     // A physical premium prep method may accompany a separate pour or a
     // garnish; display corresponding handheld action when that applies.
     const hasPour=['pour','layer','art','garnish'].includes(s.action);
