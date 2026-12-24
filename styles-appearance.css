@@ -156,3 +156,7 @@ body::before { opacity:.025; }
 :root[data-appearance] .timer-appearance-status { color:var(--ui-muted); }
 /* The receipt-shaped board artifact stays paper in either mode. */
 :root[data-appearance] .bill-square { color:#38271e; }
+:root[data-appearance] :is(.weekly-brew-total,.leaderboard-sample summary,.leaderboard-sample caption,.leaderboard-sample td,.stats-header h2) { color:var(--ui-ink)!important; }
+:root[data-appearance] .leaderboard-note { color:var(--ui-muted)!important; }
+:root[data-appearance] .leaderboard-sample th { color:var(--ui-ink)!important; background:var(--ui-raised)!important; }
+:root[data-appearance] :is(.leaderboard-sample,.leaderboard-sample th,.leaderboard-sample td) { border-color:var(--ui-border); }
