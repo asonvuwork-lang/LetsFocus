@@ -56,6 +56,13 @@ function checkRoot(id,tier){
   assert.equal(api.getCurrentDrinkInfo().drinkKey,id);assert.equal(api.getCurrentDrinkInfo().tier,tier);
   assert.equal(api.getCurrentDrinkVisual().tier,tier);
   const payload=JSON.parse(storage.get('letsfocus_drink_sync'));assert.equal(payload.craftId,id);assert.equal(payload.tier,tier);
+  const rarity=catalog.find(x=>x.id===id).rarity,high=['rare','epic','legendary'].includes(rarity);
+  const pct=Number(svg.getAttribute('data-progress'));
+  assert.equal(markup.includes('data-rarity-effect='),high&&pct>0,id+' actual live rarity effect scope');
+  if(high&&pct===100){
+    assert(markup.includes('data-effect-phase="finished"'),id+' completed real SVG finale');
+    assert(!/data-motion="fx-/.test(markup),id+' no final motion binding');
+  }
   assert(!/NaN|undefined|Infinity/.test(markup),id+' invalid geometry');
   const ids=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length,id+' duplicate SVG IDs');
   for(const m of markup.matchAll(/url\(#([^)]*)\)/g))assert(ids.includes(m[1]),id+' unresolved SVG ref '+m[1]);
@@ -93,7 +100,7 @@ for(const item of catalog){
   api.onProgressUpdate(60);assert.equal(frames.size,0);
   motionQuery.matches=false;events.motion();assert.equal(frames.size,1);
   api.onProgressUpdate(0);assert.equal(frames.size,0);assert.equal(a.getProgress().phase,0);
-  assert(!api.generateShopCupSVG(id,100,'static-'+freezeChecks).includes('data-drink-craft'),id+' shop still unchanged');
+  const staticSvg=api.generateShopCupSVG(id,100,'static-'+freezeChecks);assert(!staticSvg.includes('data-drink-craft')&&!staticSvg.includes('data-rarity-effect='),id+' shop still unchanged');
   freezeChecks++;
 }
 // A forged requested tier cannot grant a premium technique in the passive popup.
@@ -102,7 +109,7 @@ assert(noGearPopup.includes('data-tier="house"'));assert(!noGearPopup.includes('
 assert(timer.renderPopOutCup({craftId:'unknown-recipe',tier:'mastercraft',equipment:[]},55).includes('No drink yet'));
 const custom={id:'recipe_audit',name:'Rose cloud',cup:'glass',base:'milk',flavor:'rose',cream:'foam',topping:'none',favorite:true,color:'#934fb1',accentColor:'#f6d99a',effect:'shimmer',motion:'gentle'};
 api.onSessionStart('Study',null,custom);api.onProgressUpdate(55);settle();
-assert(!scene.innerHTML.includes('data-drink-craft'));assert(!scene.innerHTML.includes('data-latte-craft'));assert(scene.innerHTML.includes('Rose cloud'));
+assert(!scene.innerHTML.includes('data-drink-craft'));assert(!scene.innerHTML.includes('data-latte-craft'));assert(!scene.innerHTML.includes('data-rarity-effect='));assert(scene.innerHTML.includes('Rose cloud'));
 assert.equal(api.getCurrentDrinkInfo().tier,'signature');
 assert.equal(JSON.parse(storage.get('letsfocus_drink_sync')).customRecipe.id,custom.id);
 assert(timer.renderPopOutCup(api.getCurrentDrinkVisual(),55).includes('55% brewed'));
