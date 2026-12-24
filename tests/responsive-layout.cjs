@@ -51,4 +51,5 @@ assert.match(css,/\.subgoal-item \.goal-text\s*\{[^}]*flex:1 1 60px[^}]*min-widt
 assert.match(css,/#addGoalBtn,#goalSettingsBtn\)\s*\{[^}]*min-width:44px/);
 assert.match(css,/\.col-info-panel\s*\{[^}]*max-height:78dvh/);
 assert.match(css,/#earlyShiftModal > div,\s*#appearanceDatePicker > div\s*\{[^}]*max-height:calc\(100dvh - 40px\)[^}]*overflow-y:auto/);
+assert.match(css,/#timerPage:not\(\.session-calm\) \.timer-layout-toolbar \.panel-visibility-options\s*\{[^}]*position:static[^}]*width:100%/);
 console.log('Responsive goal-toolbar wrapper, late cascade, narrow navigation, compact subgoal hierarchy and viewport sheets passed. Real viewport geometry is checked separately in browser.');

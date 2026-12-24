@@ -136,3 +136,16 @@
   #appearanceDatePicker button { padding:10px 12px!important; }
   #earlyShiftModal :is(#esToggleOn,#esToggleOff,#esDay1,#esDay2,#esSave,#esCancel) { flex:1 1 100px!important; }
 }
+
+/* Full Controls uses a right/left anchored panel-visibility popover on
+   desktop. On phones it must take its own row: an anchor near the right
+   edge previously clipped the final panel choices under the timer page. */
+@media(max-width:699px) {
+  #timerPage:not(.session-calm) .timer-layout-toolbar .panel-visibility { flex-basis:100%; min-width:0; }
+  #timerPage:not(.session-calm) .timer-layout-toolbar .panel-visibility-options {
+    position:static;
+    width:100%;
+    max-width:100%;
+    margin-top:6px;
+  }
+}
