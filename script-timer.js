@@ -614,7 +614,21 @@ const TimerModule = (function() {
       const recipe = WorkshopModule.sanitizeRecipe(dv.customRecipe);
       if (recipe) return WorkshopModule.renderPreview(recipe, pct, 'popup');
     }
-    if (!dv) {
+    // Passive compact craft stills: the main writer's validated selection is
+    // the only source of equipment and progress. No popup animation clock or
+    // new storage traffic is introduced. Resolve the tier again for display.
+    if(dv?.craftId==='latte'&&typeof LatteCraft!=='undefined'){
+      const owned=Array.isArray(dv.equipment)?dv.equipment:[];
+      const tier=['signature','mastercraft'].includes(dv.tier)&&owned.includes('espresso_machine')
+        ?(dv.tier==='mastercraft'&&owned.includes('steam_wand')?'mastercraft':'signature'):'house';
+      return LatteCraft.render(pct,tier,'popup',{reducedMotion:true,phaseSeconds:0});
+    }
+    if(dv?.craftId&&typeof DrinkCraft!=='undefined'&&DrinkCraft.has(dv.craftId)){
+      const owned=Array.isArray(dv.equipment)?dv.equipment.filter(v=>typeof v==='string'):[];
+      const tier=['house','signature','mastercraft'].includes(dv.tier)?dv.tier:'house';
+      return DrinkCraft.render(dv.craftId,pct,tier,'popup',{reducedMotion:true,phaseSeconds:0,ownedEquipment:owned});
+    }
+    if (!dv||dv.craftId) {
       return `<svg width="96" height="112" viewBox="0 0 150 175" xmlns="http://www.w3.org/2000/svg">
         <text x="75" y="90" text-anchor="middle" font-family="Source Sans Pro,sans-serif" font-size="11" fill="rgba(212,165,116,0.4)">No drink yet</text>
       </svg>`;
@@ -957,8 +971,8 @@ const TimerModule = (function() {
     let drinkVisual = null;
     try { drinkVisual = JSON.parse(localStorage.getItem('letsfocus_drink_sync') || 'null'); } catch(e) {}
 
-    const customInfo = typeof DrinkModule !== 'undefined' ? DrinkModule.getCurrentDrinkInfo?.() : null;
-    if (customInfo?.customRecipe) drinkVisual = {...customInfo, label:customInfo.customRecipe.name};
+    const visualInfo = typeof DrinkModule !== 'undefined' ? DrinkModule.getCurrentDrinkVisual?.() : null;
+    if(visualInfo)drinkVisual=visualInfo;
     const popHTML = buildPopOutHTML(sounds, state, drinkVisual);
     popOutWindow = window.open('', 'LetsFocusTimer', 'width=400,height=600,resizable=yes,scrollbars=no,toolbar=no,menubar=no,location=no,status=no');
     if (!popOutWindow) { showCustomAlert('Pop-out blocked! Please allow pop-ups for this site.'); return; }
@@ -1041,7 +1055,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 .po-drink-label { font-family:'Playfair Display',serif; font-size:0.85rem; color:#e0b57e; font-style:italic; letter-spacing:0.3px; display:inline-block; padding:6px 16px; border-radius:20px; background:rgba(212,165,116,0.08); border:1px solid rgba(212,165,116,0.22); position:relative; overflow:hidden; margin-bottom:10px; animation:poHighlightGlow 3.2s ease-in-out infinite; }
 .po-drink-label::after { content:''; position:absolute; top:0; left:-60%; width:36%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.32),transparent); animation:poHighlightSweep 5.5s ease-in-out infinite; pointer-events:none; }
 .po-drink-cup { display:flex; justify-content:center; }
-.po-drink-cup svg { filter:drop-shadow(0 4px 10px rgba(0,0,0,0.4)); }
+.po-drink-cup svg { width:min(100%,320px); height:auto; max-height:260px; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.4)); }
 @keyframes poWaveMove { 0%,100%{transform:translateX(-2px);} 50%{transform:translateX(2px);} }
 @keyframes poBoba { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
 @keyframes poBobaBurst {
@@ -1119,7 +1133,11 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <div id="poInitialState" hidden>${escapeHTML(JSON.stringify({state, drinkPct:initialDrinkPct, drinkVisual}))}</div>
 <script src="script-workshop-renderer.js?v=guest-rc-20261224"><\/script>
 <script src="script-workshop.js?v=guest-rc-20261224"><\/script>
-<script src="script-timer.js?v=calm-1"><\/script>
+<script src="script-drink-recipes.js?v=guest-rc-20261224"><\/script>
+<script src="script-latte-craft.js?v=brew-spotlight-2"><\/script>
+<script src="script-drink-craft-profiles.js?v=1"><\/script>
+<script src="script-drink-craft.js?v=1"><\/script>
+<script src="script-timer.js?v=all-craft-1"><\/script>
 <script src="script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
 
