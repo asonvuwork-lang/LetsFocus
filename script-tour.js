@@ -508,6 +508,7 @@ const TourModule = (function () {
         <div class="tour-tooltip-actions"><button id="tourSkip" class="tour-btn-skip">Close tour</button><div class="tour-btn-row"><button id="tourPrev" class="tour-btn-prev">← Back</button><button id="tourNext" class="tour-btn-next">Next →</button></div></div>
       </section>`;
     document.body.append(overlay);
+    document.body.classList.add('tour-presenting');
     [...document.body.children].filter(el=>el!==overlay&&el.id!=='writerGuardDialog'&&!['SCRIPT','STYLE','LINK'].includes(el.tagName)).forEach(el=>{saved.inert.push([el,el.inert]);el.inert=true;});
     const jump=overlay.querySelector('#tourJump');
     STEPS.forEach((step,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=`${i+1}. ${step.title}`;jump.append(option);});
@@ -523,6 +524,7 @@ const TourModule = (function () {
     window.visualViewport?.addEventListener('resize',onViewportChange);
     window.visualViewport?.addEventListener('scroll',scheduleLayout);
     document.addEventListener('keydown',onKey,true);
+    document.fonts?.ready.then(()=>scheduleLayout());
     showStep(Number.isInteger(fromStep)?fromStep:0);
     overlay.querySelector('#tourNext').focus({preventScroll:true});
   }
@@ -535,6 +537,7 @@ const TourModule = (function () {
     window.visualViewport?.removeEventListener('scroll',scheduleLayout);
     document.removeEventListener('keydown',onKey,true);
     overlay.remove();overlay=null;
+    document.body.classList.remove('tour-presenting');
     saved.inert.forEach(([el,value])=>{el.inert=el.id==='writerGuardDialog'?false:value;});
     if(!restore||!canPresent()){saved=null;return;}
     if(saved.tab)switchTab(saved.tab);

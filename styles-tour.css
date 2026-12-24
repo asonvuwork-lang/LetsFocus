@@ -55,6 +55,12 @@
 #tourOverlay .tour-btn-next:hover { transform:none; box-shadow:none; }
 #tourOverlay .tour-btn-skip:focus-visible,#tourOverlay .tour-btn-prev:focus-visible,#tourOverlay .tour-btn-next:focus-visible { outline-offset:-3px; outline-color:var(--ui-accent,#94672e); }
 #tourOverlay .tour-btn-next:focus-visible { outline-color:var(--ui-primary-ink,#fff); }
+/* The guided navigation is only a static preview. Do not measure a tab
+   mid-popUp (translate + scale), which shifts fixed spotlight geometry after
+   scrollIntoView. Scope this to shell entrance animations, not drink art. */
+body.tour-presenting :is(#goalPanel,.stats-page,.deadlines-page,.categories-page,.achievements-page,.focus-session-box,.goal-area-box) {
+  animation:none!important;
+}
 /* Replay remains easy to tap even where the decorative help circle is small. */
 #mainPage #helpBtn { min-width:44px; min-height:44px; }
 .tour-current-target { scroll-margin:18px; }
