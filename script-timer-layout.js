@@ -3,7 +3,7 @@ const TimerLayoutModule = (() => {
   const KEY = 'letsfocus_timer_layout_v1';
   const IDS = ['timer', 'drink', 'goal', 'sounds', 'quote'];
   const labels = {timer:'Timer',drink:'Your drink',goal:'Current goal',sounds:'Ambient sounds',quote:'Focus quote'};
-  let grid, editing=false, profile, layouts={}, gesture=null, scrollFrame=0;
+  let grid, editing=false, profile, layouts={}, gesture=null, scrollFrame=0, accessoryHost=null, savedCustom=false;
   const device = () => innerWidth < 600 ? 'phone' : innerWidth < 1100 ? 'tablet' : 'desktop';
   function normalize(value) {
     const order = [...new Set((Array.isArray(value?.order)?value.order:[]).filter(id=>IDS.includes(id)))];
@@ -41,6 +41,7 @@ const TimerLayoutModule = (() => {
   let packingFrame=0;
   function pack(){
     cancelAnimationFrame(packingFrame);
+    if(accessoryHost)return;
     packingFrame=requestAnimationFrame(()=>{
       if(!grid)return;
       const page=document.getElementById('timerPage');
@@ -63,13 +64,19 @@ const TimerLayoutModule = (() => {
     const s=state(),name=matchingPreset(s,profile);
     document.getElementById('timerPage').classList.toggle('brew-spotlight-theme',s.brew===true);
     grid.classList.toggle('brew-arrangement',name==='brew'&&!editing);
-    s.order.forEach((id,index)=>{
+    let gridIndex=0,accessoryIndex=0;
+    const visibleOrderForHost=accessoryHost?['timer','drink',...s.order.filter(id=>!['timer','drink'].includes(id))]:s.order;
+    visibleOrderForHost.forEach(id=>{
       const panel=document.getElementById(`layout-${id}`),size=s.sizes[id];
-      if(grid.children[index]!==panel)grid.insertBefore(panel,grid.children[index]||null);panel.classList.toggle('panel-wide',size.wide);
-      panel.hidden=s.hidden.includes(id);
+      const accessory=accessoryHost&&!['timer','drink'].includes(id);
+      const host=accessory?accessoryHost:grid,index=accessory?accessoryIndex++:gridIndex++;
+      if(host.children[index]!==panel)host.insertBefore(panel,host.children[index]||null);
+      panel.classList.toggle('panel-wide',size.wide);
+      panel.hidden=accessoryHost?false:s.hidden.includes(id);
+      if(accessoryHost)panel.style.gridRowEnd='';
       panel.style.minHeight=size.height?`${size.height}px`:'';
       panel.style.setProperty('--panel-extra',`${Math.max(0,size.height-350)}px`);
-      const check=document.querySelector(`[data-visible="${id}"]`);if(check)check.checked=!panel.hidden;
+      const check=document.querySelector(`[data-visible="${id}"]`);if(check)check.checked=!s.hidden.includes(id);
       panel.querySelector('.layout-size').textContent=size.wide?'Compact':'Expand';
       panel.querySelector('.layout-size').setAttribute('aria-pressed',String(size.wide));
       const visibleOrder=s.order.filter(key=>!s.hidden.includes(key));
@@ -108,6 +115,7 @@ const TimerLayoutModule = (() => {
     grid=document.querySelector('.timer-layout');if(!grid)return;
     try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');for(const key of ['phone','tablet','desktop'])if(raw?.[key])layouts[key]=normalize(raw[key]);}catch{}
     profile=device();
+    savedCustom=Object.entries(layouts).some(([screen,value])=>matchingPreset(value,screen)==='custom');
     if(!layouts[profile]&&Object.values(layouts).some(value=>value.brew))layouts[profile]=preset('brew',profile);
     const nodes={timer:grid.querySelector('.focus-session-box'),drink:document.getElementById('drinkProgressBox'),goal:document.getElementById('focusGoalCard'),sounds:grid.querySelector('.timer-right-col > .goal-area-box'),quote:document.getElementById('progressQuoteBox')};
     // Detach the goal before moving its former parent; preserve all handlers and IDs.
@@ -157,5 +165,8 @@ const TimerLayoutModule = (() => {
     apply();
   }
   document.addEventListener('letsfocus:interactive',init);
-  return {normalize,preset,matchingPreset,finishEditing};
+  // The calm view hosts optional panels in a single dialog. Do not change the
+  // underlying layout preference or move the hero nodes when the menu opens.
+  function setAccessoryHost(host){if(accessoryHost===host)return;accessoryHost=host;apply();}
+  return {normalize,preset,matchingPreset,finishEditing,setAccessoryHost,hasSavedCustomLayout:()=>savedCustom};
 })();

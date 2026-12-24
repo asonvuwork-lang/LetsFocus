@@ -398,6 +398,7 @@ const TimerModule = (function() {
 
   function triggerGoalComplete() {
     if(!canWrite()||completionDraft||(typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending()))return;
+    if(typeof SessionMenuModule!=='undefined')SessionMenuModule.close(false);
     completionBoundary=true;
     cancelPomoAutoStart();drinkSessionActive=false;
     const now=Date.now();settleFocusRun(now);
@@ -432,6 +433,7 @@ const TimerModule = (function() {
 
   function showTimerEndModal(isFullPomodoro=false) {
     if(!canWrite())return;
+    if(typeof SessionMenuModule!=='undefined')SessionMenuModule.close(false);
     completionBoundary=true;drinkSessionActive=false;syncTimerVisualState();
     const finish=()=>{
       if(isFullPomodoro){pomoCurrentCycle=1;updatePomoIndicator();}
@@ -1117,7 +1119,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <div id="poInitialState" hidden>${escapeHTML(JSON.stringify({state, drinkPct:initialDrinkPct, drinkVisual}))}</div>
 <script src="script-workshop-renderer.js?v=guest-rc-20261224"><\/script>
 <script src="script-workshop.js?v=guest-rc-20261224"><\/script>
-<script src="script-timer.js?v=appearance-1"><\/script>
+<script src="script-timer.js?v=calm-1"><\/script>
 <script src="script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
 
@@ -1242,7 +1244,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       const timerPage = document.getElementById('timerPage');
       if (!timerPage || timerPage.classList.contains('hidden')) return;
       if (document.activeElement && document.activeElement.classList.contains('timer-seg-editing')) return;
-      if (e.defaultPrevented || [e.target, document.activeElement].some(el => el?.closest?.('button,input,textarea,select,[contenteditable="true"],.layout-editing'))) return;
+      if (e.defaultPrevented || document.querySelector('dialog[open]') || [e.target, document.activeElement].some(el => el?.closest?.('button,input,textarea,select,summary,[role=button],[contenteditable="true"],.layout-editing,#sessionMenuDialog'))) return;
       if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); toggleTimer(); }
       else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); resetTimer(); }
       else if (e.key === 'Escape') { e.preventDefault(); hideTimerPage(); }

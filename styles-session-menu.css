@@ -1,0 +1,145 @@
+/* Calm session view: one uninterrupted clock/atelier composition. The
+   previous full layouts are retained, and no color mode is forced. */
+.session-calm-header { display:none; }
+#timerPage.session-calm .session-calm-header {
+  display:flex; align-items:center; justify-content:flex-end;
+  max-width:1360px; margin-inline:auto; min-height:76px; padding:14px 24px 10px 140px;
+}
+#timerPage.session-calm { min-height:100svh; }
+#timerPage.session-calm .hanging-sign-container { top:20px; left:24px; }
+#timerPage.session-calm :is(.hanging-chain,.wood-grain) { display:none; }
+#timerPage.session-calm .hanging-sign,#timerPage.session-calm .sign-wood { transform:none; }
+#timerPage.session-calm .sign-wood {
+  padding:10px 16px; min-height:44px; border-radius:10px; box-shadow:none;
+  background:transparent!important; color:var(--ui-ink); border:1px solid var(--ui-border);
+}
+#timerPage.session-calm .sign-text { text-shadow:none; }
+#timerPage.session-calm #sessionMenuBtn,
+#timerPage #sessionCalmViewBtn,
+#sessionMenuDialog :is(button,summary) { min-height:44px; }
+#timerPage.session-calm #sessionMenuBtn { border:1px solid var(--ui-border); border-radius:12px; background:var(--ui-surface); color:var(--ui-ink); font:600 .95rem 'Source Sans Pro',sans-serif; padding:10px 16px; cursor:pointer; }
+#timerPage.session-calm .customizable-layout {
+  display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); grid-template-areas:"clock atelier";
+  grid-template-rows:auto; grid-auto-flow:row; grid-auto-rows:auto;
+  max-width:1280px; min-height:0; height:auto; margin:0 auto;
+  align-items:center; align-content:center; gap:clamp(16px,4vw,54px);
+  padding:clamp(24px,8vh,76px) clamp(14px,4vw,50px) 36px;
+}
+#timerPage.session-calm.expanded-timer-view .customizable-layout { max-width:1480px; }
+#timerPage.session-calm .customizable-layout #layout-timer { grid-area:clock; }
+#timerPage.session-calm .customizable-layout #layout-drink { grid-area:atelier; align-self:center; }
+#timerPage.session-calm .customizable-layout > .layout-panel { grid-row:auto; min-height:0!important; align-self:center; padding:0; outline:none; }
+#timerPage.session-calm .customizable-layout > .layout-panel.panel-wide { grid-column:auto; }
+#timerPage.session-calm .customizable-layout #layout-timer { grid-column:1; grid-row:1; }
+#timerPage.session-calm .customizable-layout #layout-drink { grid-column:2; grid-row:1; }
+:root[data-appearance] #timerPage.session-calm .customizable-layout > .layout-panel > :is(.focus-session-box,.drink-progress-box) {
+  background:transparent!important; border:0!important; box-shadow:none!important; border-radius:0!important;
+  padding:0!important; overflow:visible; animation:none; backdrop-filter:none;
+}
+:root[data-appearance] #timerPage.session-calm #drinkProgressBox { background:transparent!important; }
+#timerPage.session-calm .customizable-layout .focus-session-box::before,
+#timerPage.session-calm .customizable-layout .drink-progress-box::before,
+#timerPage.session-calm .customizable-layout .timer-title::after { display:none; }
+#timerPage.session-calm .customizable-layout .focus-session-box { gap:clamp(9px,2vw,20px); align-items:center; justify-content:center; }
+#timerPage.session-calm .customizable-layout .timer-title {
+  text-transform:uppercase; font:600 .86rem 'Source Sans Pro',sans-serif; letter-spacing:.20em;
+  color:var(--ui-muted)!important; margin:0;
+}
+#timerPage.session-calm .customizable-layout .timer-display-large {
+  color:var(--ui-ink)!important; font-size:clamp(2.4rem,13cqw,6.4rem);
+  font-weight:400; gap:clamp(1px,.9cqw,8px); letter-spacing:0; line-height:1.16;
+  margin:0; font-variant-numeric:tabular-nums; text-shadow:none!important;
+}
+#timerPage.session-calm .timer-colon { animation:none!important; }
+#timerPage.session-calm .customizable-layout .timer-progress-container {
+  max-width:360px; height:5px; background:var(--ui-raised)!important; border:0; box-shadow:none; margin:0;
+}
+#timerPage.session-calm .customizable-layout .timer-progress-container::before,#timerPage.session-calm .customizable-layout .timer-progress-fill::after { display:none; }
+#timerPage.session-calm .timer-progress-fill { animation:none!important; }
+#timerPage.session-calm .customizable-layout .timer-controls-large { max-width:260px; width:100%; margin:5px 0; }
+#timerPage.session-calm .customizable-layout .timer-btn-large { width:100%; min-height:54px; font:600 1rem 'Source Sans Pro',sans-serif; letter-spacing:0; text-transform:none; border-radius:16px; }
+#timerPage.session-calm .customizable-layout .drink-progress-header { justify-content:center; margin:0; }
+#timerPage.session-calm .customizable-layout .drink-title-group { justify-content:center; text-align:center; }
+#timerPage.session-calm .customizable-layout .drink-progress-title { font-size:clamp(1rem,3cqw,1.65rem); font-weight:500; letter-spacing:.03em; color:var(--ui-muted)!important; }
+#timerPage.session-calm .customizable-layout .drink-category-pill { display:none!important; }
+#timerPage.session-calm .customizable-layout .drink-content-row {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr);
+  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--ui-accent) 17%,transparent),transparent 68%);
+  flex:0 0 auto; padding:12px 0; gap:0; min-height:0;
+}
+#timerPage.session-calm .customizable-layout #drinkScene { min-height:0; padding:0; width:100%; justify-content:center; align-items:center; }
+#timerPage.session-calm .customizable-layout #drinkScene svg { width:100%!important; max-width:570px!important; height:auto!important; max-height:none!important; }
+#timerPage.session-calm.expanded-timer-view .customizable-layout #drinkScene svg { max-width:680px!important; }
+#timerPage.session-calm .customizable-layout #drinkProgressLabel { color:var(--ui-muted)!important; font:600 .9rem/1.5 'Source Sans Pro',sans-serif; text-align:center; text-wrap:balance; margin:8px 8px 0; }
+
+/* A real modal, with one internal scroll region and native focus containment.
+   The background heroes remain in their original grid and continue updating. */
+#sessionMenuDialog {
+  position:fixed; inset:0 0 0 auto; margin:0; width:min(500px,100vw); height:100dvh; max-width:100vw; max-height:100dvh;
+  padding:0; border:0; border-left:1px solid var(--ui-border); border-radius:20px 0 0 20px;
+  background:var(--ui-bg); color:var(--ui-ink); box-shadow:0 10px 50px #0004; overflow:auto; overscroll-behavior:contain;
+}
+#sessionMenuDialog:not([open]) { display:none!important; }
+#sessionMenuDialog::backdrop { background:rgba(20,15,12,.46); }
+.session-menu-header { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; padding:18px 18px 14px; position:sticky; top:0; z-index:5; background:var(--ui-bg); border-bottom:1px solid var(--ui-border); }
+.session-menu-header h2 { margin:0 0 4px; font:600 1.25rem 'Playfair Display',serif; }
+.session-menu-header p,.session-menu-settings > p { color:var(--ui-muted); font:.85rem/1.45 'Source Sans Pro',sans-serif; margin:0; }
+.session-menu-header button { flex:0 0 auto; }
+.session-menu-body { display:grid; gap:14px; padding:14px 18px max(24px,env(safe-area-inset-bottom)); }
+.session-menu-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#sessionMenuDialog :is(#sessionMenuClose,#sessionFullViewBtn,#resetBtn,#drinkSwapBtn) { border:1px solid var(--ui-border)!important; border-radius:10px; background:var(--ui-surface)!important; color:var(--ui-ink)!important; padding:9px 12px; box-shadow:none!important; font:600 .9rem 'Source Sans Pro',sans-serif; cursor:pointer; }
+#sessionMenuDialog #sessionFullViewBtn { background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important; }
+#sessionMenuDialog :is(.session-menu-context,.session-menu-settings,.session-menu-detail) { padding:14px; background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:14px; }
+#sessionMenuDialog h3 { font:600 1rem 'Playfair Display',serif; color:var(--ui-ink); margin:0 0 8px; }
+#sessionMenuDialog .session-stats { margin-bottom:8px; }
+#sessionMenuDialog #sessionMenuAccessories { display:grid; gap:12px; }
+#sessionMenuDialog #sessionMenuAccessories .layout-panel { display:block; min-height:0!important; grid-column:auto!important; grid-row:auto!important; width:100%; padding:0; }
+#sessionMenuDialog .layout-panel > :is(.goal-area-box,.focus-goal-card-inline,.progress-quote-box) { min-height:0; padding:14px!important; background:var(--ui-surface)!important; border:1px solid var(--ui-border)!important; box-shadow:none!important; }
+#sessionMenuDialog .layout-panel .focus-goal-title { font-size:1.05rem!important; }
+#sessionMenuDialog .layout-panel .focus-goal-label { letter-spacing:.08em!important; }
+#sessionMenuDialog .layout-panel .noise-toggle-grid { grid-template-columns:repeat(auto-fit,minmax(84px,1fr)); gap:8px; }
+#sessionMenuDialog .ntb-wrap { min-width:0; overflow:visible; }
+#sessionMenuDialog .noise-toggle-btn { min-width:0; min-height:48px; padding:6px; }
+#sessionMenuDialog .ntb-wrap.slider-visible .ntb-volume-row { max-height:44px; min-height:44px; }
+#sessionMenuDialog .ntb-volume-slider { min-height:24px; accent-color:var(--ui-accent); }
+#sessionMenuDialog .progress-quote-box { padding:10px; }
+#sessionMenuDialog #progressQuoteText { font-size:.9rem; }
+#sessionMenuDialog .session-menu-detail summary { cursor:pointer; display:flex; align-items:center; font-weight:600; color:var(--ui-ink); }
+#sessionMenuDialog .session-menu-detail summary::before { content:'▸'; margin-right:8px; }
+#sessionMenuDialog .session-menu-detail[open] summary::before { content:'▾'; }
+#sessionMenuDialog #sessionMenuDrinkDetails { display:grid; gap:8px; }
+#sessionMenuDialog #drinkRecipeBill { width:100%; min-height:0; padding:10px; transform:none; box-shadow:none; border-radius:8px; }
+#sessionMenuDialog #drinkRecipeBill.bill-visible { opacity:1; animation:none; }
+#sessionMenuDialog .drink-recipe-bill::before,#sessionMenuDialog .drink-recipe-bill::after { display:none; }
+#sessionMenuDialog #timerShelfStrip:empty { display:none; }
+#sessionMenuDialog .timer-layout-toolbar {
+  max-width:none; min-height:0!important; padding:12px 0 0!important; gap:8px; margin:0;
+  justify-content:flex-start; align-items:center; color:var(--ui-ink);
+}
+#sessionMenuDialog .timer-layout-toolbar #sessionCalmViewBtn,
+#sessionMenuDialog .timer-layout-toolbar #focusModeToggle,
+#sessionMenuDialog .timer-layout-toolbar #focusModeNotice { display:none!important; }
+#sessionMenuDialog #timerAppearanceControl { margin:0; order:0; }
+#sessionMenuDialog .panel-visibility { flex-basis:100%; width:100%; }
+#sessionMenuDialog .panel-visibility-options { position:static; width:100%; max-width:none; box-shadow:none; padding:8px 0 0; }
+#sessionMenuDialog .panel-visibility-options label { color:var(--ui-ink); }
+#sessionMenuDialog .panel-visibility summary { min-height:44px; }
+#sessionMenuDialog #layoutStatus,#sessionViewStatus { flex-basis:100%; color:var(--ui-muted); font-size:.85rem; }
+#sessionViewStatus:empty { display:none; }
+@media(max-width:799px) {
+  #timerPage.session-calm .session-calm-header { min-height:70px; padding:12px 14px 10px 112px; }
+  #timerPage.session-calm .hanging-sign-container { top:14px; left:14px; }
+  #timerPage.session-calm .customizable-layout {
+    grid-template-columns:minmax(0,1fr); grid-template-areas:"clock" "atelier";
+    gap:20px; max-width:560px; padding:20px 14px 28px;
+  }
+  #timerPage.session-calm .customizable-layout #layout-drink { grid-column:1; grid-row:2; }
+  #timerPage.session-calm .customizable-layout .timer-display-large { font-size:clamp(2.3rem,12cqw,4.7rem); }
+  #timerPage.session-calm .customizable-layout #drinkScene svg { max-width:430px!important; }
+  #sessionMenuDialog { inset:auto 0 0; width:100%; max-height:88dvh; height:auto; border-radius:20px 20px 0 0; border-left:0; border-top:1px solid var(--ui-border); }
+  .session-menu-body { padding-inline:12px; }
+  .session-menu-header { padding-inline:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #sessionMenuDialog *,#timerPage.session-calm .customizable-layout :is(.timer-controls-large,.timer-display-large) { transition:none!important; }
+}
