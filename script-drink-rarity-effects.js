@@ -77,20 +77,20 @@ const DrinkRarityEffects=(()=>{
         break;
       }
       case 'vienna_coffee':{
-        defs=gleam('cream','#e7bf91',.54)+grad('piping',[['0%','#fff9e6'],['65%','#e6c39e'],['100%','#bd8e62',.6]]);
-        back=`<ellipse cx="${x}" cy="${y+20}" rx="83" ry="68" fill="${fill('cream')}"/>${sw('fx-breathe',0,x,y+2,0,0,`<path d="M-61 27Q-81 9 -64 -7Q-53 -17 -42 0Q-38 -28 -17 -30Q-3 -30 0 -9Q6 -30 22 -30Q46 -25 42 0Q57 -17 69 -4Q80 12 61 27" fill="none" stroke="${fill('piping')}" stroke-width="6" stroke-linecap="round"/><path d="M-61 28Q0 47 61 28M-40 12Q0 26 40 12" fill="none" stroke="#b99977" stroke-width="1.3" stroke-linecap="round"/><path d="M-8 -43L0 -51 8 -43 0 -36Z" fill="#d6a878" stroke="#fff4d9"/>`)}`;
+        defs=gleam('cream','#e7bf91',.54)+grad('piping',[['0%','#fff9e6'],['65%','#d9b186'],['100%','#ac7c55',.81]]);
+        back=`<ellipse cx="${x}" cy="${y+20}" rx="83" ry="68" fill="${fill('cream')}"/>${sw('fx-breathe',0,x,y+2,0,0,`<path d="M-61 27Q-81 9 -64 -7Q-53 -17 -42 0Q-38 -28 -17 -30Q-3 -30 0 -9Q6 -30 22 -30Q46 -25 42 0Q57 -17 69 -4Q80 12 61 27" fill="none" stroke="${fill('piping')}" stroke-width="7.1" stroke-linecap="round"/><path d="M-61 28Q0 47 61 28M-40 12Q0 26 40 12" fill="none" stroke="#b99977" stroke-width="1.3" stroke-linecap="round"/><path d="M-8 -43L0 -51 8 -43 0 -36Z" fill="#be9369" stroke="#fff4d9"/>${[[-32,4],[-13,-9],[13,-8],[32,3]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="1.5" fill="#a47651" opacity=".68"/>`).join('')}`)}`;
         front=`<path d="M${x-64} ${baseY+8}q22 -10 35 1q-16 9 -21 -1q-4 -9 11 -7m52 7q22 -10 35 1q-16 9 -21 -1q-4 -9 11 -7" stroke="#ad8968" fill="none" stroke-width="1.6" stroke-linecap="round"/>${cross(x-55,y-8,2.8,'#fff5d7')}`;
         break;
       }
       case 'affogato':{
-        defs=radial('thermal',[['0%','#e6c287',.5],['55%','#b78669',.22],['100%','#9dc8cd',0]])+grad('heat',[['0%','#bd7949',.93],['58%','#e3ba81',.64],['100%','#c1dfde',.5]]);
-        back=`<ellipse cx="${x}" cy="${y+14}" rx="101" ry="75" fill="${fill('thermal')}"/>${sw('fx-drift',0,x-8,y,5,3,`<path d="M-63 28Q-95 -1 -51 -28Q-20 -43 -10 -13Q-7 3 15 -3" stroke="${fill('heat')}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-56 20Q-72 -3 -44 -21" stroke="#ffebc6" stroke-width="1.5" fill="none"/>`)}${sw('fx-orbit',1,x+47,y+1,0,6,snowflake(0,0,23,'#d4ece4'))}<path d="M${x+34} ${y-21}q24 -14 43 2" stroke="#9cbdb8" fill="none" stroke-width="1.1" stroke-dasharray="3 3"/>`;
-        front=`<path d="M${x-57} ${baseY+4}q57 17 114 0" stroke="#c0d5c8" fill="none" stroke-width="2.5"/>${snowflake(x+59,baseY-12,9,'#dce9dd')}${bean(x-63,baseY-8,9,'#855434',26)}`;
+        defs=radial('thermal',[['0%','#e6b479',.8],['60%','#d58d54',.5],['100%','#c18b63',0]])+radial('frost',[['0%','#cceee9',.84],['56%','#8fc2cb',.69],['100%','#7cb2c1',0]])+grad('heat',[['0%','#a56036',.94],['58%','#d39a59',.86],['100%','#f1d1a0',.6]])+grad('cool',[['0%','#75aebc',.3],['48%','#69afc1',.9],['100%','#c9eee6',.55]]);
+        back=`<ellipse cx="${x-38}" cy="${y+14}" rx="93" ry="81" fill="${fill('thermal')}"/><ellipse cx="${x+42}" cy="${y+14}" rx="93" ry="81" fill="${fill('frost')}"/>${sw('fx-drift',0,x-8,y,5,3,`<path d="M-63 28Q-95 -1 -51 -28Q-20 -43 -10 -13Q-7 3 15 -3" stroke="${fill('heat')}" stroke-width="8.4" fill="none" stroke-linecap="round"/><path d="M-56 20Q-72 -3 -44 -21" stroke="#ffebc6" stroke-width="1.5" fill="none"/>`)}${sw('fx-orbit',1,x+47,y+1,0,6,`<path d="M-12 -37Q36 -48 49 -9Q57 18 10 39" stroke="${fill('cool')}" stroke-width="7.2" stroke-linecap="round" fill="none"/>${snowflake(0,0,25,'#578b9b')}`)}<path d="M${x+34} ${y-21}q24 -14 43 2" stroke="#70a4b1" fill="none" stroke-width="1.7" stroke-dasharray="3 3"/>`;
+        front=`<path d="M${x-65} ${baseY+2}Q${x-30} ${baseY+17} ${x} ${baseY+13}" stroke="#d4a071" fill="none" stroke-width="3.4"/><path d="M${x} ${baseY+13}Q${x+35} ${baseY+17} ${x+65} ${baseY+2}" stroke="#86c4d0" fill="none" stroke-width="3.4"/>${snowflake(x+59,baseY-12,10,'#73a7b6')}${bean(x-63,baseY-8,9,'#855434',26)}`;
         break;
       }
       case 'rose_gold':{
-        defs=radial('rose',[['0%','#f7c6ac',.75],['52%','#d8839c',.63],['100%','#bd6385',0]])+grad('petal',[['0%','#ffe4c7'],['58%','#d995a3'],['100%','#ad5377']]);
-        const rose=`<g>${[0,1,2].map(j=>Array.from({length:6},(_,i)=>`<path d="M0 0Q-${12+j*5} -${16+j*9} 0 -${29+j*15}Q${12+j*5} -${16+j*9} 0 0Z" fill="${fill('petal')}" stroke="#f8d9c2" stroke-width=".85" opacity="${fmt(.7-j*.12)}" transform="rotate(${i*60+j*26})"/>`).join('')).join('')}<circle r="9" fill="#d08483" stroke="#f8e1bb"/></g>`;
+        defs=radial('rose',[['0%','#f7c6ac',.75],['52%','#d8839c',.63],['100%','#bd6385',0]])+grad('petal',[['0%','#ffe4c7'],['58%','#d4869b'],['100%','#9e4b70']]);
+        const rose=`<g>${[0,1,2].map(j=>Array.from({length:6},(_,i)=>`<path d="M0 0Q-${12+j*5} -${16+j*9} 0 -${29+j*15}Q${12+j*5} -${16+j*9} 0 0Z" fill="${fill('petal')}" stroke="#b56e88" stroke-width="1.25" opacity="${fmt(.91-j*.095)}" transform="rotate(${i*60+j*26})"/>`).join('')).join('')}<circle r="9" fill="#bc707d" stroke="#f8e1bb" stroke-width="1.1"/><circle r="60" fill="none" stroke="#b86e88" stroke-width="1.2" stroke-dasharray="2 6" opacity=".75"/></g>`;
         back=`<ellipse cx="${x}" cy="${y+9}" rx="115" ry="91" fill="${fill('rose')}"/>${sw('fx-orbit',0,x,y-8,0,7,`<g transform="scale(${fmt(r*.92)})">${rose}</g>`)}<path d="M${x-95} ${y+41}Q${x-65} ${y-50} ${x+80} ${y-13}" fill="none" stroke="#ac5873" stroke-width="1.3" stroke-dasharray="3 5" opacity=".85"/>`;
         front=sw('fx-drift',1,x-69,y+46,3,5,heartPetal(0,0,12,'#d98998',-30))+sw('fx-drift',2,x+65,y+34,4,3,heartPetal(0,0,15,'#efb0a9',33))+`<path d="M${x-59} ${baseY+7}Q${x} ${baseY+19} ${x+58} ${baseY+7}" fill="none" stroke="#d4a09a" stroke-width="2"/>`;
         break;
@@ -157,7 +157,7 @@ const DrinkRarityEffects=(()=>{
         break;
       }
       case 'birthday_cake':{
-        defs=radial('party',[['0%','#fff1b7',.94],['45%','#f9cc8c',.74],['79%','#e3a4a6',.49],['100%','#e2a5a6',0]])+grad('pennant',[['0%','#eab297'],['100%','#bc6f7c']])+gleam('candle','#ffdc75',.74);
+        defs=radial('party',[['0%','#fff1b7',.94],['45%','#f9cc8c',.74],['79%','#e3a4a6',.49],['100%','#e2a5a6',0]])+gleam('candle','#ffdc75',.74);
         const cy=Math.max(52,cupTop-17),colors=['#d68087','#ebbb67','#80ad8b','#a892bd','#e2a379'];
         const bunting=`<path d="M24 28Q210 86 396 28" stroke="#9b735e" stroke-width="2" fill="none"/>${Array.from({length:10},(_,i)=>{const xx=42+i*37,yy=34+Math.sin(i/9*PI)*20;return `<path d="M${xx-12} ${yy}h24l-12 19Z" fill="${colors[i%colors.length]}" stroke="#fff0cb" stroke-width=".65"/>`;}).join('')}`;
         back=`<ellipse cx="${x}" cy="${Math.max(93,cy)}" rx="149" ry="110" fill="${fill('party')}"/>${bunting}${finished||s.p>82?`<ellipse cx="${x}" cy="${cy}" rx="51" ry="47" fill="${fill('candle')}"/>`:''}${[[-102,-28],[-72,-61],[65,-63],[97,-37],[-89,37],[99,30]].map(([dx,dy],i)=>sw('fx-drift',i,x+dx,Math.max(84,cy)+dy,4,6,`<path d="M-3 -5h6v10h-6Z" fill="${colors[i%colors.length]}" transform="rotate(${i*31-30})"/>${i%2===0?cross(9,8,3.6,'#fff1c3'):''}`)).join('')}`;
