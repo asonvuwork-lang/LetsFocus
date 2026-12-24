@@ -29,7 +29,7 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
   reduced.checked=systemMotion.matches;
   systemMotion.addEventListener?.('change',e=>{reduced.checked=e.matches;draw(true);});
   // One SVG root stays mounted while its progress-driven attributes change.
-  function paint(markup){
+  function paint(scene,markup){
     const fresh=new DOMParser().parseFromString(markup,'image/svg+xml').documentElement;
     if(fresh.localName!=='svg')return;
     if(!scene.firstElementChild){scene.append(document.importNode(fresh,true));return;}
@@ -44,6 +44,7 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
     }
     sync(scene.firstElementChild,fresh);
   }
+  const painter=LatteCraft.createPainter(scene,paint,'studio');
   const stageButtons=stages.map((s,i)=>{
     const li=document.createElement('li'),button=document.createElement('button');
     button.type='button';button.innerHTML='<span class="step-number"></span><span class="step-name"></span><span class="step-percent"></span>';
@@ -57,7 +58,7 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
   function draw(force=false){
     const {progress:p,playing,phaseSeconds}=clock.state(),stage=LatteCraft.resolve(p,tier.value,reduced.checked);
     const key=[Math.round(p*1000),tier.value,reduced.checked].join(':');
-    if(key!==lastValue||force){paint(LatteCraft.render(p,tier.value,'studio',{reducedMotion:reduced.checked,phaseSeconds}));lastValue=key;}
+    if(key!==lastValue||force){painter.draw(p,tier.value,{reducedMotion:reduced.checked,phaseSeconds});lastValue=key;}
     range.value=p;byId('progressValue').textContent=Math.round(p)+'%';
     range.setAttribute('aria-valuetext',Math.round(p)+' percent, '+stage.title);
     byId('tierBadge').textContent=labels[tier.value];byId('statusText').textContent=stage.done?'Ready':playing?'Brewing':'Paused';
@@ -65,11 +66,11 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
     play.textContent=playing?'Ⅱ Pause':stage.done?'▶ Brew again':p===0?'▶ Play brew':'▶ Resume';
     play.setAttribute('aria-label',playing?'Pause brew':'Play brew');
     byId('prev').disabled=stage.index===0&&p===0;byId('next').disabled=stage.index===stages.length-1&&p===100;
-    const stageKey=stage.stage+':'+stage.done;
+    const stageKey=stage.stage+':'+stage.done+':'+tier.value;
     if(lastStage!==stageKey){
       byId('chapter').textContent=stage.done?'FINISHED':('STEP '+String(stage.index+1).padStart(2,'0')+' / 06');
       byId('stageTitle').textContent=stage.title;byId('stageDescription').textContent=stage.description;
-      stageButtons.forEach((button,i)=>{button.classList.toggle('active',i===stage.index);if(i===stage.index)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
+      stageButtons.forEach((button,i)=>{button.querySelector('.step-name').textContent=LatteCraft.stagesFor(tier.value)[i].title;button.classList.toggle('active',i===stage.index);if(i===stage.index)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
       lastStage=stageKey;
     }
   }
@@ -77,7 +78,7 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
   function pause(){stopFrame();clock.pause();draw(true);}
   function run(t){
     frame=null;
-    if(t-lastPaint>=33){clock.tick(t);draw();lastPaint=t;}
+    if(t-lastPaint>=1000/24){clock.tick(t);draw();lastPaint=t;}
     if(clock.state().playing)frame=requestAnimationFrame(run);
   }
   function start(){stopFrame();clock.play();lastPaint=-Infinity;draw(true);frame=requestAnimationFrame(run);}
@@ -89,6 +90,6 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
   range.oninput=()=>{stopFrame();clock.seek(range.value);draw(true);};
   tier.onchange=()=>draw(true);reduced.onchange=()=>draw(true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&clock.state().playing)pause();});
-  window.addEventListener('pagehide',stopFrame);
+  window.addEventListener('pagehide',()=>{if(clock.state().playing)pause();});
   draw(true);
 }

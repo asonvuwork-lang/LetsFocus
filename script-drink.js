@@ -346,6 +346,7 @@ const DrinkModule = (function () {
   let progressFrame = null;
   let lattePhaseClock = null;
   let latteVisualTier = 'house';
+  let lattePainter = null;
   let latteMotionQuery = null;
   let playback = { running: true, brewing: true };
   let isFinished    = false;
@@ -375,15 +376,15 @@ const DrinkModule = (function () {
   let _finishAnimationTimeout = null;
 
   // ---- Recipe tier resolution ----
-  function getCurrentTierConfig(recipeKey) {
+  function getCurrentTierConfig(recipeKey, requestedTier=null) {
     if (!recipeKey || typeof DRINK_RECIPES === 'undefined') return null;
     const recipe = DRINK_RECIPES[recipeKey];
     if (!recipe) return null;
     const ownedEquip = (typeof ShopModule !== 'undefined' ? ShopModule.getOwned().equipment : null) || [];
     const ownedGemini = ownedEquip.map(id => EQUIP_ID_MAP[id]).filter(Boolean);
     const hasAll = (reqs) => !reqs || reqs.every(r => ownedGemini.includes(r));
-    if (recipe.mastercraft && hasAll(recipe.mastercraft.requires)) return { tier: 'mastercraft', ...recipe.mastercraft };
-    if (recipe.signature  && hasAll(recipe.signature.requires))  return { tier: 'signature',  ...recipe.signature  };
+    if (requestedTier!=='house' && requestedTier!=='signature' && recipe.mastercraft && hasAll(recipe.mastercraft.requires)) return { tier: 'mastercraft', ...recipe.mastercraft };
+    if (requestedTier!=='house' && recipe.signature  && hasAll(recipe.signature.requires))  return { tier: 'signature',  ...recipe.signature  };
     return { tier: 'house', ...recipe.house };
   }
 
@@ -434,8 +435,13 @@ const DrinkModule = (function () {
     currentPct = Math.max(0, Math.min(100, Number(initialPct) || 0));
     stopProgressFrame();
     lattePhaseClock = isCraftLatte() ? LatteCraft.createMotionClock() : null;
+    lattePainter = null;
     // Resolve the equipment appearance once per latte selection, not at 24Hz.
-    latteVisualTier = isCraftLatte()?(getCurrentTierConfig('latte')?.tier||'house'):'house';
+    // Category stage is a live-session preference, never an ownership grant.
+    // Auto/invalid preferences resolve highest owned; unavailable tiers fall back.
+    const requestedTier = isCraftLatte()&&_currentCategoryName&&typeof CategoriesModule!=='undefined'
+      ? CategoriesModule.getStage?.(_currentCategoryName) : null;
+    latteVisualTier = isCraftLatte()?(getCurrentTierConfig('latte',requestedTier)?.tier||'house'):'house';
     visualPct = currentPct;
     isFinished = currentPct >= 100;
     _lastRippleMilestone = Math.floor(currentPct / 25) * 25;
@@ -452,7 +458,7 @@ const DrinkModule = (function () {
 
     // Resolve tier for this drink
     const recipeKey = DRINK_KEY_TO_RECIPE[drinkKey];
-    const tierCfg   = recipeKey ? getCurrentTierConfig(recipeKey) : null;
+    const tierCfg   = isCraftLatte() ? {tier:latteVisualTier,...DRINK_RECIPES.latte[latteVisualTier]} : recipeKey ? getCurrentTierConfig(recipeKey) : null;
     const tierBadge = tierCfg?.tier === 'mastercraft' ? ' 👑' : tierCfg?.tier === 'signature' ? ' ✦' : '';
 
     // Update drink title with rarity styling
@@ -619,7 +625,7 @@ const DrinkModule = (function () {
     }
     // Try recipe step label first
     const recipeKey = DRINK_KEY_TO_RECIPE[currentDrinkId] || null;
-    const tierCfg   = recipeKey ? getCurrentTierConfig(recipeKey) : null;
+    const tierCfg   = isCraftLatte() ? {tier:latteVisualTier,...DRINK_RECIPES.latte[latteVisualTier]} : recipeKey ? getCurrentTierConfig(recipeKey) : null;
     if (tierCfg) {
       const stepCfg = getStepConfig(tierCfg, pct);
       if (stepCfg?.label) {
@@ -908,7 +914,7 @@ const DrinkModule = (function () {
     const type      = d?.type || 'coffee';
     // Resolve the best ingredient key: prefer the specific visual key, then the shop key, then the type
     const visualKey = (drinkKey && SHOP_ID_TO_VISUAL[drinkKey]) || drinkKey || type;
-    const items     = DRINK_INGREDIENTS[visualKey]
+    const items     = drinkKey==='latte' ? (tierCfg?.tier==='mastercraft'?['espresso','steamed milk','microfoam']:tierCfg?.tier==='signature'?['espresso','warm milk','hand-frothed foam']:['hand-brewed coffee','warm milk','hand-frothed foam']) : DRINK_INGREDIENTS[visualKey]
                    || DRINK_INGREDIENTS[drinkKey]
                    || DRINK_INGREDIENTS[type]
                    || [];
@@ -2033,7 +2039,8 @@ const DrinkModule = (function () {
       scene.classList.add('latte-craft-scene');
       scene.parentElement?.classList.add('latte-craft-row');
       scene.style.filter='';
-      paintScene(scene,LatteCraft.render(pct,latteVisualTier,'live',{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0}));
+      if(!lattePainter)lattePainter=LatteCraft.createPainter(scene,paintScene,'live');
+      lattePainter.draw(pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0});
       return;
     }
     scene.classList.remove('latte-craft-scene');
@@ -2639,7 +2646,7 @@ const DrinkModule = (function () {
   function getCurrentDrinkInfo() {
     if (!currentDrink) return null;
     const recipeKey = DRINK_KEY_TO_RECIPE[currentDrinkId] || null;
-    const tierCfg   = recipeKey ? getCurrentTierConfig(recipeKey) : null;
+    const tierCfg   = isCraftLatte() ? {tier:latteVisualTier,...DRINK_RECIPES.latte[latteVisualTier]} : recipeKey ? getCurrentTierConfig(recipeKey) : null;
     return {
       customRecipe: currentWorkshopRecipe ? JSON.parse(JSON.stringify(currentWorkshopRecipe)) : null,
       drinkKey:     currentDrinkId,

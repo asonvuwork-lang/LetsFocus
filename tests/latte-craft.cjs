@@ -41,7 +41,10 @@ for(const tier of ['house','signature','mastercraft']){
   const finish=craft.render(100,tier,'one');assert(finish.includes('data-progress="100"'));
   const pre=craft.render(52,tier,'one'),milk=craft.render(71,tier,'one'),art=craft.render(87,tier,'one');
   assert(!pre.includes('data-action="espresso-extraction"'),'espresso stops while steaming milk');
-  assert(pre.includes('data-action="steam-wand"'));assert(milk.includes('data-action="milk-pour"'));
+  assert.equal(pre.includes('data-action="steam-wand"'),tier==='mastercraft');
+  assert.equal(pre.includes('data-action="hand-whisk"'),tier!=='mastercraft');
+  assert.equal(pre.includes('data-object="espresso-machine"'),tier!=='house');
+  assert.equal(pre.includes('data-object="manual-coffee-pot"'),tier==='house');assert(milk.includes('data-action="milk-pour"'));
   assert(art.includes('data-finish="'));assert(finish.includes('data-finish="'+({house:'heart',signature:'tulip',mastercraft:'rosetta'})[tier]+'"'));
   assert(finish.includes('data-object="latte-cup"'));
 }
@@ -94,6 +97,7 @@ assert(!/\b(?:localStorage|sessionStorage)\s*\.\s*(?:getItem|setItem|removeItem|
 
 // The normal DrinkModule should select staged rendering ONLY for the real Latte ID;
 // other drinks and compact shop card still use their existing rendering paths.
+let ownedEquipment=['espresso_machine','steam_wand'],stagePreference=null;
 let frameId=0,now=0;const frames=new Map(),nodes=new Map(),events={};
 const make=()=>{const classes=new Set();return {innerHTML:'',textContent:'',style:{},dataset:{},offsetWidth:1,
  classList:{add(...cs){cs.forEach(v=>classes.add(v));},remove(...cs){cs.forEach(v=>classes.delete(v));},contains:k=>classes.has(k)},remove(){nodes.delete(this.id);},setAttribute(){},removeAttribute(){}};};
@@ -101,13 +105,35 @@ const scene=make();scene.parentElement=make();nodes.set('drinkScene',scene);node
 const document={hidden:false,getElementById:id=>nodes.get(id),createElement:make,head:{appendChild:e=>nodes.set(e.id,e)},querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn};
 const motionQuery={matches:false,addEventListener:(_k,fn)=>events.motion=fn};
 const ctx=vm.createContext({Date,Math,console,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),matchMedia:()=>motionQuery,document,window:{addEventListener:(k,fn)=>events[k]=fn},
- ShopModule:{getOwned:()=>({equipment:['espresso_machine','steam_wand']})}});
+ CategoriesModule:{getStage:()=>stagePreference,getColor:()=>null},ShopModule:{getOwned:()=>({equipment:ownedEquipment})}});
 vm.runInContext(read('script-drink-recipes.js'),ctx);vm.runInContext(read('script-latte-craft.js'),ctx);
 vm.runInContext(read('script-drink.js').replace('return { init, onSessionStart','return { audit:{setDrink,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),ctx);
 const api=vm.runInContext('DrinkModule',ctx),a=api.audit;api.init();
 function frame(ms=16){const callbacks=[...frames.values()];frames.clear();now+=ms;callbacks.forEach(fn=>fn(now));}
 function advance(ms){for(let i=0;i<Math.ceil(ms/16);i++)frame();}
 function settleTarget(){let i=0;while(Math.abs(a.getProgress().visualPct-a.getProgress().currentPct)>.001&&i++<500)frame();assert(Math.abs(a.getProgress().visualPct-a.getProgress().currentPct)<=.001);assert.equal(frames.size,1,'one live Latte visual loop remains at settled progress');}
+for(const [equipment,tier] of [[[],'house'],[['steam_wand'],'house'],[['frother'],'house'],[['pour_over'],'house'],[['espresso_machine'],'signature'],[['espresso_machine','frother'],'signature'],[['espresso_machine','steam_wand'],'mastercraft']]){
+  ownedEquipment=equipment;
+  a.setDrink('latte',52);
+  assert.equal(api.getCurrentDrinkInfo().tier,tier);
+  assert(scene.innerHTML.includes('data-tier="'+tier+'"'));
+  assert.equal(scene.innerHTML.includes('data-object="espresso-machine"'),tier!=='house');
+  assert.equal(scene.innerHTML.includes('data-action="steam-wand"'),tier==='mastercraft');
+  assert.equal(scene.innerHTML.includes('data-action="hand-whisk"'),tier!=='mastercraft');
+}
+for(const [equipment,preference,expected] of [
+  [['espresso_machine','steam_wand'],'house','house'],
+  [['espresso_machine','steam_wand'],'signature','signature'],
+  [['espresso_machine'],'mastercraft','signature'],
+  [[], 'mastercraft','house'],
+  [['espresso_machine','steam_wand'],'auto','mastercraft']
+]){
+  ownedEquipment=equipment;stagePreference=preference;
+  api.onSessionStart('Study','latte');
+  assert.equal(api.getCurrentDrinkInfo().tier,expected);
+  assert(scene.innerHTML.includes('data-tier="'+expected+'"'));
+}
+stagePreference=null;ownedEquipment=['espresso_machine','steam_wand'];
 a.setDrink('latte');const initial=scene.innerHTML;
 assert(initial.includes('data-latte-craft="true"'));assert(scene.classList.contains('latte-craft-scene'));assert(scene.parentElement.classList.contains('latte-craft-row'));assert(initial.includes('data-tier="mastercraft"'));
 api.onProgressUpdate(28);assert.equal(frames.size,1);advance(150);
@@ -140,3 +166,34 @@ assert(!api.generateShopCupSVG('latte',100,'shop').includes('data-latte-craft'),
 a.setDrink('latte');api.onProgressUpdate(31);assert.equal(frames.size,1);a.setDrink('boba');assert.equal(frames.size,0);assert(!scene.innerHTML.includes('data-latte-craft'));assert(!scene.classList.contains('latte-craft-scene'));assert(!scene.parentElement.classList.contains('latte-craft-row'));
 a.setDrink('matcha_latte');assert(!scene.innerHTML.includes('data-latte-craft'),'other latte-named recipes retain their current renderer');
 console.log(`Latte stagecraft passed: ${renders} deterministic namespaced SVGs, boundaries, natural .68s/2.5s/2.8s active motion, reduced-motion, demo clock, live timer facade pause/resume/Pomodoro-break/hidden/reset/swap, equipment tier and shop isolation.`);
+
+// Fake SVG elements and direct mutation path; no fake browser timings claimed.
+function parsed(markup){
+  const attrs=text=>Object.fromEntries([...text.matchAll(/([\w:-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));
+  let writes=0;
+  const make=map=>({getAttribute:k=>map[k]??null,setAttribute:(k,v)=>{writes++;map[k]=String(v);}});
+  const children=[...markup.matchAll(/<[^>]+data-motion="[^"]+"[^>]*>/g)].map(m=>make(attrs(m[0])));
+  const root=make(attrs(markup.match(/<svg[^>]+>/)[0]));
+  root.querySelectorAll=()=>children;
+  root.writes=()=>writes;
+  return root;
+}
+const target={firstElementChild:null};let bytes=0,full=0;
+const painter=craft.createPainter(target,(_scene,markup)=>{
+  full++;bytes+=Buffer.byteLength(markup);target.firstElementChild=parsed(markup);
+},'perf');
+painter.draw(25,'mastercraft',{phaseSeconds:0});
+const fixed=target.firstElementChild,drop=fixed.querySelectorAll().find(x=>x.getAttribute('data-motion')==='drop');
+const y=drop.getAttribute('cy');
+painter.draw(25,'mastercraft',{phaseSeconds:.34});
+assert.equal(target.firstElementChild,fixed);
+assert.notEqual(drop.getAttribute('cy'),y);
+assert.equal(full,1);
+for(let i=0;i<24*1500;i++)painter.draw(i/(24*1500)*100,'mastercraft',{phaseSeconds:i/24});
+painter.draw(100,'mastercraft',{phaseSeconds:1500});
+assert(full<=1010,'25-minute geometry parses limited to 0.1% boundaries and stage/endpoint changes');
+assert(painter.stats.motion>34000);
+const stillOpts={reducedMotion:true,phaseSeconds:100};painter.draw(52,'house',stillOpts);
+const stillRoot=target.firstElementChild;const stillWrites=stillRoot.writes();painter.draw(53,'house',{...stillOpts,phaseSeconds:120});
+assert.equal(target.firstElementChild,stillRoot);assert.equal(stillRoot.writes(),stillWrites);
+console.log('25-minute simulated DOM path: '+full+' geometry builds, '+painter.stats.motion+' direct motion updates, '+bytes+' SVG bytes (excludes fake DOM timing).');

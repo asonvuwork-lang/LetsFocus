@@ -10,6 +10,22 @@ const LatteCraft = (() => {
     Object.freeze({id:'art',start:80,end:94,title:'Draw the latte art',description:'Bring the pitcher close to the surface and use the last microfoam to shape the design.'}),
     Object.freeze({id:'serve',start:94,end:100,title:'Finish and serve',description:'The pitcher moves away, the crema settles, and your finished latte takes centre stage.'})
   ]);
+  const TIERS=Object.freeze({
+    house:Object.freeze({machine:false,wand:false,finish:'Heart'}),
+    signature:Object.freeze({machine:true,wand:false,finish:'Tulip'}),
+    mastercraft:Object.freeze({machine:true,wand:true,finish:'Rosetta'})
+  });
+  function makeStages(gear){
+    return STAGES.map((s,i)=>{
+      if(i===1&&!gear.machine)return {...s,title:'Hand-brew the coffee',description:'Brew concentrated coffee in a simple pot, then tip it gently to pour a rich coffee base into the glass.'};
+      if(i===2&&!gear.wand)return {...s,title:'Froth milk by hand',description:'Whisk warm milk in the pitcher by hand until it forms a soft foam.'};
+      if(i===3&&!gear.wand)return {...s,title:'Combine coffee & milk',description:'Tilt the pitcher and pour warm frothed milk into the coffee.'};
+      if(i===4)return {...s,title:'Draw the '+gear.finish.toLowerCase(),description:'Bring the pitcher close to the surface and shape a '+gear.finish.toLowerCase()+' with the milk foam.'};
+      return s;
+    });
+  }
+  const tierStages=Object.fromEntries(Object.entries(TIERS).map(([tier,gear])=>[tier,Object.freeze(makeStages(gear).map(Object.freeze))]));
+  function stagesFor(tier){return Object.hasOwn(tierStages,tier)?tierStages[tier]:tierStages.house;}
   const clamp = n => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
   const number = value => { const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.min(100,n)):0; };
   const phase = (p,a,b) => clamp((p-a)/(b-a));
@@ -37,16 +53,16 @@ const LatteCraft = (() => {
     const p=number(progress);
     const found=STAGES.findIndex(s=>p>=s.start&&p<s.end);
     const current=found<0?STAGES.length-1:found;
-    const stage=STAGES[current],fraction=phase(p,stage.start,stage.end), done=p===100;
-    const level=['house','signature','mastercraft'].includes(tier)?tier:'house';
+    const level=Object.hasOwn(TIERS,tier)?tier:'house';
+    const gear=TIERS[level],stage=stagesFor(level)[current],fraction=phase(p,stage.start,stage.end), done=p===100;
     // The shot finishes before milk reaches the cup. The coffee level stays still during steaming.
     const espresso=eased(phase(p,18,41));
     const steamed=eased(phase(p,44,61));
     const milk=eased(phase(p,64,81))*.9+eased(phase(p,81,91))*.1;
     const art=eased(phase(p,80,93));
     const serve=eased(phase(p,94,100));
-    return {p,tier:level,stage:stage.id,index:current,title:done?'Your latte is ready':stage.title,
-      description:done?'Golden crema, silky milk and a hand-poured finish. Enjoy the cup you earned.':stage.description,
+    return {p,tier:level,gear,stage:stage.id,index:current,title:done?'Your latte is ready':stage.title,
+      description:done?(gear.machine?'Golden crema':'Rich hand-brewed coffee')+', '+(gear.wand?'silky steamed milk':'soft hand-frothed milk')+' and a hand-poured '+gear.finish.toLowerCase()+'.':stage.description,
       fraction,done,espresso,steamed,milk,art,serve,reduced:!!reduce};
   }
   // Reusable definitions are scoped per instance because completion views, previews
@@ -73,7 +89,7 @@ const LatteCraft = (() => {
     return `<g data-action="steam" transform="translate(${fmt(x)} ${fmt(y)}) scale(${scale})" fill="none" stroke="#fff9eb" stroke-linecap="round">${[0,1,2].map((_,i)=>{
       const f=s.reduced?.35:cycle(progress+i*.29), a=amount*(s.reduced?.65:Math.sin(Math.PI*f))*.67;
       const dx=(i-1)*12+Math.sin(f*Math.PI*2+i)*4,dy=-f*9;
-      return `<path d="M${fmt(dx)} ${fmt(dy)} c-9 -10 11 -15 3 -25 c-4 -5 -6 -9 1 -17" stroke-width="${2.4-i*.26}" opacity="${fmt(a)}"/>`;
+      return `<path data-motion="vapour" data-i="${i}" data-amount="${fmt(amount)}" d="M${fmt(dx)} ${fmt(dy)} c-9 -10 11 -15 3 -25 c-4 -5 -6 -9 1 -17" stroke-width="${2.4-i*.26}" opacity="${fmt(a)}"/>`;
     }).join('')}</g>`;
   }
   function artPattern(s,n) {
@@ -139,7 +155,7 @@ const LatteCraft = (() => {
     </g>`;
   }
   function machine(s,n,opacity) {
-    const active=s.stage==='extract',hot=s.stage==='steam';
+    const active=s.stage==='extract',hot=s.stage==='steam'&&s.gear.wand;
     return `<g data-object="espresso-machine" opacity="${fmt(opacity)}">
       <ellipse cx="126" cy="208" rx="107" ry="9" fill="#785238" opacity=".23"/>
       <rect x="31" y="27" width="188" height="173" rx="15" fill="url(#${n}_machine)" stroke="#9f7f61" stroke-width="1.4"/>
@@ -169,26 +185,44 @@ const LatteCraft = (() => {
       <rect x="26" y="194" width="199" height="14" rx="5" fill="url(#${n}_metal)" stroke="#8e7058"/>
       <path d="M37 195 H214" stroke="#e8d7bf" stroke-width="1.4"/>
       ${Array.from({length:13},(_,i)=>`<path d="M${38+i*13} 198 v6" stroke="#806850" stroke-width="1" opacity=".64"/>`).join('')}
-      <path d="M204 83 Q211 95 215 111" stroke="#776557" stroke-width="6" fill="none" stroke-linecap="round"/>
+      ${s.gear.wand?'<path d="M204 83 Q211 95 215 111" stroke="#776557" stroke-width="6" fill="none" stroke-linecap="round"/>':''}
+    </g>`;
+  }
+  function manualPot(s,n,opacity){
+    const pour=eased(phase(s.p,14,19))*(1-eased(phase(s.p,37,42)));
+    // An ordinary kitchen coffee pot, not the shop's unlockable pour-over kit.
+    // During pouring the spout rotates to (126,108) directly over the glass.
+    const x=mix(72,91.43,pour), y=mix(118,77.17,pour), tilt=mix(0,28,pour);
+    return `<g data-object="manual-coffee-pot" opacity="${fmt(opacity)}">
+      <ellipse cx="72" cy="205" rx="51" ry="7" fill="#785238" opacity=".18"/>
+      <g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(tilt)})">
+        <path d="M-30 -25 Q-38 4 -28 35 Q0 47 28 35 L30 -25Z" fill="url(#${n}_machine)" stroke="#927253" stroke-width="1.4"/>
+        <ellipse cy="-25" rx="30" ry="8" fill="#aa8764" stroke="#f1dcc0" stroke-width="1.3"/>
+        <ellipse cy="-25" rx="25" ry="5.5" fill="#5e3820"/>
+        <path d="M30 -21 Q38 -15 40 8 Q42 11 45 11 L30 22Z" fill="#d9bea0" stroke="#967558" stroke-width="1.3"/>
+        <path d="M-30 -13 C-57 -25 -62 7 -29 12" fill="none" stroke="#63432d" stroke-width="8" stroke-linecap="round"/>
+        <path d="M-23 -13Q-27 8 -21 27" fill="none" stroke="#fff1dc" stroke-width="2.5" stroke-linecap="round" opacity=".76"/>
+        <path d="M-25 35Q0 45 25 35" fill="none" stroke="#977352"/>
+      </g>
     </g>`;
   }
   function espressoStreams(s,targetX,targetY) {
-    const p=s.p,opacity=eased(phase(p,14,18))*(1-eased(phase(p,39,42)));
+    const p=s.p,opacity=eased(phase(p,s.gear.machine?14:19,s.gear.machine?18:20))*(1-eased(phase(p,s.gear.machine?39:35,s.gear.machine?42:37)));
     if(opacity<=0)return '';
     const continuous=eased(phase(p,21,27))*(1-eased(phase(p,35,41)));
-    return `<g data-action="espresso-extraction" opacity="${fmt(opacity)}" fill="#693619" stroke-linecap="round">${[119,135].map((x,i)=>{
-      const endX=targetX+(i?7:-7);
+    return `<g data-action="espresso-extraction" opacity="${fmt(opacity)}" fill="#693619" stroke-linecap="round">${(s.gear.machine?[119,135]:[126]).map((x,i)=>{
+      const endX=targetX+(s.gear.machine?(i?7:-7):0);
       const stream=`<path d="M${x} 109 Q${fmt(mix(x,endX,.3))} ${fmt(mix(109,targetY,.5))} ${fmt(endX)} ${fmt(targetY)}" stroke="#633116" stroke-width="${fmt(1+continuous*2)}" fill="none" opacity="${fmt(continuous*.9)}"/><path d="M${x+.65} 111 Q${fmt(mix(x,endX,.4)+.65)} ${fmt(mix(111,targetY,.55))} ${fmt(endX+.65)} ${fmt(targetY-1)}" stroke="#c38346" stroke-width=".8" fill="none" opacity="${fmt(continuous*.86)}"/>`;
       const drops=Array.from({length:4},(_,j)=>{
         const t=s.reduced?(.15+j*.22):cycle(s.phaseSeconds/.68+j/4+i*.12);
         const a=Math.sin(Math.PI*t),dx=mix(x,endX,t),dy=mix(110,targetY,t);
-        return `<ellipse cx="${fmt(dx)}" cy="${fmt(dy)}" rx="${fmt(1.4+a*.66)}" ry="${fmt(1.7+a*2.2)}" opacity="${fmt(a*(1-continuous*.64))}"/><ellipse cx="${fmt(dx-.35)}" cy="${fmt(dy-.6)}" rx=".45" ry=".8" fill="#e4ab70" opacity="${fmt(a*.66)}"/>`;
+        return `<ellipse data-motion="drop" data-offset="${j/4+i*.12}" data-x="${x}" data-end-x="${fmt(endX)}" data-y="${fmt(targetY)}" data-stream="${fmt(continuous)}" cx="${fmt(dx)}" cy="${fmt(dy)}" rx="${fmt(1.4+a*.66)}" ry="${fmt(1.7+a*2.2)}" opacity="${fmt(a*(1-continuous*.64))}"/><ellipse data-motion="drop-shine" data-offset="${j/4+i*.12}" data-x="${x}" data-end-x="${fmt(endX)}" data-y="${fmt(targetY)}" cx="${fmt(dx-.35)}" cy="${fmt(dy-.6)}" rx=".45" ry=".8" fill="#e4ab70" opacity="${fmt(a*.66)}"/>`;
       }).join('');
       return stream+drops;
     }).join('')}</g>`;
   }
   function pitcher(s,n,pose,opacity) {
-    const swirl=s.reduced?0:cycle(s.phaseSeconds/2.8)*360;
+    const swirl=s.reduced||s.stage!=='steam'?0:cycle(s.phaseSeconds/2.8)*360;
     const milkLeft=1-s.milk*.98;
     const surfaceY=fmt(-25+(1-milkLeft)*7);
     const spinOpacity=fmt(s.steamed*(.45+milkLeft*.4));
@@ -200,7 +234,7 @@ const LatteCraft = (() => {
       <ellipse cx="-2" cy="-26" rx="34" ry="10" fill="#716257" stroke="#fff3de" stroke-width="1.5"/>
       <g clip-path="url(#${n}_milkSurface)">
         <ellipse cx="-2" cy="${surfaceY}" rx="31" ry="8" fill="url(#${n}_foam)" opacity="${fmt(clamp(milkLeft*6))}"/>
-        <g transform="translate(-2 ${surfaceY}) scale(1 .29) rotate(${fmt(swirl)})" fill="none" stroke="#cbb08e" opacity="${spinOpacity}">
+        <g data-motion="swirl" data-y="${surfaceY}" transform="translate(-2 ${surfaceY}) scale(1 .29) rotate(${fmt(swirl)})" fill="none" stroke="#cbb08e" opacity="${spinOpacity}">
           <path d="M-26 0 C-16 -15 20 -17 22 0 C22 12 -10 13 -13 0 C-14 -7 8 -9 9 0" stroke-width="2.2" stroke-linecap="round"/>
           <path d="M23 8 C14 20 -17 20 -25 9" stroke-width="1.4" stroke-linecap="round"/>
         </g>
@@ -250,16 +284,23 @@ const LatteCraft = (() => {
       <path d="M2 177 H358" stroke="#9f7653" stroke-width="1.2" opacity=".55"/>
       <path d="M17 225 Q176 214 343 225 M38 239 Q180 229 319 236" fill="none" stroke="#9b744d" stroke-width=".7" opacity=".2"/>
       <g opacity="${fmt(.74*(1-present*.6))}"><rect x="241" y="33" rx="4" width="91" height="55" fill="#c2a989" stroke="#8f7356"/><rect x="246" y="38" width="81" height="45" rx="1" fill="#5c5144"/><path d="M257 49 H316 M257 59 H306 M257 69 H314" stroke="#bea27d" stroke-width="1.3" stroke-linecap="round" opacity=".78"/><path d="M281 27 v6" stroke="#80664f" stroke-width="1.4"/></g>
-      ${machine(s,n,machineOpacity)}
-      <g data-action="steam-wand" opacity="${fmt(wandAlpha)}">
+      ${s.gear.machine?machine(s,n,machineOpacity):manualPot(s,n,machineOpacity)}
+      ${s.gear.wand?`<g data-action="steam-wand" opacity="${fmt(wandAlpha)}">
         <path d="M204 84 C224 94 224 111 246 117 L258 131" stroke="#9b8975" stroke-width="6" stroke-linecap="round" fill="none"/>
         <path d="M204 83 C224 93 224 110 246 116 L258 130" stroke="#f1e5d4" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-      </g>
+      </g>`:''}
       ${cup(s,n,cupX,cupY,cupScale)}
       ${steam(s,cupX,cupY-10,.78,warmAlpha)}
       ${espressoStreams(s,cupX,surfaceY-2)}
-      <g opacity="${fmt(wandAlpha)}">${steam(s,pose.x,pose.y-31,.85,.88)}</g>
+      <g opacity="${fmt(wandAlpha)}">${steam(s,pose.x,pose.y-31,.85,wandAlpha>0?(s.gear.wand?.88:.4):0)}</g>
       ${pitcher(s,n,pose,pitcherOpacity)}
+      ${!s.gear.wand?`<g data-action="hand-whisk" transform="translate(${fmt(pose.x)} ${fmt(pose.y-24)})" opacity="${fmt(wandAlpha)}">
+        <g data-motion="whisk" transform="translate(0 ${fmt(s.reduced?0:Math.sin(s.phaseSeconds*Math.PI*3)*3)}) rotate(${fmt(s.reduced?0:Math.sin(s.phaseSeconds*Math.PI*3)*7)})">
+          <path d="M0 -47V-12" stroke="#805b3b" stroke-width="7" stroke-linecap="round"/>
+          <path d="M0 -17V-4" stroke="#bbb0a0" stroke-width="3"/>
+          <path d="M0 -4 C-21 3 -16 12 0 8 C16 12 21 3 0 -4 M0 -4 C-9 4 -7 12 0 8 C7 12 9 4 0 -4" fill="none" stroke="#806f5f" stroke-width="1.5"/>
+        </g></g>`:' '}
+
       <g data-action="milk-pour" opacity="${fmt(pourAlpha)}">
         <path d="M${fmt(spout.x)} ${fmt(spout.y)} Q${fmt(mix(spout.x,landingX,.42))} ${fmt(mix(spout.y,landingY,.24)+8)} ${fmt(landingX)} ${fmt(landingY)}" stroke="#ead7b9" stroke-width="${fmt(streamWidth+1.2)}" stroke-linecap="round" fill="none"/>
         <path d="M${fmt(spout.x-.4)} ${fmt(spout.y)} Q${fmt(mix(spout.x,landingX,.42)-.35)} ${fmt(mix(spout.y,landingY,.24)+7)} ${fmt(landingX-.4)} ${fmt(landingY)}" stroke="#fff9e9" stroke-width="${streamWidth}" stroke-linecap="round" fill="none"/>
@@ -272,6 +313,59 @@ const LatteCraft = (() => {
       ${steam(s,cupX,cupY-17,.66,present*.52)}
     </svg>`;
   }
-  return Object.freeze({STAGES,resolve,render,createMotionClock});
+  // Stage and tier changes always trigger a geometry update. Within a stage,
+  // quantize to 0.1% (1.5 s in a 25 minute session), not every decorative tick.
+  function geometryKey(progress,tier,reduced){
+    const s=resolve(progress,tier,reduced);
+    return [s.tier,s.index,s.done,reduced,s.p===0?'zero':reduced?'still':Math.floor(s.p*10+1e-8)].join(':');
+  }
+  function bindMotion(root){
+    const stage=root.getAttribute('data-stage');
+    const eligible=el=>{const k=el.getAttribute('data-motion');return k==='vapour'||k.startsWith('drop')&&stage==='extract'||(k==='whisk'||k==='swirl')&&stage==='steam';};
+    const nodes=[...root.querySelectorAll('[data-motion]')].filter(eligible).map(el=>{
+      const values=Object.fromEntries(['i','amount','offset','x','end-x','y','stream'].map(k=>[k,Number(el.getAttribute('data-'+k))]));
+      return {el,kind:el.getAttribute('data-motion'),num:k=>values[k]};
+    });
+    return function motion(seconds){
+      for(const {el,kind,num} of nodes){
+        const set=(k,v)=>{const value=String(typeof v==='number'?fmt(v):v);if(el.getAttribute(k)!==value)el.setAttribute(k,value);};
+        if(kind==='vapour'){
+          const i=num('i'),f=cycle(seconds/2.5+i*.29);
+          set('d',`M${fmt((i-1)*12+Math.sin(f*Math.PI*2+i)*4)} ${fmt(-f*9)} c-9 -10 11 -15 3 -25 c-4 -5 -6 -9 1 -17`);
+          set('opacity',num('amount')*Math.sin(Math.PI*f)*.67);
+        }else if(kind==='swirl'){
+          set('transform',`translate(-2 ${num('y')}) scale(1 .29) rotate(${fmt(cycle(seconds/2.8)*360)})`);
+        }else if(kind==='whisk'){
+          const osc=Math.sin(seconds*Math.PI*3);
+          set('transform',`translate(0 ${fmt(osc*3)}) rotate(${fmt(osc*7)})`);
+        }else{
+          const t=cycle(seconds/.68+num('offset')),a=Math.sin(Math.PI*t);
+          const shine=kind==='drop-shine',x=mix(num('x'),num('end-x'),t),y=mix(110,num('y'),t);
+          set('cx',x-(shine?.35:0));set('cy',y-(shine?.6:0));
+          if(!shine){set('rx',1.4+a*.66);set('ry',1.7+a*2.2);}
+          set('opacity',a*(shine?.66:1-num('stream')*.64));
+        }
+      }
+    };
+  }
+  function createPainter(scene,paint,namespace){
+    let key=null,root=null,motion=null;
+    const stats={geometry:0,motion:0};
+    function draw(p,tier,options={}){
+      const next=geometryKey(p,tier,options.reducedMotion);
+      const actualRoot=scene.firstElementChild;
+      if(next!==key||root!==actualRoot||!motion){
+        const state=resolve(p,tier,options.reducedMotion);
+        const geometricP=state.done||state.p===0||state.reduced?state.p:Math.max(STAGES[state.index].start,Math.floor(state.p*10+1e-8)/10);
+        paint(scene,render(geometricP,tier,namespace,options));stats.geometry++;key=next;
+        root=scene.firstElementChild;
+        motion=root&&typeof root.querySelectorAll==='function'?bindMotion(root):null;
+      }else if(!options.reducedMotion){
+        motion(cleanSeconds(options.phaseSeconds));stats.motion++;
+      }
+    }
+    return {draw,stats};
+  }
+  return Object.freeze({STAGES,stagesFor,resolve,render,createMotionClock,createPainter,geometryKey,bindMotion});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=LatteCraft;
