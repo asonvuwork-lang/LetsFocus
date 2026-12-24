@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/vara@1.4.0/lib/vara.min.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' https://res.cloudinary.com; connect-src 'self' https://cdn.jsdelivr.net/npm/vara@1.4.0/fonts/Satisfy/SatisfySL.json; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Coffee Goal Tracker</title>
+  <title>LetsFocus — Your focus café</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+Pro:wght@300;400;600&display=swap" rel="stylesheet">
@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="style-workshop-collection.css?v=workshop-art-20261018">
   <link rel="stylesheet" href="styles-tab-polish.css?v=cafe-20261019">
   <link rel="stylesheet" href="styles-cafe-shell.css?v=launch-20261022">
+  <link rel="stylesheet" href="styles-accessibility.css">
 </head>
 <body>
 
@@ -50,10 +51,10 @@
 
     <!-- Header -->
     <header>
-      <div id="welcome-container"></div>
+      <div id="welcome-container"><span>LetsFocus</span></div>
       <div class="header-actions">
         <button id="localDataBtn" class="account-btn" type="button">Local data</button>
-        <button id="helpBtn" class="help-btn" title="Guided tour — learn how to use LetsFocus">?</button>
+        <button id="helpBtn" aria-label="Guided tour" class="help-btn" title="Guided tour — learn how to use LetsFocus">?</button>
       </div>
     </header>
 
@@ -63,7 +64,7 @@
     <!-- Focus mode banner (hidden by default) -->
     <div id="focusModeBanner" class="focus-mode-banner hidden">
       <span class="focus-mode-text">☕ Focus mode — you're doing great, stay with it</span>
-      <button class="focus-mode-close" id="focusModeClose">✕</button>
+      <button class="focus-mode-close" id="focusModeClose" aria-label="Close focus mode message">✕</button>
     </div>
 
     <!-- Progress bar -->
@@ -96,9 +97,9 @@
           <div class="goal-controls">
             <div class="controls-center">
               <div class="goal-input-wrap">
-                <input type="text" id="newGoalInput" placeholder="Enter a goal or subgoal name…">
+                <input type="text" id="newGoalInput" aria-label="Goal name" placeholder="Enter a goal or subgoal name…">
               </div>
-              <button id="addGoalBtn" class="add-goal-btn">+</button>
+              <button id="addGoalBtn" aria-label="Add goal" class="add-goal-btn">+</button>
               <button id="sortGoalsBtn" class="sort-goals-btn"><span>Sort</span></button>
               <button id="pickCategoryToggle" class="pick-category-toggle">
                 <span>Pick Category</span><span class="dropdown-arrow">▼</span>
@@ -108,7 +109,7 @@
               </button>
               <div class="goal-deadline-toolbar-wrap">
                 <button id="deadlineDateToggle" class="deadline-date-toggle toolbar-deadline-btn" title="Set deadline for new goal">📅 Deadline</button>
-                <input type="date" id="newGoalDeadline" class="new-goal-deadline hidden">
+                <input type="date" id="newGoalDeadline" aria-label="Deadline for new goal" class="new-goal-deadline hidden">
               </div>
               <div class="goal-settings-wrap">
                 <button id="goalSettingsBtn" class="goal-settings-btn" type="button" title="Backup and recovery settings" aria-label="Backup and recovery settings" aria-expanded="false">⚙</button>
@@ -175,7 +176,7 @@
           <!-- Coffee Timer Widget -->
           <div class="widget coffee-timer-widget">
             <div class="coffee-container" id="coffeeContainer">
-              <div class="coffee-cup" id="coffeeCup">
+              <div class="coffee-cup" id="coffeeCup" role="button" tabindex="0" aria-label="Choose a goal and focus time">
                 <div class="coffee-handle"></div>
                 <div class="coffee-body">
                   <span class="coffee-text">Time</span>
@@ -376,7 +377,7 @@
   <div id="shopPage" class="shop-page-full hidden">
     <div class="hanging-sign-container">
       <div class="hanging-chain"></div>
-      <div class="hanging-sign" id="backFromShop">
+      <div class="hanging-sign" id="backFromShop" role="button" tabindex="0" aria-label="Return to goals">
         <div class="sign-wood"><div class="wood-grain"></div><div class="sign-text">← Goals</div></div>
       </div>
     </div>
@@ -384,7 +385,7 @@
   </div>
 
   <!-- ===== TIMER CONFIGURATION OVERLAY ===== -->
-  <div id="timerConfirmOverlay" class="timer-confirm-overlay hidden">
+  <div id="timerConfirmOverlay" class="timer-confirm-overlay hidden" role="dialog" aria-modal="true" aria-label="Configure focus session" tabindex="-1">
     <div class="timer-confirm-content">
 
       <!-- Step 1: Pick a goal -->
@@ -406,8 +407,8 @@
 
         <!-- Pomodoro / Custom toggle -->
         <div class="pomodoro-toggle-row">
-          <button class="pomo-mode-btn active" id="pomoBtnCustom" data-mode="custom">⚙ Custom</button>
-          <button class="pomo-mode-btn" id="pomoBtnPomo" data-mode="pomodoro">🍅 Pomodoro</button>
+          <button class="pomo-mode-btn active" id="pomoBtnCustom" aria-pressed="true" data-mode="custom">⚙ Custom</button>
+          <button class="pomo-mode-btn" id="pomoBtnPomo" aria-pressed="false" data-mode="pomodoro">🍅 Pomodoro</button>
         </div>
         <div class="pomodoro-cycle-info hidden" id="pomodoroCycleInfo">
           <span class="pomo-cycle-badge work">25 min work</span>
@@ -417,42 +418,24 @@
           <span class="pomo-cycle-count" id="pomoCycleCount">4 cycles</span>
         </div>
 
-        <!-- Desktop: segmented HH:MM:SS input boxes -->
+        <!-- Portable native duration inputs: keyboard + numeric touch keyboard -->
         <div class="timer-config timer-config-desktop">
           <div class="time-section">
-            <div class="time-label">HOURS</div>
-            <div class="time-segment-box" id="segHours" data-target="hours" data-max="23" tabindex="0">00</div>
+            <label class="time-label" for="segHours">HOURS</label>
+            <input class="time-segment-box" id="segHours" type="number" inputmode="numeric" min="0" max="23" step="1" value="00" aria-label="Hours">
           </div>
           <div class="time-separator">:</div>
           <div class="time-section">
-            <div class="time-label">MINUTES</div>
-            <div class="time-segment-box" id="segMinutes" data-target="minutes" data-max="59" tabindex="0">25</div>
+            <label class="time-label" for="segMinutes">MINUTES</label>
+            <input class="time-segment-box" id="segMinutes" type="number" inputmode="numeric" min="0" max="59" step="1" value="25" aria-label="Minutes">
           </div>
           <div class="time-separator">:</div>
           <div class="time-section">
-            <div class="time-label">SECONDS</div>
-            <div class="time-segment-box" id="segSeconds" data-target="seconds" data-max="59" tabindex="0">00</div>
+            <label class="time-label" for="segSeconds">SECONDS</label>
+            <input class="time-segment-box" id="segSeconds" type="number" inputmode="numeric" min="0" max="59" step="1" value="00" aria-label="Seconds">
           </div>
         </div>
-        <div class="timer-input-hint">Click a box · type digits · Tab or arrow keys to move</div>
-
-        <!-- Touch/iPad: scroll wheel picker -->
-        <div class="timer-config timer-config-touch hidden">
-          <div class="scroll-wheel-wrap">
-            <div class="scroll-wheel-label">HH</div>
-            <div class="scroll-wheel" id="wheelHours" data-target="hours" data-max="23"></div>
-          </div>
-          <div class="time-separator">:</div>
-          <div class="scroll-wheel-wrap">
-            <div class="scroll-wheel-label">MM</div>
-            <div class="scroll-wheel" id="wheelMinutes" data-target="minutes" data-max="59"></div>
-          </div>
-          <div class="time-separator">:</div>
-          <div class="scroll-wheel-wrap">
-            <div class="scroll-wheel-label">SS</div>
-            <div class="scroll-wheel" id="wheelSeconds" data-target="seconds" data-max="59"></div>
-          </div>
-        </div>
+        <div class="timer-input-hint">Set hours, minutes and seconds · Tab to move between fields</div>
 
         <div class="timer-confirm-controls">
           <button id="confirmStartBtn" class="timer-confirm-btn start">Start Session</button>
@@ -468,7 +451,7 @@
     <!-- Back button -->
     <div class="hanging-sign-container">
       <div class="hanging-chain"></div>
-      <div class="hanging-sign" id="backToGoals">
+      <div class="hanging-sign" id="backToGoals" role="button" tabindex="0" aria-label="Return to goals">
         <div class="sign-wood">
           <div class="wood-grain"></div>
           <div class="sign-text">← Goals</div>
@@ -489,11 +472,11 @@
             <span class="pomo-cycle-tracker" id="pomoCycleTracker"></span>
           </div>
           <div class="timer-display-large">
-            <span id="timerHours">00</span>
+            <span id="timerHours" role="button" tabindex="0" aria-label="Edit hours">00</span>
             <span class="timer-colon">:</span>
-            <span id="timerMinutes">25</span>
+            <span id="timerMinutes" role="button" tabindex="0" aria-label="Edit minutes">25</span>
             <span class="timer-colon">:</span>
-            <span id="timerSeconds">00</span>
+            <span id="timerSeconds" role="button" tabindex="0" aria-label="Edit seconds">00</span>
           </div>
           <div class="timer-progress-container">
             <div class="timer-progress-bar">
@@ -562,44 +545,44 @@
           </div>
           <div class="noise-toggle-grid">
             <div class="ntb-wrap" data-sound="rain">
-              <button class="noise-toggle-btn" data-sound="rain"><span class="ntb-icon">🌦️</span><span class="ntb-name">Soft Rain</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="rain" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="rain" aria-pressed="false"><span class="ntb-icon">🌦️</span><span class="ntb-name">Soft Rain</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="rain" aria-label="Soft rain volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="thunder">
-              <button class="noise-toggle-btn" data-sound="thunder"><span class="ntb-icon">⛈️</span><span class="ntb-name">Thunder</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="thunder" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="thunder" aria-pressed="false"><span class="ntb-icon">⛈️</span><span class="ntb-name">Thunder</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="thunder" aria-label="Thunder volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="ocean">
-              <button class="noise-toggle-btn" data-sound="ocean"><span class="ntb-icon">🌊</span><span class="ntb-name">Ocean</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="ocean" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="ocean" aria-pressed="false"><span class="ntb-icon">🌊</span><span class="ntb-name">Ocean</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="ocean" aria-label="Ocean volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="forest">
-              <button class="noise-toggle-btn" data-sound="forest"><span class="ntb-icon">🌲</span><span class="ntb-name">Forest</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="forest" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="forest" aria-pressed="false"><span class="ntb-icon">🌲</span><span class="ntb-name">Forest</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="forest" aria-label="Forest volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="fire">
-              <button class="noise-toggle-btn" data-sound="fire"><span class="ntb-icon">🔥</span><span class="ntb-name">Fireplace</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="fire" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="fire" aria-pressed="false"><span class="ntb-icon">🔥</span><span class="ntb-name">Fireplace</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="fire" aria-label="Fireplace volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="coffee">
-              <button class="noise-toggle-btn" data-sound="coffee"><span class="ntb-icon">☕</span><span class="ntb-name">Barista</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="coffee" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="coffee" aria-pressed="false"><span class="ntb-icon">☕</span><span class="ntb-name">Barista</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="coffee" aria-label="Barista volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="wind">
-              <button class="noise-toggle-btn" data-sound="wind"><span class="ntb-icon">🌾</span><span class="ntb-name">Field Wind</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="wind" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="wind" aria-pressed="false"><span class="ntb-icon">🌾</span><span class="ntb-name">Field Wind</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="wind" aria-label="Field wind volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="writing">
-              <button class="noise-toggle-btn" data-sound="writing"><span class="ntb-icon">✍️</span><span class="ntb-name">Writing</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="writing" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="writing" aria-pressed="false"><span class="ntb-icon">✍️</span><span class="ntb-name">Writing</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="writing" aria-label="Writing volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="keyboard">
-              <button class="noise-toggle-btn" data-sound="keyboard"><span class="ntb-icon">⌨️</span><span class="ntb-name">Keyboard</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="keyboard" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="keyboard" aria-pressed="false"><span class="ntb-icon">⌨️</span><span class="ntb-name">Keyboard</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="keyboard" aria-label="Keyboard volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
             <div class="ntb-wrap" data-sound="ac">
-              <button class="noise-toggle-btn" data-sound="ac"><span class="ntb-icon">❄️</span><span class="ntb-name">AC Hum</span></button>
-              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="ac" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
+              <button class="noise-toggle-btn" data-sound="ac" aria-pressed="false"><span class="ntb-icon">❄️</span><span class="ntb-name">AC Hum</span></button>
+              <div class="ntb-volume-row"><span class="ntb-vol-icon">🔈</span><input type="range" class="ntb-volume-slider" data-sound="ac" aria-label="AC hum volume" tabindex="-1" min="0" max="100" value="50"><span class="ntb-vol-icon">🔊</span></div>
             </div>
           </div>
         </div>
@@ -611,7 +594,7 @@
               <span class="drink-progress-title" id="drinkProgressTitle">☕ Your Drink</span>
               <span class="drink-category-pill" id="drinkCategoryPill" style="display:none"></span>
             </div>
-            <button class="drink-swap-btn" id="drinkSwapBtn" title="Change drink">⟳</button>
+            <button class="drink-swap-btn" id="drinkSwapBtn" aria-label="Change drink" title="Change drink">⟳</button>
           </div>
           <!-- Side-by-side: recipe bill + cup -->
           <div class="drink-content-row">
@@ -627,7 +610,8 @@
     </div>
   </div><!-- end timerPage -->
 
-  <!-- Guest-only launch: backup validation and recovery, no account SDK. -->
+  <!-- Guest-only launch: backup validation, accessibility and recovery, no account SDK. -->
+  <script src="script-accessibility.js"></script>
   <script src="script-cloud.js?v=guest-recovery-v1"></script>
   <!-- Feature modules -->
   <script src="script-categories.js?v=security-20261009"></script>

@@ -73,7 +73,7 @@ const MainControlsModule = (() => {
       const details=[...document.querySelectorAll('details[open]')].filter(el=>el.getClientRects().length);
       if(details.length){e.preventDefault();e.stopImmediatePropagation();details.at(-1).open=false;details.at(-1).querySelector('summary')?.focus();return;}
       const dropdowns=[...document.querySelectorAll('#pickCategoryDropdown,#filterCategoryDropdown,#sortDropdown')].filter(el=>el.getClientRects().length&&!el.classList.contains('hidden'));
-      if(dropdowns.length){e.preventDefault();e.stopImmediatePropagation();dropdowns.forEach(el=>{el.classList.remove('visible');el.classList.add('hidden');});return;}
+      if(dropdowns.length){e.preventDefault();e.stopImmediatePropagation();dropdowns.forEach(el=>{el.classList.remove('visible');el.classList.add('hidden');const trigger=document.querySelector('[aria-controls="'+el.id+'"]');trigger?.setAttribute('aria-expanded','false');trigger?.classList.remove('active');trigger?.focus();});return;}
       const pop=document.getElementById('dlPopover');if(pop){e.preventDefault();e.stopImmediatePropagation();pop.querySelector('.dl-pop-close')?.click();}
     },true);
   }

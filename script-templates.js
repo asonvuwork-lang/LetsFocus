@@ -79,7 +79,7 @@ const TemplatesModule = (function () {
 
   function showModal() {
     const existing = document.getElementById('templatesModal');
-    if (existing) { existing.remove(); return; }
+    if (existing) { if(typeof CafeA11y!=='undefined')CafeA11y.close(existing);existing.remove(); return; }
 
     const modal = document.createElement('div');
     modal.id = 'templatesModal';
@@ -89,7 +89,7 @@ const TemplatesModule = (function () {
         <div class="templates-modal-header">
           <h2 class="templates-modal-title">📋 Goal Templates</h2>
           <p class="templates-modal-sub">Load a pre-built goal set to get started quickly</p>
-          <button class="templates-modal-close" id="templatesClose">✕</button>
+          <button class="templates-modal-close" id="templatesClose" aria-label="Close templates">✕</button>
         </div>
         <div class="templates-grid" id="templatesGrid"></div>
       </div>
@@ -108,14 +108,16 @@ const TemplatesModule = (function () {
           ${tmpl.goals.slice(0, 3).map(g => `<li>${g.text}</li>`).join('')}
           ${tmpl.goals.length > 3 ? `<li class="template-more">+${tmpl.goals.length - 3} more…</li>` : ''}
         </ul>
-        <button class="template-load-btn" data-id="${tmpl.id}">Load Template</button>
+        <button class="template-load-btn" data-id="${tmpl.id}" aria-label="Load ${tmpl.name} template">Load Template</button>
       `;
       card.querySelector('.template-load-btn').addEventListener('click', () => loadTemplate(tmpl, modal));
       grid.appendChild(card);
     });
 
-    modal.querySelector('#templatesClose').addEventListener('click', () => modal.remove());
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    const close=()=>{if(typeof CafeA11y!=='undefined')CafeA11y.close(modal);modal.remove();};
+    modal.querySelector('#templatesClose').addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    if(typeof CafeA11y!=='undefined')CafeA11y.open(modal,{label:'Goal templates',cancel:close,initial:'#templatesClose'});
   }
 
   function loadTemplate(tmpl, modal) {
@@ -131,6 +133,7 @@ const TemplatesModule = (function () {
       }
     });
 
+    if(typeof CafeA11y!=='undefined')CafeA11y.close(modal);
     modal.remove();
     showCustomAlert(`✅ Loaded "${tmpl.name}" — ${added} goal${added !== 1 ? 's' : ''} added!`);
   }

@@ -159,7 +159,7 @@ const XPModule = (function () {
   // Level up queue
   let levelUpQueue=[]; let levelUpPlaying=false;
   function checkLevelUp(oldRank,data){const nr=getRank(data.totalXP||0);if(nr.level>oldRank.level){levelUpQueue.push({oldRank,newRank:nr});if(!levelUpPlaying)drainLevelUpQueue();}}
-  function drainLevelUpQueue(){if(!levelUpQueue.length){levelUpPlaying=false;return;}levelUpPlaying=true;const n=levelUpQueue.shift();const delay=document.getElementById('coffeeShopClosingOverlay')?5500:600;setTimeout(()=>showLevelUpAnimation(n.oldRank,n.newRank),delay);}
+  function drainLevelUpQueue(){if(!levelUpQueue.length){levelUpPlaying=false;return;}levelUpPlaying=true;const n=levelUpQueue.shift();const wait=()=>{if(document.getElementById('coffeeShopClosingOverlay')){setTimeout(wait,250);return;}showLevelUpAnimation(n.oldRank,n.newRank);};setTimeout(wait,600);}
 
   function showLevelUpAnimation(oldRank,newRank){
     const o=document.createElement('div');o.id='levelUpOverlay';
@@ -168,7 +168,7 @@ const XPModule = (function () {
     <div id="lu-spotlight"></div>
     <div id="lu-badge-wrap"><div id="lu-badge-inner"><div class="lu-badge-face" id="lu-face-old"><span>${oldRank.icon}</span><span style="font-size:0.7rem;color:rgba(212,165,116,0.6);margin-top:6px;letter-spacing:1px">LV.${oldRank.level}</span></div><div class="lu-badge-face" id="lu-face-new"><span>${newRank.icon}</span><span style="font-size:0.7rem;color:rgba(255,255,255,0.8);margin-top:6px;letter-spacing:1px">LV.${newRank.level}</span></div></div></div>
     <div id="lu-text" style="text-align:center;opacity:0"><div style="font-size:0.75rem;color:rgba(212,165,116,0.7);letter-spacing:3px;text-transform:uppercase;margin-bottom:6px">Rank Up!</div><div style="font-size:1.8rem;color:#f5e8d0;font-weight:700">${newRank.icon} ${newRank.name}</div><div style="font-size:0.9rem;color:rgba(212,165,116,0.7);margin-top:8px;font-style:italic">You're brewing something great.</div></div>
-    <button id="lu-continue" style="opacity:0;padding:13px 36px;border:none;border-radius:14px;background:linear-gradient(135deg,#d4a574,#8b6f47);color:#fff;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(139,111,71,0.4);transition:all 0.2s ease">Continue ✓</button>`;
+    <button id="lu-continue" style="opacity:1;padding:13px 36px;border:none;border-radius:14px;background:linear-gradient(135deg,#d4a574,#8b6f47);color:#fff;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(139,111,71,0.4);transition:all 0.2s ease">Continue ✓</button>`;
     document.body.appendChild(o);
     const bi=o.querySelector('#lu-badge-inner'),sp=o.querySelector('#lu-spotlight'),lt=o.querySelector('#lu-text'),lc=o.querySelector('#lu-continue');
     requestAnimationFrame(()=>{o.style.background='rgba(20,10,5,0.94)';});
@@ -176,8 +176,9 @@ const XPModule = (function () {
     setTimeout(()=>{bi.style.transform='rotateY(180deg)';},1500);
     setTimeout(()=>{lt.style.animation='rankReveal 0.7s ease-out forwards';},2400);
     setTimeout(()=>spawnBeans(o),2800);
-    setTimeout(()=>{lc.style.animation='rankReveal 0.5s ease-out forwards';},3400);
-    lc.addEventListener('click',()=>{o.style.opacity='0';o.style.transition='opacity 0.4s ease';setTimeout(()=>{o.remove();drainLevelUpQueue();},400);});
+    let dismissed=false;const dismiss=()=>{if(dismissed)return;dismissed=true;if(typeof CafeA11y!=='undefined')CafeA11y.close(o);o.style.opacity='0';o.style.transition='opacity 0.4s ease';setTimeout(()=>{o.remove();drainLevelUpQueue();},400);};
+    lc.addEventListener('click',dismiss);
+    if(typeof CafeA11y!=='undefined')CafeA11y.open(o,{label:`Rank up: ${newRank.name}`,cancel:dismiss,initial:'#lu-continue'});
   }
 
   function spawnBeans(o){

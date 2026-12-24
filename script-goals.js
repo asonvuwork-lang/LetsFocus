@@ -206,6 +206,11 @@ const GoalsModule = (function() {
   function renderGoals() {
     const container = document.getElementById('goalsContainer');
     if (!container) return;
+    const focused = document.activeElement;
+    const focusedRow = focused?.closest?.('.goal-item');
+    const focusedId = focusedRow?.dataset.id;
+    const focusedControl = focused?.dataset?.control;
+    const rowIndex = focusedRow ? [...container.children].indexOf(focusedRow) : -1;
     container.innerHTML = '';
 
     let filtered = [...goals];
@@ -216,6 +221,7 @@ const GoalsModule = (function() {
 
     if (filtered.length === 0) {
       container.innerHTML = `<p class="no-goals-message">${activeFilters.length || completionFilter || noDeadlineFilter ? 'No goals match filters' : 'No goals yet. Add your first goal!'}</p>`;
+      if (focusedId) document.getElementById('newGoalInput')?.focus?.();
       return;
     }
 
@@ -232,14 +238,18 @@ const GoalsModule = (function() {
 
       const chk = document.createElement('input');
       chk.type = 'checkbox'; chk.className = 'goal-checkbox'; chk.checked = goal.completed;
+      chk.setAttribute('aria-label', `Complete ${goal.text}`); chk.dataset.control='complete';
       chk.addEventListener('change', function() {
         applyGoalCompletion(goal, this.checked);
         saveData(); updateMainProgress(); renderGoals(); renderDeadlinesTab();
       });
 
-      const span = document.createElement('span');
+      const span = document.createElement('button');
+      span.type = 'button'; span.dataset.control='expand'; span.setAttribute('aria-expanded', String(selectedGoalId === goal.id));
+      span.setAttribute('aria-label',`Goal details: ${goal.text}`);
       span.className = `goal-text ${goal.completed ? 'completed' : ''}`;
       span.textContent = goal.text;
+      span.addEventListener('click', e=>{e.stopPropagation();selectedGoalId=selectedGoalId===goal.id?null:goal.id;renderGoals();});
 
       content.appendChild(chk);
       content.appendChild(span);
@@ -259,7 +269,7 @@ const GoalsModule = (function() {
         const color = getCategoryColor(goal.category);
         if (color) {
           catBadge.style.background = color + '22';
-          catBadge.style.color = color;
+          catBadge.style.color = '#4a3429';
           catBadge.style.borderColor = color + '55';
         }
         content.appendChild(catBadge);
@@ -298,7 +308,9 @@ const GoalsModule = (function() {
         </svg>`;
         badgeWrap.appendChild(ringWrap);
 
-        const badge = document.createElement('span');
+        const badge = document.createElement('button');
+        badge.type='button'; badge.dataset.control='deadline';
+        badge.setAttribute('aria-label',`Change deadline for ${goal.text}`);
         badge.className = `deadline-badge deadline-badge-${urgency}`;
         badge.title = 'Click to change deadline';
         const isShifted = displayDl !== goal.deadline;
@@ -313,6 +325,7 @@ const GoalsModule = (function() {
 
       const del = document.createElement('button');
       del.className = 'delete-goal-btn'; del.innerHTML = '&times;';
+      del.setAttribute('aria-label',`Delete ${goal.text}`); del.dataset.control='delete';
       del.addEventListener('click', (e) => {
         e.stopPropagation();
         if(typeof MainControlsModule!=='undefined')MainControlsModule.commitUndo();
@@ -329,7 +342,7 @@ const GoalsModule = (function() {
       if (!goal.deadline && !goal.completed) {
         const setDl = document.createElement('span');
         setDl.className = `goal-set-deadline-inline ${selectedGoalId === goal.id ? '' : 'hidden'}`;
-        setDl.innerHTML = `<button class="set-deadline-link">📅 Set deadline</button><input type="date" class="inline-deadline-input hidden">`;
+        setDl.innerHTML = `<button class="set-deadline-link" data-control="set-deadline">📅 Set deadline</button><input type="date" aria-label="Goal deadline" data-control="deadline-input" class="inline-deadline-input hidden">`;
         setDl.querySelector('.set-deadline-link').addEventListener('click', (e) => {
           e.stopPropagation();
           const inp = setDl.querySelector('.inline-deadline-input');
@@ -353,6 +366,7 @@ const GoalsModule = (function() {
           ${PRIORITY_ORDER.map(p => `<button class="goal-prio-btn prio-${p} ${goal.priority === p ? 'active' : ''}" data-val="${p}">${PRIORITIES[p].label}</button>`).join('')}
         `;
         prioRow.querySelectorAll('.goal-prio-btn').forEach(btn => {
+          btn.dataset.control='priority:'+btn.dataset.val; btn.setAttribute('aria-pressed',String((goal.priority||'')===btn.dataset.val));
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             goal.priority = btn.dataset.val || null;
@@ -373,6 +387,7 @@ const GoalsModule = (function() {
           <button class="goal-rec-btn ${goal.recurring === 'weekly' ? 'active' : ''}" data-val="weekly">Weekly</button>
         `;
         recRow.querySelectorAll('.goal-rec-btn').forEach(btn => {
+          btn.dataset.control='repeat:'+btn.dataset.val; btn.setAttribute('aria-pressed',String((goal.recurring||'')===btn.dataset.val));
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             goal.recurring = btn.dataset.val || null;
@@ -395,6 +410,7 @@ const GoalsModule = (function() {
         goal.subgoals.forEach(sg => {
           const subEl = document.createElement('div'); subEl.className = 'subgoal-item';
           const sChk = document.createElement('input'); sChk.type = 'checkbox'; sChk.className = 'goal-checkbox'; sChk.checked = sg.completed;
+          sChk.setAttribute('aria-label',`Complete subgoal ${sg.text}`); sChk.dataset.control='sub-complete:'+sg.id;
           sChk.addEventListener('change', function() {
             const previous={completed:goal.completed,sub:sg.completed};
             offerUndo('Subgoal updated',()=>{if(goals.includes(goal)){goal.completed=previous.completed;sg.completed=previous.sub;}});
@@ -404,6 +420,7 @@ const GoalsModule = (function() {
           });
           const sSpan = document.createElement('span'); sSpan.className = `goal-text ${sg.completed ? 'completed' : ''}`; sSpan.textContent = sg.text;
           const sDel = document.createElement('button'); sDel.className = 'delete-goal-btn'; sDel.innerHTML = '&times;';
+          sDel.setAttribute('aria-label',`Delete subgoal ${sg.text}`); sDel.dataset.control='sub-delete:'+sg.id;
           sDel.addEventListener('click', (e) => {
             e.stopPropagation();
             const position=goal.subgoals.indexOf(sg);
@@ -423,8 +440,8 @@ const GoalsModule = (function() {
         const addSubRow = document.createElement('div');
         addSubRow.className = 'goal-add-subgoal-row';
         addSubRow.innerHTML = `
-          <input type="text" class="subgoal-inline-input" placeholder="Add a subgoal…" autocomplete="off">
-          <button class="subgoal-inline-add">+</button>
+          <input type="text" class="subgoal-inline-input" aria-label="Subgoal name" data-control="sub-input" placeholder="Add a subgoal…" autocomplete="off">
+          <button class="subgoal-inline-add" data-control="sub-add" aria-label="Add subgoal">+</button>
         `;
         const subInp = addSubRow.querySelector('.subgoal-inline-input');
         const subAdd = addSubRow.querySelector('.subgoal-inline-add');
@@ -439,6 +456,20 @@ const GoalsModule = (function() {
         subInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); doAdd(); } });
         subInp.addEventListener('click', (e) => e.stopPropagation());
         el.appendChild(addSubRow);
+      }
+
+      if (selectedGoalId === goal.id) {
+        const actions=document.createElement('div'); actions.className='goal-move-actions';
+        const i=goals.indexOf(goal);
+        for(const [delta,label] of [[-1,'Move up'],[1,'Move down']]){
+          const button=document.createElement('button');button.type='button';button.textContent=label;
+          button.dataset.control=delta<0?'move-up':'move-down';
+          button.setAttribute('aria-label',`${label}: ${goal.text}`);
+          button.disabled=i+delta<0||i+delta>=goals.length;
+          button.onclick=()=>{goals.splice(i,1);goals.splice(i+delta,0,goal);saveData();renderGoals();};
+          actions.append(button);
+        }
+        el.append(actions);
       }
 
       // Drag handle
@@ -471,7 +502,7 @@ const GoalsModule = (function() {
       });
 
       content.addEventListener('click', (e) => {
-        if (e.target !== chk && e.target !== del) {
+        if (!e.target.closest('button,input,select,.floating-deadline-picker')) {
           selectedGoalId = selectedGoalId === goal.id ? null : goal.id;
           renderGoals();
         }
@@ -480,6 +511,12 @@ const GoalsModule = (function() {
       container.appendChild(el);
     });
 
+    if (focusedId) {
+      const row=[...container.children].find(el=>el.dataset.id===focusedId) || container.children[Math.min(rowIndex,container.children.length-1)];
+      const controls=row ? [...row.querySelectorAll('[data-control]')] : [];
+      const next=controls.find(el=>el.dataset.control===focusedControl&&!el.disabled) || controls.find(el=>el.dataset.control==='expand');
+      (next||document.getElementById('newGoalInput'))?.focus?.({preventScroll:true});
+    }
     renderParentGoalDropdown();
   }
 
@@ -509,14 +546,15 @@ const GoalsModule = (function() {
     picker.className = 'floating-deadline-picker';
     picker.innerHTML = `
       <label>Change deadline</label>
-      <input type="date" value="${escapeHTML(goal.deadline || '')}">
+      <input type="date" aria-label="Change deadline" value="${escapeHTML(goal.deadline || '')}">
       <div class="fdp-actions">
         <button class="fdp-save">Save</button>
         <button class="fdp-remove">Remove</button>
         <button class="fdp-cancel">Cancel</button>
       </div>`;
-    badgeEl.style.position = 'relative';
-    badgeEl.appendChild(picker);
+    const anchor = badgeEl.parentElement;
+    anchor.style.position = 'relative';
+    anchor.appendChild(picker);
     picker.querySelector('input').focus();
     picker.querySelector('.fdp-save').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -530,8 +568,9 @@ const GoalsModule = (function() {
       saveData(); renderGoals(); renderDeadlinesTab(); picker.remove();
     });
     picker.querySelector('.fdp-cancel').addEventListener('click', (e) => {
-      e.stopPropagation(); picker.remove();
+      e.stopPropagation(); picker.remove(); badgeEl.focus();
     });
+    picker.addEventListener('keydown', e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();picker.remove();badgeEl.focus();}});
   }
 
   function calcSubgoalProgress(goal) {
@@ -827,7 +866,7 @@ const GoalsModule = (function() {
       : '';
     const catColor = getCategoryColor(goal.category);
     const catChip = goal.category
-      ? `<span class="dl-row-cat" style="background:${catColor}22;color:${catColor};border-color:${catColor}55">${escapeHTML(goal.category)}</span>`
+      ? `<span class="dl-row-cat" style="background:${catColor}22;color:#4a3429;border-color:${catColor}55">${escapeHTML(goal.category)}</span>`
       : '';
     const subCount = goal.subgoals ? goal.subgoals.length : 0;
     const subDone  = goal.subgoals ? goal.subgoals.filter(s => s.completed).length : 0;
@@ -904,7 +943,7 @@ const GoalsModule = (function() {
       <button class="dl-pop-close">✕</button>
       <div class="dl-pop-title">${escapeHTML(goal.text)}</div>
       <div class="dl-pop-row">
-        ${goal.category ? `<span class="dl-pop-cat" style="background:${catColor}22;color:${catColor};border-color:${catColor}55">${escapeHTML(goal.category)}</span>` : ''}
+        ${goal.category ? `<span class="dl-pop-cat" style="background:${catColor}22;color:#4a3429;border-color:${catColor}55">${escapeHTML(goal.category)}</span>` : ''}
         ${goal.priority ? `<span class="goal-priority-pill priority-${escapeHTML(goal.priority)}">${escapeHTML(PRIORITIES[goal.priority]?.label || "")}</span>` : ''}
       </div>
       <div class="dl-pop-date">📅 Due ${displayDl ? formatDeadlineDisplay(displayDl) : '—'} · <strong class="dl-days-${urgency}" style="padding:2px 8px;border-radius:10px;">${displayDl ? getDeadlineDaysLabel(displayDl) : ''}</strong></div>
@@ -943,6 +982,8 @@ const GoalsModule = (function() {
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
 
+    pop.querySelector('.dl-pop-close').setAttribute('aria-label','Close deadline details');
+    pop.querySelector('.dl-pop-close').focus();
     pop.querySelector('.dl-pop-close').addEventListener('click', (e) => { e.stopPropagation(); pop.remove(); anchorEl.focus(); });
     pop.querySelector('.dl-pop-edit-btn').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -968,7 +1009,7 @@ const GoalsModule = (function() {
   // ================================================================
   function showEarlyShiftModal() {
     const existing = document.getElementById('earlyShiftModal');
-    if (existing) { existing.remove(); return; }
+    if (existing) { if(typeof CafeA11y!=='undefined')CafeA11y.close(existing);existing.remove(); return; }
 
     const cfg = loadEarlyShift() || { enabled: false, categories: [], days: 1 };
     const cats = getCategoryList();
@@ -1116,13 +1157,15 @@ const GoalsModule = (function() {
     box.querySelector('#esSave').addEventListener('click', () => {
       const today = new Date().toISOString().slice(0, 10);
       saveEarlyShift({ enabled: esEnabled, days: esDays, categories: selectedCats, configuredAt: today });
-      modal.remove();
+      closeEarlyShift();
       renderDeadlinesTab();
       showCustomAlert(`⚡ Early Shift ${esEnabled ? 'enabled' : 'disabled'}! Deadlines will be ${esEnabled ? `shifted ${esDays} day${esDays > 1 ? 's' : ''} earlier` : 'shown as set'}.`);
     });
 
-    box.querySelector('#esCancel').addEventListener('click', () => modal.remove());
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    const closeEarlyShift=()=>{if(typeof CafeA11y!=='undefined')CafeA11y.close(modal);modal.remove();};
+    box.querySelector('#esCancel').addEventListener('click', closeEarlyShift);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeEarlyShift(); });
+    if(typeof CafeA11y!=='undefined')CafeA11y.open(modal,{label:'Early shift',cancel:closeEarlyShift,initial:'#esToggleOn'});
   }
 
   // ---- Goal actions ----
@@ -1268,9 +1311,11 @@ const GoalsModule = (function() {
     list.innerHTML = '';
     const cats = getCategoryList();
     const addTag = (name, isNull = false) => {
-      const el = document.createElement('div');
+      const el = document.createElement('button');
+      el.type='button';
       el.className = `category-tag ${(isNull && !selectedCategory) || selectedCategory === name ? 'active' : ''}`;
       el.textContent = isNull ? 'No Category' : name;
+      el.setAttribute('aria-pressed',String(isNull?!selectedCategory:selectedCategory===name));
       if (!isNull) {
         const color = getCategoryColor(name);
         if (color) { el.style.borderLeft = `4px solid ${color}`; }
@@ -1278,6 +1323,7 @@ const GoalsModule = (function() {
       el.addEventListener('click', () => {
         selectedCategory = isNull ? null : (selectedCategory === name ? null : name);
         renderPickCategories();
+        [...list.querySelectorAll('button')].find(b=>b.textContent===el.textContent)?.focus();
       });
       list.appendChild(el);
     };
@@ -1288,15 +1334,16 @@ const GoalsModule = (function() {
   function renderFilterCategories() {
     const list = document.getElementById('filterCategoryList');
     if (!list) return;
+    const activeLabel=list.contains(document.activeElement)?document.activeElement.textContent:null;
     list.innerHTML = '';
 
     const compSec = document.createElement('div'); compSec.className = 'filter-section';
     const compTitle = document.createElement('div'); compTitle.className = 'filter-section-title'; compTitle.textContent = 'Status';
     const compTags = document.createElement('div'); compTags.className = 'filter-tags';
     [['all', 'All'], ['completed', 'Completed ✓'], ['incomplete', 'Incomplete']].forEach(([val, label]) => {
-      const t = document.createElement('span');
+      const t = document.createElement('button');
       t.className = `filter-tag ${(val === 'all' && !completionFilter) || completionFilter === val ? 'active' : ''}`;
-      t.textContent = label;
+      t.textContent = label; t.type='button'; t.setAttribute('aria-pressed',String(t.classList.contains('active')));
       t.addEventListener('click', (e) => {
         e.stopPropagation();
         completionFilter = val === 'all' ? null : val;
@@ -1309,17 +1356,17 @@ const GoalsModule = (function() {
     const catSec = document.createElement('div'); catSec.className = 'filter-section';
     const catTitle = document.createElement('div'); catTitle.className = 'filter-section-title'; catTitle.textContent = 'Category';
     const catTags = document.createElement('div'); catTags.className = 'filter-tags';
-    const allTag = document.createElement('span'); allTag.className = `filter-tag ${activeFilters.length === 0 ? 'active' : ''}`; allTag.textContent = 'All Categories';
+    const allTag = document.createElement('button'); allTag.className = `filter-tag ${activeFilters.length === 0 ? 'active' : ''}`; allTag.textContent = 'All Categories';
     allTag.addEventListener('click', (e) => { e.stopPropagation(); activeFilters = []; renderFilterCategories(); renderGoals(); });
     catTags.appendChild(allTag);
     const categories = getCategoryList();
     categories.forEach(cat => {
-      const t = document.createElement('span');
+      const t = document.createElement('button');
       const color = getCategoryColor(cat);
       t.className = `filter-tag ${activeFilters.includes(cat) ? 'active' : ''}`;
       t.textContent = cat;
       t.dataset.cat = cat;
-      if (color && activeFilters.includes(cat)) { t.style.background = color + '33'; t.style.color = color; t.style.borderColor = color; }
+      if (color && activeFilters.includes(cat)) { t.style.background = color + '33'; t.style.color = '#4a3429'; t.style.borderColor = color; }
       t.addEventListener('click', (e) => {
         e.stopPropagation();
         if (activeFilters.includes(cat)) activeFilters = activeFilters.filter(f => f !== cat);
@@ -1333,14 +1380,16 @@ const GoalsModule = (function() {
     const dlSec = document.createElement('div'); dlSec.className = 'filter-section';
     const dlTitle = document.createElement('div'); dlTitle.className = 'filter-section-title'; dlTitle.textContent = 'Deadline';
     const dlTags = document.createElement('div'); dlTags.className = 'filter-tags';
-    const dlAllTag = document.createElement('span');
+    const dlAllTag = document.createElement('button');
     dlAllTag.className = `filter-tag ${!noDeadlineFilter ? 'active' : ''}`; dlAllTag.textContent = 'All Goals';
     dlAllTag.addEventListener('click', (e) => { e.stopPropagation(); noDeadlineFilter = false; renderFilterCategories(); renderGoals(); });
-    const dlNoTag = document.createElement('span');
+    const dlNoTag = document.createElement('button');
     dlNoTag.className = `filter-tag ${noDeadlineFilter ? 'active' : ''}`; dlNoTag.textContent = '📅 No Deadline Set';
     dlNoTag.addEventListener('click', (e) => { e.stopPropagation(); noDeadlineFilter = !noDeadlineFilter; renderFilterCategories(); renderGoals(); });
     dlTags.appendChild(dlAllTag); dlTags.appendChild(dlNoTag);
     dlSec.appendChild(dlTitle); dlSec.appendChild(dlTags); list.appendChild(dlSec);
+    list.querySelectorAll('button').forEach(b=>{b.type='button';b.setAttribute('aria-pressed',String(b.classList.contains('active')));});
+    if(activeLabel)[...list.querySelectorAll('button')].find(b=>b.textContent===activeLabel)?.focus();
   }
 
   async function addNewCategory() {
@@ -1358,8 +1407,10 @@ const GoalsModule = (function() {
 
     const sortLabels = { category: 'Category', completion: 'Completion', text: 'Name', deadline: '📅 Deadline' };
     ['category', 'completion', 'text', 'deadline'].forEach(opt => {
-      const el = document.createElement('div');
+      const el = document.createElement('button');
+      el.type='button';
       el.className = `sort-option ${sortBy === opt ? 'active' : ''}`; el.dataset.sortBy = opt;
+      el.setAttribute('aria-pressed',String(sortBy===opt));
       el.innerHTML = `${sortLabels[opt]} <span class="sort-arrow">${sortBy === opt ? (sortDirection === 'asc' ? '↑' : '↓') : ''}</span>`;
       el.addEventListener('click', () => {
         if (sortBy === opt) sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
@@ -1377,13 +1428,13 @@ const GoalsModule = (function() {
       closeAllDropdowns(btn);
       sortDropdown.classList.toggle('visible');
       sortDropdown.classList.toggle('hidden');
-      btn.classList.toggle('active');
+      btn.classList.toggle('active');btn.setAttribute('aria-expanded',String(!sortDropdown.classList.contains('hidden')));
     });
   }
 
   function updateSortUI() {
     document.querySelectorAll('.sort-option').forEach(opt => {
-      const sb = opt.dataset.sortBy; opt.classList.toggle('active', sortBy === sb);
+      const sb = opt.dataset.sortBy; opt.classList.toggle('active', sortBy === sb); opt.setAttribute('aria-pressed',String(sortBy===sb));
       const arrow = opt.querySelector('.sort-arrow');
       if (arrow) arrow.textContent = sortBy === sb ? (sortDirection === 'asc' ? '↑' : '↓') : '';
     });
@@ -1423,7 +1474,7 @@ const GoalsModule = (function() {
       if (!item.btn || !item.dd) return;
       if (item.btn !== except) {
         item.dd.classList.remove('visible'); item.dd.classList.add('hidden');
-        item.btn.classList.remove('active');
+        item.btn.classList.remove('active'); item.btn.setAttribute('aria-expanded','false');
       }
     });
   }
@@ -1456,7 +1507,7 @@ const GoalsModule = (function() {
       e.stopPropagation(); closeAllDropdowns(pickCategoryToggle);
       pickCategoryDropdown.classList.toggle('visible');
       pickCategoryDropdown.classList.toggle('hidden');
-      pickCategoryToggle.classList.toggle('active');
+      pickCategoryToggle.classList.toggle('active'); pickCategoryToggle.setAttribute('aria-expanded',String(!pickCategoryDropdown.classList.contains('hidden')));
     });
 
     addCategoryBtn.addEventListener('click', addNewCategory);
@@ -1465,14 +1516,14 @@ const GoalsModule = (function() {
       e.stopPropagation(); closeAllDropdowns(filterCategoryBtn);
       filterCategoryDropdown.classList.toggle('visible');
       filterCategoryDropdown.classList.toggle('hidden');
-      filterCategoryBtn.classList.toggle('active');
+      filterCategoryBtn.classList.toggle('active'); filterCategoryBtn.setAttribute('aria-expanded',String(!filterCategoryDropdown.classList.contains('hidden')));
     });
 
     clearFiltersBtn.addEventListener('click', () => {
       activeFilters = []; completionFilter = null; noDeadlineFilter = false;
       renderFilterCategories(); renderGoals();
       filterCategoryDropdown.classList.remove('visible'); filterCategoryDropdown.classList.add('hidden');
-      filterCategoryBtn.classList.remove('active');
+      filterCategoryBtn.classList.remove('active'); filterCategoryBtn.setAttribute('aria-expanded','false');
     });
 
     clearAllGoalsBtn.addEventListener('click', async () => {
@@ -1482,15 +1533,15 @@ const GoalsModule = (function() {
 
     document.addEventListener('click', (e) => {
       if (!pickCategoryToggle.contains(e.target) && !pickCategoryDropdown.contains(e.target)) {
-        pickCategoryDropdown.classList.remove('visible'); pickCategoryDropdown.classList.add('hidden'); pickCategoryToggle.classList.remove('active');
+        pickCategoryDropdown.classList.remove('visible'); pickCategoryDropdown.classList.add('hidden'); pickCategoryToggle.classList.remove('active'); pickCategoryToggle.setAttribute('aria-expanded','false');
       }
       if (!filterCategoryBtn.contains(e.target) && !filterCategoryDropdown.contains(e.target)) {
-        filterCategoryDropdown.classList.remove('visible'); filterCategoryDropdown.classList.add('hidden'); filterCategoryBtn.classList.remove('active');
+        filterCategoryDropdown.classList.remove('visible'); filterCategoryDropdown.classList.add('hidden'); filterCategoryBtn.classList.remove('active'); filterCategoryBtn.setAttribute('aria-expanded','false');
       }
       const sd = document.getElementById('sortDropdown');
       const sb = document.getElementById('sortGoalsBtn');
       if (sd && sb && !sb.contains(e.target) && !sd.contains(e.target)) {
-        sd.classList.remove('visible'); sd.classList.add('hidden'); sb.classList.remove('active');
+        sd.classList.remove('visible'); sd.classList.add('hidden'); sb.classList.remove('active'); sb.setAttribute('aria-expanded','false');
       }
     });
 
@@ -1519,7 +1570,15 @@ const GoalsModule = (function() {
     renderFilterCategories();
     updateMainProgress();
     checkDeadlinesOnLoad();
-    newGoalInput.focus();
+    // Initial focus belongs to the visitor or guided tour, not an unsolicited mobile keyboard.
+  }
+
+  function setGoalCompleted(id, completed) {
+    const goal=goals.find(g=>String(g.id)===String(id));
+    if (!goal || goal.completed === !!completed) return false;
+    applyGoalCompletion(goal, !!completed);
+    refreshGoalViews();
+    return true;
   }
 
   function completeGoalByIndex(goalIndex, subgoalDoneStates) {
@@ -1535,7 +1594,7 @@ const GoalsModule = (function() {
   }
 
   return { init, renderGoals, updateMainProgress, getGoals, getCompletionRate,
-           completeGoalByIndex, renderDeadlinesTab, addGoalProgrammatic,
+           completeGoalByIndex, setGoalCompleted, renderDeadlinesTab, addGoalProgrammatic,
            onCategoryDeleted, renderPickCategories, renderFilterCategories,
            applyPriorityOutlinesToBoard };
 })();

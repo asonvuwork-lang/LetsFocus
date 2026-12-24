@@ -117,24 +117,24 @@ const MusicModule = (function () {
       audio.pause();
       syncToggleUI(sound, false);
     } else {
-      audio.play().catch((err) => {
+      audio.play().then(()=>{ if(!audio.paused)syncToggleUI(sound,true); }).catch((err) => {
         // AbortError just means a pause() interrupted this play() a moment
         // later (a fast toggle) — not a real failure, so don't alarm the user.
         if (err && err.name === 'AbortError') return;
+        syncToggleUI(sound,false);
         showCustomAlert('Could not play "' + sound + '" sound. Check your internet connection.');
       });
-      syncToggleUI(sound, true);
     }
   }
 
   // ---- Sync button active state + show/hide slider ----
   function syncToggleUI(sound, playing) {
     document.querySelectorAll('.noise-toggle-btn[data-sound="' + sound + '"], .setup-noise-btn[data-sound="' + sound + '"]')
-      .forEach(btn => btn.classList.toggle('active', playing));
+      .forEach(btn => {btn.classList.toggle('active', playing);btn.setAttribute('aria-pressed',String(playing));});
 
     // Reveal slider only on timer page
     document.querySelectorAll('#timerPage .ntb-wrap[data-sound="' + sound + '"]')
-      .forEach(wrap => wrap.classList.toggle('slider-visible', playing));
+      .forEach(wrap => {wrap.classList.toggle('slider-visible', playing);const slider=wrap.querySelector('.ntb-volume-slider');if(slider)slider.tabIndex=playing?0:-1;});
   }
 
   function stopAllNoises() {

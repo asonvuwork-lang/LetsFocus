@@ -278,14 +278,18 @@ const TimerModule = (function() {
       return;
     }
     list.innerHTML = '';
+    if (nextBtn) nextBtn.disabled = true;
     goals.forEach((goal, i) => {
-      const item = document.createElement('div');
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.setAttribute('aria-pressed','false');
       item.className = 'goal-picker-item';
       item.innerHTML = `<span class="goal-picker-text">${escapeHTML(goal.text)}</span>
         ${goal.subgoals?.length ? `<span class="goal-picker-sub">${goal.subgoals.length} subtask${goal.subgoals.length !== 1 ? 's' : ''}</span>` : ''}`;
       item.addEventListener('click', () => {
-        document.querySelectorAll('.goal-picker-item').forEach(el => el.classList.remove('selected'));
+        document.querySelectorAll('.goal-picker-item').forEach(el => { el.classList.remove('selected'); el.setAttribute('aria-pressed','false'); });
         item.classList.add('selected');
+        item.setAttribute('aria-pressed','true');
         selectedGoal = { id: goal.id, index: i, text: goal.text, category: goal.category || null, subgoals: (goal.subgoals || []).map(s => ({ text: s.text || s, done: s.completed || false })) };
         if (nextBtn) nextBtn.disabled = false;
         const preview = document.getElementById('selectedGoalPreview');
@@ -401,8 +405,10 @@ const TimerModule = (function() {
         onContinue: () => {
           const saved = loadTimerData();
           configHours = saved.hours ?? 0; configMinutes = saved.minutes ?? 25; configSeconds = saved.seconds ?? 0;
-          syncSegmentsFromConfig(); syncWheelsFromConfig(); showConfigStep(2);
-          document.getElementById('timerConfirmOverlay')?.classList.remove('hidden');
+          syncSegmentsFromConfig(); showConfigStep(2);
+          const overlay = document.getElementById('timerConfirmOverlay');
+          overlay?.classList.remove('hidden');
+          if (typeof CafeA11y !== 'undefined') CafeA11y.open(overlay,{cancel:()=>document.getElementById('goalPickerCancelBtn')?.click(),initial:'#pomoBtnCustom'});
         }});
       return;
     }
@@ -430,7 +436,14 @@ const TimerModule = (function() {
     document.getElementById('timerEndDone').addEventListener('click', () => { document.body.removeChild(modal); triggerGoalComplete(); });
   }
 
+  function syncModeControls() {
+    document.getElementById('pomoBtnCustom')?.setAttribute('aria-pressed',String(!pomodoroMode));
+    document.getElementById('pomoBtnPomo')?.setAttribute('aria-pressed',String(pomodoroMode));
+    for(const id of ['segHours','segMinutes','segSeconds']){const input=document.getElementById(id);if(input)input.disabled=pomodoroMode;}
+  }
+
   function showConfigStep(step) {
+    syncModeControls();
     document.getElementById('configStep1')?.classList.toggle('hidden', step !== 1);
     document.getElementById('configStep2')?.classList.toggle('hidden', step !== 2);
   }
@@ -505,110 +518,32 @@ const TimerModule = (function() {
   // SEGMENTED INPUT (Desktop HH : MM : SS boxes)
   // ============================================================
   const segState = { hours: 0, minutes: 25, seconds: 0 };
-  const segBuffer = { hours: '', minutes: '', seconds: '' };
   const segOrder = ['hours', 'minutes', 'seconds'];
   const segIds = { hours: 'segHours', minutes: 'segMinutes', seconds: 'segSeconds' };
   const segMax = { hours: 23, minutes: 59, seconds: 59 };
 
   function updateSegmentDisplay() {
-    Object.keys(segIds).forEach(k => {
+    segOrder.forEach(k => {
       const el = document.getElementById(segIds[k]);
-      if (el) el.textContent = pad(segState[k]);
+      if (el) el.value = pad(segState[k]);
     });
     configHours = segState.hours; configMinutes = segState.minutes; configSeconds = segState.seconds;
   }
-
-  function focusSegment(key) {
-    Object.keys(segIds).forEach(k => {
-      const el = document.getElementById(segIds[k]);
-      if (el) el.classList.toggle('active', k === key);
-    });
-    segBuffer[key] = '';
-    document.getElementById(segIds[key])?.focus();
-  }
-
-  function blurAllSegments() {
-    Object.keys(segIds).forEach(k => {
-      const el = document.getElementById(segIds[k]);
-      if (el) el.classList.remove('active');
-    });
-  }
-
-  function commitSegmentBuffer(key) {
-    if (segBuffer[key] !== '') {
-      let val = parseInt(segBuffer[key], 10);
-      if (isNaN(val)) val = 0;
-      if (val > segMax[key]) val = segMax[key];
-      segState[key] = val;
-      segBuffer[key] = '';
-      updateSegmentDisplay();
-    }
-  }
-
   function initSegmentedInput() {
-    segOrder.forEach((key, idx) => {
+    segOrder.forEach(key => {
       const el = document.getElementById(segIds[key]);
       if (!el) return;
-
-      el.addEventListener('click', (e) => { e.stopPropagation(); focusSegment(key); });
-      el.addEventListener('focus', () => { focusSegment(key); });
-      el.addEventListener('blur', () => { commitSegmentBuffer(key); blurAllSegments(); });
-
-      el.addEventListener('keydown', (e) => {
-        if (e.key >= '0' && e.key <= '9') {
-          e.preventDefault();
-          segBuffer[key] += e.key;
-          // Show partial entry
-          const partial = parseInt(segBuffer[key], 10);
-          el.textContent = pad(Math.min(partial, segMax[key]));
-
-          // Auto-advance after 2 digits or if adding another digit would exceed max
-          const twoDigits = segBuffer[key].length >= 2;
-          const wouldExceed = segBuffer[key].length === 1 && parseInt(e.key, 10) > Math.floor(segMax[key] / 10);
-          if (twoDigits || wouldExceed) {
-            commitSegmentBuffer(key);
-            const next = segOrder[idx + 1];
-            if (next) { setTimeout(() => focusSegment(next), 0); }
-            else blurAllSegments();
-          }
-        } else if (e.key === 'Backspace') {
-          e.preventDefault();
-          if (segBuffer[key].length > 0) {
-            segBuffer[key] = segBuffer[key].slice(0, -1);
-            el.textContent = segBuffer[key] === '' ? pad(segState[key]) : pad(parseInt(segBuffer[key] || '0', 10));
-          } else {
-            const prev = segOrder[idx - 1];
-            if (prev) { commitSegmentBuffer(key); setTimeout(() => focusSegment(prev), 0); }
-          }
-        } else if (e.key === 'Tab') {
-          e.preventDefault();
-          commitSegmentBuffer(key);
-          const target = e.shiftKey ? segOrder[idx - 1] : segOrder[idx + 1];
-          if (target) setTimeout(() => focusSegment(target), 0);
-          else blurAllSegments();
-        } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          segState[key] = Math.min(segState[key] + 1, segMax[key]);
-          updateSegmentDisplay();
-        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-          e.preventDefault();
-          segState[key] = Math.max(segState[key] - 1, 0);
-          updateSegmentDisplay();
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          commitSegmentBuffer(key);
-          blurAllSegments();
-          document.getElementById('confirmStartBtn')?.click();
-        }
+      const read = () => {
+        const value = Number(el.value);
+        segState[key] = Math.max(0, Math.min(segMax[key], Number.isFinite(value) ? Math.floor(value) : 0));
+        configHours = segState.hours; configMinutes = segState.minutes; configSeconds = segState.seconds;
+      };
+      el.addEventListener('input',read);
+      el.addEventListener('focus',() => { try { el.select?.(); } catch {} });
+      el.addEventListener('blur',() => { read(); el.value = pad(segState[key]); });
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); read(); document.getElementById('confirmStartBtn')?.click(); }
       });
-    });
-
-    // Click outside → blur
-    document.addEventListener('click', (e) => {
-      if (!['segHours','segMinutes','segSeconds'].some(id => document.getElementById(id)?.contains(e.target))) {
-        segOrder.forEach(k => commitSegmentBuffer(k));
-        blurAllSegments();
-      }
     });
   }
 
@@ -617,163 +552,11 @@ const TimerModule = (function() {
     updateSegmentDisplay();
   }
 
-  // ============================================================
-  // SCROLL WHEEL (Touch/iPad)
-  // ============================================================
-  function buildScrollWheel(wheelEl) {
-    const target = wheelEl.dataset.target;
-    const max = parseInt(wheelEl.dataset.max, 10);
-    wheelEl.innerHTML = '';
-    wheelEl.style.cssText = 'height:180px;overflow:hidden;position:relative;cursor:grab;user-select:none;';
-
-    const drum = document.createElement('div');
-    drum.className = 'scroll-wheel-drum';
-    drum.style.cssText = 'position:absolute;top:0;left:0;width:100%;transition:transform 0.15s ease;';
-
-    const itemH = 44;
-    const visibleCount = 5; // items visible at once, center is selected
-
-    // Populate with looping items (3 full cycles for infinite feel)
-    const totalItems = max + 1;
-    for (let rep = 0; rep < 3; rep++) {
-      for (let i = 0; i <= max; i++) {
-        const item = document.createElement('div');
-        item.className = 'scroll-wheel-item';
-        item.textContent = pad(i);
-        item.style.cssText = `height:${itemH}px;line-height:${itemH}px;text-align:center;font-family:'Courier New',monospace;font-size:2rem;font-weight:bold;color:rgba(212,165,116,0.5);transition:color 0.2s,font-size 0.2s;`;
-        drum.appendChild(item);
-      }
-    }
-    wheelEl.appendChild(drum);
-
-    // Selected highlight overlay
-    const highlight = document.createElement('div');
-    highlight.style.cssText = `position:absolute;top:${(Math.floor(visibleCount/2))*itemH}px;left:0;width:100%;height:${itemH}px;border-top:2px solid rgba(212,165,116,0.6);border-bottom:2px solid rgba(212,165,116,0.6);pointer-events:none;background:rgba(212,165,116,0.08);`;
-    wheelEl.appendChild(highlight);
-
-    // Current value from segState
-    let currentVal = segState[target] || 0;
-    // Start drum at middle cycle
-    let offset = -(currentVal + totalItems) * itemH + Math.floor(visibleCount / 2) * itemH;
-    drum.style.transform = `translateY(${offset}px)`;
-    updateWheelItems(drum, currentVal, totalItems, max, itemH);
-
-    function setVal(v) {
-      let val = ((v % (max + 1)) + (max + 1)) % (max + 1);
-      segState[target] = val;
-      configHours = segState.hours; configMinutes = segState.minutes; configSeconds = segState.seconds;
-      updateWheelItems(drum, val, totalItems, max, itemH);
-    }
-
-    // Snap to nearest value
-    function snapToNearest() {
-      const centerOffset = Math.floor(visibleCount / 2) * itemH;
-      const rawIndex = (-offset + centerOffset) / itemH;
-      const snappedIndex = Math.round(rawIndex);
-      const val = ((snappedIndex % (max + 1)) + (max + 1)) % (max + 1);
-      const newOffset = -(snappedIndex) * itemH + centerOffset;
-
-      // Keep in middle cycle range to allow looping
-      const midStart = -totalItems * itemH + centerOffset;
-      const midEnd = -(totalItems * 2 + max) * itemH + centerOffset;
-      let finalIndex = snappedIndex;
-      if (newOffset > midStart + itemH * (max + 1)) finalIndex += totalItems;
-      if (newOffset < midEnd - itemH * (max + 1)) finalIndex -= totalItems;
-
-      offset = -finalIndex * itemH + centerOffset;
-      drum.style.transition = 'transform 0.25s cubic-bezier(0.25,0.1,0.25,1)';
-      drum.style.transform = `translateY(${offset}px)`;
-      setVal(finalIndex);
-    }
-
-    // Touch events
-    let startY = 0, startOffset = 0, lastY = 0, velocity = 0, lastTime = 0, isDragging = false;
-
-    wheelEl.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      isDragging = true;
-      startY = e.touches[0].clientY;
-      startOffset = offset;
-      lastY = startY; lastTime = Date.now(); velocity = 0;
-      drum.style.transition = 'none';
-    }, { passive: false });
-
-    wheelEl.addEventListener('touchmove', (e) => {
-      e.preventDefault();
-      if (!isDragging) return;
-      const now = Date.now();
-      const dy = e.touches[0].clientY - lastY;
-      velocity = dy / (now - lastTime + 1);
-      lastY = e.touches[0].clientY;
-      lastTime = now;
-      offset = startOffset + (e.touches[0].clientY - startY);
-      drum.style.transform = `translateY(${offset}px)`;
-    }, { passive: false });
-
-    wheelEl.addEventListener('touchend', () => {
-      isDragging = false;
-      // Apply momentum
-      offset += velocity * 80;
-      snapToNearest();
-    });
-
-    // Mouse wheel for desktop testing
-    wheelEl.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      drum.style.transition = 'none';
-      offset -= e.deltaY * 0.5;
-      drum.style.transform = `translateY(${offset}px)`;
-      clearTimeout(wheelEl._snapTimer);
-      wheelEl._snapTimer = setTimeout(snapToNearest, 150);
-    }, { passive: false });
-  }
-
-  function updateWheelItems(drum, currentVal, totalItems, max, itemH) {
-    Array.from(drum.children).forEach((item, i) => {
-      const v = i % (max + 1);
-      const isCenter = v === currentVal;
-      item.style.color = isCenter ? '#d4a574' : 'rgba(212,165,116,0.4)';
-      item.style.fontSize = isCenter ? '2.2rem' : '1.7rem';
-      item.style.fontWeight = isCenter ? 'bold' : 'normal';
-    });
-  }
-
-  function initScrollWheels() {
-    ['wheelHours', 'wheelMinutes', 'wheelSeconds'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) buildScrollWheel(el);
-    });
-  }
-
-  function syncWheelsFromConfig() {
-    // Rebuild wheels with current config values
-    initScrollWheels();
-  }
-
-  // ---- Detect touch device for input mode ----
-  function isTouchDevice() {
-    return window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
-  }
-
   function initInputMode() {
-    const desktop = document.querySelector('.timer-config-desktop');
-    const touch = document.querySelector('.timer-config-touch');
-    if (!desktop || !touch) return;
-    if (isTouchDevice() || window.innerWidth <= 1024) {
-      desktop.classList.add('hidden');
-      touch.classList.remove('hidden');
-      initScrollWheels();
-    } else {
-      desktop.classList.remove('hidden');
-      touch.classList.add('hidden');
-      initSegmentedInput();
-    }
-    // Also listen for resize to switch modes
-    window.addEventListener('resize', () => {
-      const nowTouch = isTouchDevice() || window.innerWidth <= 1024;
-      if (nowTouch) { desktop.classList.add('hidden'); touch.classList.remove('hidden'); }
-      else { desktop.classList.remove('hidden'); touch.classList.add('hidden'); }
-    });
+    // Native numeric fields work with touch keyboards, mouse and assistive technology at every width.
+    document.querySelector('.timer-config-desktop')?.classList.remove('hidden');
+    document.querySelector('.timer-config-touch')?.classList.add('hidden');
+    initSegmentedInput();
   }
 
   // ============================================================
@@ -1330,16 +1113,19 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       populateGoalPicker();
       showConfigStep(1);
       overlay.classList.remove('hidden');
+      if (typeof CafeA11y !== 'undefined') CafeA11y.open(overlay,{cancel:()=>document.getElementById('goalPickerCancelBtn')?.click(),initial:'.goal-picker-item'});
     });
 
     document.getElementById('pomoBtnCustom')?.addEventListener('click', () => {
       pomodoroMode = false;
+      syncModeControls();
       document.getElementById('pomoBtnCustom').classList.add('active');
       document.getElementById('pomoBtnPomo').classList.remove('active');
       document.getElementById('pomodoroCycleInfo')?.classList.add('hidden');
     });
     document.getElementById('pomoBtnPomo')?.addEventListener('click', () => {
       pomodoroMode = true;
+      syncModeControls();
       document.getElementById('pomoBtnPomo').classList.add('active');
       document.getElementById('pomoBtnCustom').classList.remove('active');
       document.getElementById('pomodoroCycleInfo')?.classList.remove('hidden');
@@ -1350,11 +1136,12 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     document.getElementById('goalPickerNextBtn')?.addEventListener('click', () => {
       if (!selectedGoal) return;
       syncSegmentsFromConfig();
-      syncWheelsFromConfig();
       showConfigStep(2);
+      document.getElementById('pomoBtnCustom')?.focus();
     });
     document.getElementById('goalPickerCancelBtn')?.addEventListener('click', () => {
       overlay.classList.add('hidden');
+      if (typeof CafeA11y !== 'undefined') CafeA11y.close(overlay);
       pendingWorkshopRecipe = null;
       if (sessionStatsRecorded) hideTimerPage();
     });
@@ -1369,10 +1156,11 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       saveTimerData(configHours, configMinutes, configSeconds);
       cup.classList.add('latte');
       overlay.classList.add('hidden');
+      if (typeof CafeA11y !== 'undefined') CafeA11y.close(overlay,false);
       showTimerPage();
       updatePomoIndicator();
     });
-    document.getElementById('confirmBackBtn')?.addEventListener('click', () => { populateGoalPicker(); showConfigStep(1); });
+    document.getElementById('confirmBackBtn')?.addEventListener('click', () => { populateGoalPicker(); showConfigStep(1); (document.querySelector('.goal-picker-item') || document.getElementById('goalPickerCancelBtn'))?.focus(); });
 
     initInputMode();
   }
@@ -1452,6 +1240,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     document.getElementById('mainPage').classList.add('hidden');
     document.getElementById('timerPage').classList.remove('hidden');
     window.scrollTo?.({top:0,behavior:'instant'});
+    document.getElementById('startPauseBtn')?.focus?.({preventScroll:true});
     const saved = loadTimerData();
     timerHours = saved.hours ?? 0; timerMinutes = saved.minutes ?? 0; timerSeconds = saved.seconds ?? 0;
     totalSeconds = timerHours * 3600 + timerMinutes * 60 + timerSeconds;
@@ -1492,6 +1281,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     GoalsModule.renderGoals(); GoalsModule.updateMainProgress();
     if (typeof window.hideFocusModeBanner === 'function') window.hideFocusModeBanner();
     window.scrollTo?.({top:mainPageScrollY,behavior:'instant'});
+    document.getElementById('coffeeCup')?.focus?.({preventScroll:true});
     document.dispatchEvent(new Event('letsfocus:sessionchange'));
   }
 
@@ -1671,7 +1461,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       if (!el) return;
 
       el.style.cursor = 'pointer';
-      el.title = 'Click to edit';
+      el.title = 'Edit with Enter or Space';
 
       let editBuffer = '';
       let isEditing = false;
@@ -1713,7 +1503,10 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       el.addEventListener('click', (e) => { e.stopPropagation(); if (!isEditing) enterEdit(); });
 
       el.addEventListener('keydown', (e) => {
-        if (!isEditing) return;
+        if (!isEditing) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enterEdit(); }
+          return;
+        }
         if (e.key >= '0' && e.key <= '9') {
           e.preventDefault();
           editBuffer += e.key;
@@ -1730,9 +1523,10 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
           editBuffer = editBuffer.slice(0, -1);
           el.textContent = editBuffer === '' ? pad(key === 'hours' ? timerHours : key === 'minutes' ? timerMinutes : timerSeconds) : pad(parseInt(editBuffer, 10));
         } else if (e.key === 'Enter' || e.key === 'Tab') {
-          e.preventDefault();
+          if (e.key === 'Enter') e.preventDefault();
           exitEdit();
         } else if (e.key === 'Escape') {
+          e.preventDefault();
           editBuffer = '';
           isEditing = false;
           el.classList.remove('timer-seg-editing');

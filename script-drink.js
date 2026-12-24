@@ -2197,7 +2197,7 @@ const DrinkModule = (function () {
 
   function showDrinkPicker() {
     const existing = document.getElementById('drinkPickerModal');
-    if (existing) { existing.remove(); return; }
+    if (existing) { if(typeof CafeA11y!=='undefined')CafeA11y.close(existing);existing.remove(); return; }
 
     // Base drinks always available; shop drinks only if owned
     const allDrinks = typeof CategoriesModule !== 'undefined' ? CategoriesModule.ALL_DRINKS : [];
@@ -2280,6 +2280,7 @@ const DrinkModule = (function () {
             _drinkSwapTimeout = null;
             if (scene) scene.style.animation = '';
             setDrink(d.id, preservedPct);
+            if(typeof CafeA11y!=='undefined')CafeA11y.close(modal);
             modal.remove();
           }, 400);
         });
@@ -2295,10 +2296,12 @@ const DrinkModule = (function () {
       _drinkSwapTimeout = null;
       const scene = document.getElementById('drinkScene');
       if (scene) scene.style.animation = '';
+      if(typeof CafeA11y!=='undefined')CafeA11y.close(modal);
       modal.remove();
     };
     box.querySelector('#drinkPickCancel').addEventListener('click', cancelPicker);
     modal.addEventListener('click', (e) => { if (e.target === modal) cancelPicker(); });
+    if(typeof CafeA11y!=='undefined')CafeA11y.open(modal,{label:'Choose your drink',cancel:cancelPicker,initial:'#drinkPickCancel'});
   }
 
   // ---- Bill Board ----
@@ -2322,7 +2325,7 @@ const DrinkModule = (function () {
       const cat = CategoriesModule.getByName(categoryName);
       if (cat && /^#[0-9a-f]{6}$/i.test(cat.color)) return cat.color;
     }
-    return DEFAULT_BILL_COLORS[Math.abs(Math.round(categoryName?.charCodeAt(0)||Math.random()*999)) % DEFAULT_BILL_COLORS.length];
+    return DEFAULT_BILL_COLORS[Math.abs(Math.round(categoryName?.charCodeAt(0)||0)) % DEFAULT_BILL_COLORS.length];
   }
 
   function hexToLightBill(hex) {
@@ -2330,200 +2333,151 @@ const DrinkModule = (function () {
     return `rgb(${Math.round(r*0.35+235*0.65)},${Math.round(g*0.35+228*0.65)},${Math.round(b*0.35+211*0.65)})`;
   }
 
+  // Clearing the board is a view filter; completed goal history remains intact.
+  let hideDoneBills = false;
+  const BILL_WIDTH = 96, BILL_HEIGHT = 72, BILL_GAP = 12;
+  function clampBillPosition(pos, boardWidth) {
+    const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+    return {x:Math.max(0,Math.min(Math.max(0,boardWidth-BILL_WIDTH-4),number(pos.x))), y:Math.max(12,number(pos.y))};
+  }
+  function boardPosition(pos, boardWidth, occupied) {
+    const inBounds=clampBillPosition(pos, boardWidth);
+    const collides=p=>occupied.some(o=>Math.abs(o.x-p.x)<BILL_WIDTH+4&&Math.abs(o.y-p.y)<BILL_HEIGHT+4);
+    if (!collides(inBounds)) return inBounds;
+    // Reflow colliding saved positions into available cells on narrow devices.
+    const columns=Math.max(1,Math.floor((boardWidth-8)/(BILL_WIDTH+BILL_GAP)));
+    for (let i=0;;i++) {
+      const candidate=clampBillPosition({x:4+(i%columns)*(BILL_WIDTH+BILL_GAP),y:12+Math.floor(i/columns)*(BILL_HEIGHT+BILL_GAP)},boardWidth);
+      if (!collides(candidate)) return candidate;
+    }
+  }
   function renderBillBoard() {
     const board = document.getElementById('billBoard');
     if (!board) return;
-    const goals = typeof GoalsModule !== 'undefined' ? GoalsModule.getGoals() : [];
-    board.innerHTML = '';
-
-    if (!goals.length) {
-      board.innerHTML = `<div class="bill-empty">Add goals to see them pinned here!</div>`;
-      return;
+    const focused = document.activeElement?.closest?.('.bill-square')?.dataset.goalId;
+    const allGoals = typeof GoalsModule !== 'undefined' ? GoalsModule.getGoals() : [];
+    const goals = hideDoneBills ? allGoals.filter(g=>!g.completed) : allGoals;
+    const toggle = document.getElementById('billBoardClearBtn');
+    if(toggle){
+      toggle.textContent=hideDoneBills?'Show Done':'Clear Done';
+      toggle.setAttribute('aria-pressed',String(hideDoneBills));
+      toggle.disabled=!hideDoneBills&&!allGoals.some(g=>g.completed);
     }
-
-    const positions = loadPositions();
-    const boardW = board.offsetWidth || board.parentElement?.offsetWidth || 400;
-    const boardH = Math.max(280, goals.length * 60);
-    board.style.height = boardH + 'px';
-    board.style.position = 'relative';
-    board.style.overflowY = 'auto';
-    board.style.overflowX = 'hidden';
-
-    goals.forEach((goal, idx) => {
-      const catColor = getCatColor(goal.category);
-      const lightColor = catColor.startsWith('#') ? hexToLightBill(catColor) : catColor;
-      const pinColor = catColor.startsWith('#') ? catColor : '#c0392b';
-
-      // Stable default position — grid layout
-      const cols = Math.max(2, Math.floor((boardW - 20) / 65));
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const defaultX = 12 + col * 65;
-      const defaultY = 20 + row * 75;
-
-      const pos = positions[goal.id] || { x: defaultX, y: defaultY };
-
-      const note = document.createElement('div');
-      note.className = `bill-square ${goal.completed ? 'bill-square-done' : ''}`;
-      note.dataset.goalId = goal.id;
-      note.title = goal.text + (goal.category ? ' · ' + goal.category : '');
-      note.style.cssText = `
-        position:absolute;
-        left:${pos.x}px; top:${pos.y}px;
-        width:52px; height:52px;
-        background:${lightColor};
-        border-radius:4px;
-        box-shadow: 2px 3px 8px rgba(0,0,0,0.35);
-        cursor:grab;
-        user-select:none;
-        transition: box-shadow 0.15s ease, transform 0.15s ease;
-        z-index:1;
-      `;
-
-      // Pin
-      note.innerHTML = `
-        <div class="bill-sq-pin" style="background:${pinColor}; box-shadow: 0 2px 4px rgba(0,0,0,0.4), inset 0 -1px 2px rgba(0,0,0,0.2);"></div>
-        ${goal.completed ? '<div class="bill-sq-check">✓</div>' : ''}
-      `;
-
-      // Double-click to toggle done
-      note.addEventListener('dblclick', (e) => {
-        e.stopPropagation();
-        const g = GoalsModule.getGoals().find(g => String(g.id) === String(goal.id));
-        if (!g) return;
-        g.completed = !g.completed;
-        if (g.subgoals) g.subgoals.forEach(sg => sg.completed = g.completed);
-        GoalsModule.updateMainProgress(); GoalsModule.renderGoals(); GoalsModule.renderDeadlinesTab();
-        renderBillBoard();
+    const boardWidth=board.clientWidth || board.offsetWidth || board.parentElement?.offsetWidth;
+    // Calls during list-view saves must not calculate coordinates from a hidden board.
+    if (!boardWidth) return;
+    board.replaceChildren();
+    if (!goals.length) {
+      board.style.height='280px';
+      const empty=document.createElement('p');empty.className='bill-empty';
+      empty.textContent=allGoals.length?'Completed goals are hidden. Choose Show Done to see them.':'Add goals to see them pinned here!';
+      board.append(empty); return;
+    }
+    const positions = loadPositions(), occupied=[];
+    const columns = Math.max(1,Math.floor((boardWidth-8)/(BILL_WIDTH+BILL_GAP)));
+    let boardHeight=Math.max(280,24+Math.ceil(goals.length/columns)*(BILL_HEIGHT+BILL_GAP));
+    board.style.position='relative'; board.style.overflowY='auto'; board.style.overflowX='hidden';
+    goals.forEach((goal,idx)=>{
+      const catColor=getCatColor(goal.category);
+      const lightColor=catColor.startsWith('#')?hexToLightBill(catColor):catColor;
+      const pinColor=catColor.startsWith('#')?catColor:'#c0392b';
+      const fallback={x:4+(idx%columns)*(BILL_WIDTH+BILL_GAP),y:12+Math.floor(idx/columns)*(BILL_HEIGHT+BILL_GAP)};
+      const pos=boardPosition(positions[goal.id]||fallback,boardWidth,occupied);
+      occupied.push(pos);
+      boardHeight=Math.max(boardHeight,pos.y+BILL_HEIGHT+20);
+      const note=document.createElement('button');
+      note.type='button';note.className='bill-square'+(goal.completed?' bill-square-done':'');note.dataset.goalId=goal.id;
+      note.title=goal.text;note.setAttribute('aria-label',`${goal.text}${goal.completed?', completed':''}. Open note details`);
+      note.setAttribute('aria-expanded','false');
+      note.style.cssText=`left:${pos.x}px;top:${pos.y}px;background:${lightColor};`;
+      const pin=document.createElement('span');pin.className='bill-sq-pin';pin.style.background=pinColor;pin.setAttribute('aria-hidden','true');
+      const text=document.createElement('span');text.className='bill-note-label';text.textContent=goal.text;
+      const state=document.createElement('span');state.className='bill-note-state';state.textContent=goal.completed?'✓ Done':'Open';state.setAttribute('aria-hidden','true');
+      note.append(pin,text,state);
+      const move=(x,y,save=true)=>{
+        const next=clampBillPosition({x,y},boardWidth);
+        note.style.left=next.x+'px';note.style.top=next.y+'px';
+        if(next.y+BILL_HEIGHT+20>boardHeight){boardHeight=next.y+BILL_HEIGHT+20;board.style.height=boardHeight+'px';}
+        if(save){const current=loadPositions();current[goal.id]=next;savePositions(current);}
+      };
+      const moveBy=(dx,dy)=>move(parseFloat(note.style.left)+dx,parseFloat(note.style.top)+dy);
+      let drag=null,wasDragged=false;
+      note.addEventListener('pointerdown',e=>{
+        if(e.button!==0)return;
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:parseFloat(note.style.left),top:parseFloat(note.style.top)};
+        wasDragged=false;
+        note.setPointerCapture?.(e.pointerId);
       });
-
-      // Free drag
-      let dragging = false, startX, startY, origX, origY;
-      note.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        dragging = true;
-        startX = e.clientX; startY = e.clientY;
-        origX = parseInt(note.style.left); origY = parseInt(note.style.top);
-        note.style.cursor = 'grabbing';
-        note.style.zIndex = '100';
-        note.style.boxShadow = '4px 6px 16px rgba(0,0,0,0.5)';
-        note.style.transform = 'scale(1.08) rotate(2deg)';
-        e.preventDefault();
+      note.addEventListener('pointermove',e=>{
+        if(!drag||e.pointerId!==drag.id)return;
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        if(Math.abs(dx)+Math.abs(dy)<8&&!wasDragged)return;
+        wasDragged=true;note.classList.add('bill-dragging');move(drag.left+dx,drag.top+dy,false);
       });
-      document.addEventListener('mousemove', (e) => {
-        if (!dragging) return;
-        const dx = e.clientX - startX, dy = e.clientY - startY;
-        const nx = Math.max(0, Math.min(boardW - 56, origX + dx));
-        const ny = Math.max(0, origY + dy);
-        note.style.left = nx + 'px'; note.style.top = ny + 'px';
-        // Expand board height if dragged down
-        if (ny + 60 > board.scrollHeight) board.style.height = (ny + 80) + 'px';
+      const finish=e=>{
+        if(!drag||e.pointerId!==drag.id)return;
+        if(wasDragged)move(parseFloat(note.style.left),parseFloat(note.style.top));
+        drag=null;note.classList.remove('bill-dragging');
+        if(note.hasPointerCapture?.(e.pointerId))note.releasePointerCapture(e.pointerId);
+        setTimeout(()=>{wasDragged=false;},0);
+      };
+      note.addEventListener('pointerup',finish);note.addEventListener('pointercancel',finish);
+      note.addEventListener('click',e=>{
+        if(wasDragged){wasDragged=false;e.preventDefault();return;}
+        showBillPopover(goal,note,moveBy);
       });
-      document.addEventListener('mouseup', () => {
-        if (!dragging) return;
-        dragging = false;
-        note.style.cursor = 'grab';
-        note.style.zIndex = '1';
-        note.style.boxShadow = '2px 3px 8px rgba(0,0,0,0.35)';
-        note.style.transform = '';
-        // Save position
-        const p = loadPositions();
-        p[goal.id] = { x: parseInt(note.style.left), y: parseInt(note.style.top) };
-        savePositions(p);
+      note.addEventListener('dblclick',()=>{
+        GoalsModule.setGoalCompleted(goal.id,!goal.completed);renderBillBoard();
       });
-
-      // Touch drag
-      note.addEventListener('touchstart', (e) => {
-        const t = e.touches[0];
-        startX = t.clientX; startY = t.clientY;
-        origX = parseInt(note.style.left); origY = parseInt(note.style.top);
-        note.style.zIndex = '100'; note.style.transform = 'scale(1.08)';
-        dragging = true;
-      }, { passive: true });
-      note.addEventListener('touchmove', (e) => {
-        if (!dragging) return;
-        const t = e.touches[0];
-        const nx = Math.max(0, Math.min(boardW - 56, origX + t.clientX - startX));
-        const ny = Math.max(0, origY + t.clientY - startY);
-        note.style.left = nx + 'px'; note.style.top = ny + 'px';
-        e.preventDefault();
-      }, { passive: false });
-      note.addEventListener('touchend', () => {
-        dragging = false; note.style.zIndex = '1'; note.style.transform = '';
-        const p = loadPositions();
-        p[goal.id] = { x: parseInt(note.style.left), y: parseInt(note.style.top) };
-        savePositions(p);
+      note.addEventListener('keydown',e=>{
+        const step={ArrowUp:[0,-24],ArrowDown:[0,24],ArrowLeft:[-24,0],ArrowRight:[24,0]}[e.key];
+        if(step){e.preventDefault();moveBy(...step);}
       });
-
-      // Single click → show detail popover
-      note.addEventListener('click', (e) => {
-        e.stopPropagation();
-        showBillPopover(goal, note);
-      });
-
-      board.appendChild(note);
+      board.append(note);
     });
+    board.style.height=boardHeight+'px';
+    if(focused) ([...board.querySelectorAll('.bill-square')].find(note=>note.dataset.goalId===focused)||toggle)?.focus?.({preventScroll:true});
   }
 
-  function showBillPopover(goal, noteEl) {
-    document.getElementById('billPopover')?.remove();
-    const board = noteEl.closest('.bill-board-corkboard');
-    if (!board) return;
-
-    const subDone  = (goal.subgoals || []).filter(s => s.completed).length;
-    const subTotal = (goal.subgoals || []).length;
-
-    const pop = document.createElement('div');
-    pop.id = 'billPopover';
-    pop.className = 'bill-popover';
-    pop.innerHTML = `
-      <button class="bill-pop-close">✕</button>
-      <div class="bill-pop-title">${escapeHTML(goal.text)}</div>
-      ${goal.category ? `<span class="bill-pop-cat">${escapeHTML(goal.category)}</span>` : ''}
-      ${goal.deadline ? `<div class="bill-pop-deadline">📅 ${new Date(goal.deadline + 'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>` : ''}
-      ${subTotal ? `<div class="bill-pop-sub">${subDone}/${subTotal} subgoals done</div>` : ''}
-      ${subTotal ? `<div class="bill-pop-sublist">${(goal.subgoals||[]).map(sg =>
-        `<div class="bill-pop-subitem${sg.completed ? ' done' : ''}">${sg.completed ? '✓' : '○'} ${escapeHTML(sg.text)}</div>`
-      ).join('')}</div>` : ''}
-      <button class="bill-pop-done-btn">${goal.completed ? '↩ Mark Undone' : '✓ Mark Done'}</button>
-    `;
-
-    const boardRect = board.getBoundingClientRect();
-    const noteRect  = noteEl.getBoundingClientRect();
-    const left = Math.min(noteRect.left - boardRect.left + 64, boardRect.width - 230);
-    const top  = noteRect.top - boardRect.top - 8;
-    pop.style.cssText = `position:absolute;left:${Math.max(4,left)}px;top:${Math.max(4,top)}px;z-index:500;`;
-    board.appendChild(pop);
-
-    pop.querySelector('.bill-pop-close').addEventListener('click', (e) => {
-      e.stopPropagation(); pop.remove();
+  function showBillPopover(goal,noteEl,moveBy) {
+    const previous=document.getElementById('billPopover');
+    if(previous){previous.remove();document.querySelectorAll('.bill-square[aria-expanded=true]').forEach(note=>note.setAttribute('aria-expanded','false'));}
+    const board=noteEl.closest('.bill-board-corkboard');if(!board)return;
+    const subDone=(goal.subgoals||[]).filter(s=>s.completed).length,subTotal=(goal.subgoals||[]).length;
+    const pop=document.createElement('div');pop.id='billPopover';pop.className='bill-popover';
+    pop.setAttribute('role','group');pop.setAttribute('aria-label',`Details for ${goal.text}`);
+    pop.innerHTML=`
+      <button class="bill-pop-close" aria-label="Close note details">✕</button>
+      <h3 class="bill-pop-title">${escapeHTML(goal.text)}</h3>
+      ${goal.category?`<span class="bill-pop-cat">${escapeHTML(goal.category)}</span>`:''}
+      ${goal.deadline?`<div class="bill-pop-deadline">📅 ${new Date(goal.deadline+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>`:''}
+      ${subTotal?`<div class="bill-pop-sub">${subDone}/${subTotal} subgoals done</div>`:''}
+      ${subTotal?`<div class="bill-pop-sublist">${goal.subgoals.map(sg=>`<div class="bill-pop-subitem${sg.completed?' done':''}">${sg.completed?'✓':'○'} ${escapeHTML(sg.text)}</div>`).join('')}</div>`:''}
+      <button class="bill-pop-done-btn">${goal.completed?'↩ Mark Undone':'✓ Mark Done'}</button>
+      <div class="bill-move-buttons" aria-label="Move note">
+        <button data-move="up" aria-label="Move note up">↑</button><button data-move="left" aria-label="Move note left">←</button>
+        <button data-move="right" aria-label="Move note right">→</button><button data-move="down" aria-label="Move note down">↓</button>
+      </div>`;
+    const close=(restore=true)=>{pop.remove();noteEl.setAttribute('aria-expanded','false');document.removeEventListener('click',outside);if(restore&&noteEl.isConnected)noteEl.focus();};
+    const outside=e=>{if(!pop.isConnected||(!pop.contains(e.target)&&e.target!==noteEl&&!noteEl.contains(e.target)))close(false);};
+    const place=()=>{
+      const width=board.clientWidth;
+      const popupWidth=Math.min(240,Math.max(0,width-12));
+      const left=Math.max(6,Math.min(parseFloat(noteEl.style.left)+BILL_WIDTH+8,width-popupWidth-6));
+      pop.style.cssText=`position:absolute;left:${left}px;top:${Math.max(8,parseFloat(noteEl.style.top)-8)}px;width:${popupWidth}px;z-index:500;`;
+    };
+    place();board.append(pop);noteEl.setAttribute('aria-expanded','true');
+    pop.querySelector('.bill-pop-close').addEventListener('click',e=>{e.stopPropagation();close();});
+    pop.querySelector('.bill-pop-done-btn').addEventListener('click',e=>{
+      e.stopPropagation();close();GoalsModule.setGoalCompleted(goal.id,!goal.completed);renderBillBoard();
     });
-    pop.querySelector('.bill-pop-done-btn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const g = GoalsModule.getGoals().find(x => String(x.id) === String(goal.id));
-      if (!g) return;
-      g.completed = !g.completed;
-      if (g.subgoals) g.subgoals.forEach(sg => sg.completed = g.completed);
-      GoalsModule.updateMainProgress();
-      GoalsModule.renderGoals();
-      renderBillBoard();
-      pop.remove();
-    });
-
-    setTimeout(() => {
-      document.addEventListener('click', function h(e) {
-        if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', h); }
-      });
-    }, 10);
+    pop.querySelectorAll('[data-move]').forEach(button=>button.onclick=()=>{const delta={up:[0,-24],down:[0,24],left:[-24,0],right:[24,0]}[button.dataset.move];moveBy(...delta);place();});
+    pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});
+    pop.querySelector('.bill-pop-done-btn').focus();
+    setTimeout(()=>{if(pop.isConnected)document.addEventListener('click',outside);},0);
   }
-
   function clearDoneBills() {
-    if (typeof GoalsModule === 'undefined') return;
-    const goals = GoalsModule.getGoals();
-    const positions = loadPositions();
-    goals.filter(g => g.completed).forEach(g => delete positions[g.id]);
-    savePositions(positions);
-    renderBillBoard();
+    hideDoneBills=!hideDoneBills;renderBillBoard();
   }
 
   // ---- Init ----
@@ -2531,6 +2485,11 @@ const DrinkModule = (function () {
     // Drink swap button
     document.getElementById('drinkSwapBtn')?.addEventListener('click', showDrinkPicker);
 
+    const board=document.getElementById('billBoard');
+    if(board && typeof ResizeObserver!=='undefined'){
+      let previousWidth=0;
+      new ResizeObserver(entries=>{const width=entries[0].target.clientWidth;if(width>0&&width!==previousWidth){previousWidth=width;renderBillBoard();}}).observe(board);
+    }
     // Bill board clear button
     document.getElementById('billBoardClearBtn')?.addEventListener('click', clearDoneBills);
 

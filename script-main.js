@@ -193,7 +193,7 @@ function showCoffeeShopClosing() {
     <!-- Session Notes -->
     <div id="csco-notes" style="opacity:0;width:100%;max-width:400px;padding:0 24px;">
       <div style="font-family:'Playfair Display',serif;font-size:0.8rem;color:rgba(212,165,116,0.7);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">✍️ What did you accomplish?</div>
-      <textarea id="csco-notes-input" placeholder="Jot down what you got done this session…" style="width:100%;min-height:72px;background:rgba(255,255,255,0.06);border:1.5px solid rgba(212,165,116,0.25);border-radius:12px;padding:10px 14px;color:#f5e8d0;font-family:'Source Sans Pro',sans-serif;font-size:0.9rem;resize:vertical;outline:none;box-sizing:border-box;"></textarea>
+      <textarea id="csco-notes-input" aria-label="Session notes" placeholder="Jot down what you got done this session…" style="width:100%;min-height:72px;background:rgba(255,255,255,0.06);border:1.5px solid rgba(212,165,116,0.25);border-radius:12px;padding:10px 14px;color:#f5e8d0;font-family:'Source Sans Pro',sans-serif;font-size:0.9rem;resize:vertical;outline:none;box-sizing:border-box;"></textarea>
     </div>
 
     <div id="csco-btns">
@@ -217,8 +217,8 @@ function showCoffeeShopClosing() {
   setTimeout(() => { signWrap.style.animation = 'signSettle 1.2s ease-out forwards'; }, 2300);
   setTimeout(() => { signWrap.style.animation = 'signIdle 3s ease-in-out infinite'; }, 3600);
   setTimeout(() => { quoteEl.style.animation = 'quoteReveal 0.7s ease-out forwards'; }, 3800);
-  setTimeout(() => { if (notesEl) { notesEl.style.animation = 'quoteReveal 0.6s ease-out forwards'; } }, 4300);
-  setTimeout(() => { btnsEl.style.animation = 'btnsFadeIn 0.6s ease-out forwards'; }, 4800);
+  // Actions remain visible and operable while the coffee sign animates.
+  notesEl.style.opacity='1';btnsEl.style.opacity='1';
 
   const saveNotes = () => {
     const text = overlay.querySelector('#csco-notes-input')?.value?.trim();
@@ -230,8 +230,11 @@ function showCoffeeShopClosing() {
     }
   };
 
+  let closingDismissed=false;
   const dismiss = () => {
+    if(closingDismissed)return;closingDismissed=true;
     saveNotes();
+    if(typeof CafeA11y!=='undefined')CafeA11y.close(overlay);
     overlay.style.opacity = '0';
     overlay.style.transition = 'opacity 0.4s ease';
     setTimeout(() => overlay.remove(), 400);
@@ -240,6 +243,7 @@ function showCoffeeShopClosing() {
     dismiss(); setTimeout(() => document.getElementById('coffeeCup')?.click(), 420);
   });
   overlay.querySelector('#csco-back-goals').addEventListener('click', dismiss);
+  if(typeof CafeA11y!=='undefined')CafeA11y.open(overlay,{label:'Café closing time',cancel:dismiss,initial:'#csco-back-goals'});
 }
 
 // ---- Main init ----
@@ -249,13 +253,19 @@ document.addEventListener('DOMContentLoaded', function() {
   function initHandwriting() {
     const container = document.getElementById('welcome-container');
     if (!container) return;
-    container.innerHTML = '';
-    if (typeof Vara !== 'undefined') {
-      new Vara('#welcome-container',
-        'https://cdn.jsdelivr.net/npm/vara@1.4.0/fonts/Satisfy/SatisfySL.json',
-        [{ text: 'Welcome', fontSize: 24, strokeWidth: 2, color: '#ffffff', duration: 2500, textAlign: 'center', letterSpacing: 6 }],
-        { strokeWidth: 2, fontSize: 24, autoAnimation: true }
-      );
+    container.innerHTML = '<span>LetsFocus</span>';
+    if (typeof Vara !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const brand=container.firstChild;
+      const art=document.createElement('div');art.id='welcome-art';art.setAttribute('aria-hidden','true');container.append(art);
+      const reveal=new MutationObserver(()=>{if(art.querySelector('svg')){reveal.disconnect();brand.classList.add('visually-hidden-brand');art.classList.add('welcome-art-ready');}});
+      reveal.observe(art,{childList:true,subtree:true});
+      try{
+        new Vara('#welcome-art',
+          'https://cdn.jsdelivr.net/npm/vara@1.4.0/fonts/Satisfy/SatisfySL.json',
+          [{ text: 'LetsFocus', fontSize: 24, strokeWidth: 2, color: '#ffffff', duration: 1800, textAlign: 'center', letterSpacing: 3 }],
+          { strokeWidth: 2, fontSize: 24, autoAnimation: true });
+      }catch{reveal.disconnect();art.remove();}
+      setTimeout(()=>reveal.disconnect(),5000);
     }
   }
   initHandwriting();
@@ -497,10 +507,12 @@ document.addEventListener('letsfocus:ready', function() {
     document.getElementById('mainPage').classList.add('hidden');
     document.getElementById('shopPage').classList.remove('hidden');
     if (typeof ShopModule !== 'undefined') ShopModule.renderShopTab();
+    document.getElementById('backFromShop')?.focus();
   }
   function closeShopPage() {
     document.getElementById('shopPage').classList.add('hidden');
     document.getElementById('mainPage').classList.remove('hidden');
+    document.getElementById('openShopPageBtn')?.focus();
   }
   document.getElementById('openShopPageBtn')?.addEventListener('click', openShopPage);
   document.getElementById('backFromShop')?.addEventListener('click', closeShopPage);

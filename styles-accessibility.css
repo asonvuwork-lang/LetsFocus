@@ -1,0 +1,69 @@
+/* Focus without sacrificing the espresso-and-cream café visual language. */
+:is(button,[role=button],input,select,textarea,summary,[tabindex]):focus-visible { outline:3px solid #8b572b; outline-offset:3px; }
+:is(.timer-confirm-overlay,.timer-page,#shopPage) :is(button,[role=button],input,[tabindex]):focus-visible { outline-color:#ffdb9e; }
+.timer-confirm-content { background:#403025; }
+.goal-picker-empty,.timer-input-hint { color:#f4dfc2; }
+.selected-goal-preview { color:#fff2dc; background:#634a36; overflow-wrap:anywhere; }
+.goal-picker-item { width:100%; text-align:left; border-radius:12px; min-height:44px; }
+.goal-picker-text { overflow-wrap:anywhere; min-width:0; }
+.timer-confirm-overlay .timer-config-desktop { display:flex !important; }
+.timer-confirm-overlay .timer-config-touch { display:none !important; }
+.timer-confirm-overlay .timer-input-hint { display:block; }
+.timer-confirm-overlay .time-segment-box { appearance:textfield; min-width:0; padding:clamp(4px,2vw,12px); font-size:clamp(1.65rem,6vw,4.8rem); cursor:text; }
+.time-segment-box::-webkit-inner-spin-button,.time-segment-box::-webkit-outer-spin-button { appearance:none; margin:0; }
+#timerHours,#timerMinutes,#timerSeconds { cursor:pointer; }
+#welcome-container>span { color:#fff7e9; font:600 1.1rem 'Playfair Display',serif; }
+.ntb-volume-slider { height:24px; background:transparent; }
+.ntb-volume-slider:focus-visible { outline:2px solid #a46b39; outline-offset:1px; }
+.ntb-wrap:not(.slider-visible) .ntb-volume-row { visibility:hidden; }
+.ntb-wrap.slider-visible .ntb-volume-row { max-height:36px; }
+@media(prefers-reduced-motion:reduce) { .timer-confirm-overlay,.timer-confirm-content,.time-segment-box,.goal-picker-item { animation:none!important; transition:none!important; } }
+/* Native controls retain the appearance of their previous Café cards and chips. */
+.goal-content { flex-wrap:wrap; gap:5px; }
+button.goal-text { min-width:0; text-align:left; border:0; background:none; padding:5px 2px; cursor:pointer; overflow-wrap:anywhere; }
+.goal-checkbox { flex:none; width:24px; height:24px; margin-right:4px; }
+.goal-move-actions { display:flex; gap:8px; flex-wrap:wrap; padding:6px 0; }
+.goal-move-actions button { background:#fff7e9; color:#513722; padding:8px 12px; border:1px solid #ad9070; border-radius:8px; }
+.goal-move-actions button:disabled { opacity:.5; cursor:default; }
+.sort-option { display:block; width:100%; text-align:left; font:inherit; background:transparent; color:#4a3429; border:0; cursor:pointer; }
+.filter-tag,.category-tag { min-height:36px; }
+button.deadline-badge { font:inherit; min-height:32px; cursor:pointer; }
+.goal-content .goal-deadline-wrap { flex-wrap:wrap; }
+@media(max-width:600px) {
+  .goal-content .goal-text { min-width:65px; }
+  .goal-content .goal-category { margin-left:0; max-width:100%; overflow-wrap:anywhere; }
+}
+/* Order board remains a tactile, pinned-note surface with readable labels. */
+.bill-board-corkboard .bill-square { position:absolute; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:4px; width:96px; height:72px; padding:8px; text-align:left; border:1px solid #90765a; border-radius:5px; color:#34251b; font:600 .86rem/1.2 'Source Sans Pro',sans-serif; box-shadow:2px 3px 8px #38271844; touch-action:none; }
+.bill-board-corkboard .bill-square:hover { transform:none!important; }
+.bill-note-label { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; width:100%; }
+.bill-note-state { font-size:.72rem; color:#493b2a; }
+.bill-board-corkboard .bill-square-done { opacity:1!important; filter:none; }
+.bill-square-done .bill-note-label { text-decoration:line-through; }
+.bill-board-corkboard .bill-dragging { z-index:100; cursor:grabbing; }
+.bill-board-corkboard .bill-popover { max-width:min(240px,100%); min-width:0; overflow-wrap:anywhere; }
+.bill-board-corkboard .bill-pop-close { width:30px; height:30px; min-height:30px; }
+.bill-move-buttons { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-top:10px; }
+.bill-move-buttons button { width:100%; min-height:36px; background:#fff7e9; color:#513722; border:1px solid #ad9070; border-radius:6px; }
+.bill-pop-sub,.bill-pop-deadline,.bill-pop-cat { color:#62472f; }
+.cat-color-swatch { min-width:28px; min-height:28px; padding:0; cursor:pointer; }
+button.cat-drink-selected { text-align:left; width:100%; min-height:44px; font:inherit; }
+.cat-editor-modal .cat-drink-sel-rarity,.cat-editor-modal .cat-drink-section-header,#drinkPickerModal .cat-drink-section-header,#drinkPickerModal .cat-drink-sel-rarity { color:#684a32!important; }
+#drinkPickerModal #drinkPickCancel { min-height:44px; color:#65452d!important; }
+#earlyShiftModal>div { max-height:calc(100dvh - 40px);overflow-y:auto; }
+.cat-editor-modal,.templates-modal { overflow:auto;max-height:calc(100dvh - 32px); }
+.time-segment-box:disabled { opacity:.65; cursor:default; }
+body :is(#coffeeShopClosingOverlay,#levelUpOverlay) :is(button,textarea):focus-visible { outline:3px solid #ffdb9e;outline-offset:3px; }
+#coffeeShopClosingOverlay,#levelUpOverlay { overflow-y:auto; padding:16px; }
+@media(max-height:640px) {
+  #coffeeShopClosingOverlay,#levelUpOverlay { justify-content:flex-start!important; gap:12px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #coffeeShopClosingOverlay *,#levelUpOverlay * { animation:none!important;transition:none!important; }
+  #coffeeShopClosingOverlay #csco-quote,#levelUpOverlay #lu-text { opacity:1!important; }
+  #coffeeShopClosingOverlay #csco-sign-inner,#levelUpOverlay #lu-badge-inner { transform:rotateY(180deg)!important; }
+}
+#welcome-container { position:relative; }
+#welcome-art { position:absolute; inset:0; opacity:0; pointer-events:none; }
+#welcome-art.welcome-art-ready { opacity:1; }
+.visually-hidden-brand { clip-path:inset(50%); position:absolute; width:1px; height:1px; overflow:hidden; }

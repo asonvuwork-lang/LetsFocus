@@ -182,8 +182,8 @@ const CategoriesModule = (function () {
         </div>
       </div>
       <div class="cat-row-actions">
-        <button class="cat-row-btn edit-btn" title="Edit">✏️</button>
-        <button class="cat-row-btn delete-btn" title="Delete">🗑</button>
+        <button class="cat-row-btn edit-btn" aria-label="Edit ${escapeHTML(cat.name)}" title="Edit">✏️</button>
+        <button class="cat-row-btn delete-btn" aria-label="Delete ${escapeHTML(cat.name)}" title="Delete">🗑</button>
       </div>
     `;
 
@@ -219,25 +219,25 @@ const CategoriesModule = (function () {
       <div class="cat-editor-modal cat-editor-modal-wide">
         <h3 class="cat-editor-title">${isNew ? '+ New Category' : '✏️ Edit Category'}</h3>
 
-        <label class="cat-editor-label">Name</label>
+        <label class="cat-editor-label" for="catNameInput">Name</label>
         <input class="cat-editor-input" id="catNameInput" type="text" value="${escapeHTML(current.name)}" placeholder="e.g. Study, Work, Fitness…" maxlength="30">
 
-        <label class="cat-editor-label">Color</label>
+        <label class="cat-editor-label" for="catColorPicker">Color</label>
         <div class="cat-color-row">
           <input type="color" id="catColorPicker" value="${escapeHTML(current.color)}" class="cat-color-native">
           <div class="cat-color-presets">
             ${['#5a8a6a','#6b4423','#c17f3a','#7a5c8a','#4a7a8a','#8a6a5a','#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085']
-              .map(c => `<div class="cat-color-swatch ${c === current.color ? 'active' : ''}" data-color="${c}" style="background:${c}"></div>`).join('')}
+              .map(c => `<button type="button" class="cat-color-swatch ${c === current.color ? 'active' : ''}" data-color="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c===current.color}"></button>`).join('')}
           </div>
         </div>
 
-        <label class="cat-editor-label">Session Drink</label>
-        <div class="cat-drink-selected" id="catDrinkSelected">
+        <label class="cat-editor-label" for="catDrinkSelected">Session Drink</label>
+        <button type="button" class="cat-drink-selected" id="catDrinkSelected" aria-expanded="false" aria-controls="catDrinkCatalogue">
           <span class="cat-drink-sel-emoji">${currentDrinkEntry.emoji}</span>
           <span class="cat-drink-sel-name">${currentDrinkEntry.label}</span>
           <span class="cat-drink-sel-rarity" style="color:${RARITY_STYLE[currentDrinkEntry.rarity].chalk}">${RARITY_STYLE[currentDrinkEntry.rarity].label}</span>
-          <span class="cat-drink-sel-arrow">▼</span>
-        </div>
+          <span class="cat-drink-sel-arrow" aria-hidden="true">▼</span>
+        </button>
         <div class="cat-drink-catalogue hidden" id="catDrinkCatalogue">
           ${rarityOrder.map(rarity => `
             <div class="cat-drink-section">
@@ -272,6 +272,8 @@ const CategoriesModule = (function () {
     `;
 
     document.body.appendChild(modal);
+    const closeEditor=()=>{if(typeof CafeA11y!=='undefined')CafeA11y.close(modal);modal.remove();};
+    if(typeof CafeA11y!=='undefined')CafeA11y.open(modal,{label:isNew?'New category':'Edit category',cancel:closeEditor,initial:'#catNameInput'});
 
     // ── Color picker ──
     const colorPicker = modal.querySelector('#catColorPicker');
@@ -280,13 +282,13 @@ const CategoriesModule = (function () {
 
     colorPicker.addEventListener('input', (e) => {
       chosenColor = e.target.value;
-      swatches.forEach(s => s.classList.toggle('active', s.dataset.color === chosenColor));
+      swatches.forEach(s => {s.classList.toggle('active', s.dataset.color === chosenColor);s.setAttribute('aria-pressed',String(s.dataset.color===chosenColor));});
     });
     swatches.forEach(s => {
       s.addEventListener('click', () => {
         chosenColor = s.dataset.color;
         colorPicker.value = chosenColor;
-        swatches.forEach(sw => sw.classList.toggle('active', sw.dataset.color === chosenColor));
+        swatches.forEach(sw => {sw.classList.toggle('active', sw.dataset.color === chosenColor);sw.setAttribute('aria-pressed',String(sw.dataset.color===chosenColor));});
       });
     });
 
@@ -297,11 +299,13 @@ const CategoriesModule = (function () {
 
     drinkSelected.addEventListener('click', () => {
       drinkCatalogue.classList.toggle('hidden');
+      drinkSelected.setAttribute('aria-expanded',String(!drinkCatalogue.classList.contains('hidden')));
       drinkSelected.querySelector('.cat-drink-sel-arrow').textContent =
         drinkCatalogue.classList.contains('hidden') ? '▼' : '▲';
     });
 
     modal.querySelectorAll('.cat-drink-catalogue-btn').forEach(btn => {
+      btn.setAttribute('aria-pressed',String(btn.dataset.id===chosenDrink));
       btn.addEventListener('click', () => {
         chosenDrink = btn.dataset.id;
         // Update selected display
@@ -311,9 +315,10 @@ const CategoriesModule = (function () {
         drinkSelected.querySelector('.cat-drink-sel-rarity').textContent  = rs.label;
         drinkSelected.querySelector('.cat-drink-sel-rarity').style.color = rs.chalk;
         // Mark active
-        modal.querySelectorAll('.cat-drink-catalogue-btn').forEach(b => b.classList.toggle('active', b.dataset.id === chosenDrink));
+        modal.querySelectorAll('.cat-drink-catalogue-btn').forEach(b => {b.classList.toggle('active', b.dataset.id === chosenDrink);b.setAttribute('aria-pressed',String(b.dataset.id===chosenDrink));});
         // Close catalogue
         drinkCatalogue.classList.add('hidden');
+        drinkSelected.setAttribute('aria-expanded','false');drinkSelected.focus();
         drinkSelected.querySelector('.cat-drink-sel-arrow').textContent = '▼';
       });
     });
@@ -321,15 +326,16 @@ const CategoriesModule = (function () {
     // ── Stage picker ──
     let chosenStage = currentStage;
     modal.querySelectorAll('.cat-stage-btn').forEach(btn => {
+      btn.setAttribute('aria-pressed',String(btn.dataset.stage===chosenStage));
       btn.addEventListener('click', () => {
         chosenStage = btn.dataset.stage;
-        modal.querySelectorAll('.cat-stage-btn').forEach(b => b.classList.toggle('active', b.dataset.stage === chosenStage));
+        modal.querySelectorAll('.cat-stage-btn').forEach(b => {b.classList.toggle('active', b.dataset.stage === chosenStage);b.setAttribute('aria-pressed',String(b.dataset.stage===chosenStage));});
       });
     });
 
     // ── Modal actions ──
-    modal.querySelector('.cat-editor-cancel').addEventListener('click', () => modal.remove());
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    modal.querySelector('.cat-editor-cancel').addEventListener('click', closeEditor);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeEditor(); });
 
     modal.querySelector('.cat-editor-save').addEventListener('click', () => {
       const name = modal.querySelector('#catNameInput').value.trim();
@@ -338,8 +344,9 @@ const CategoriesModule = (function () {
         ? [...cats, { id: current.id, name, color: chosenColor, drink: chosenDrink, stage: chosenStage }]
         : cats.map(c => c.id === current.id ? { ...c, name, color: chosenColor, drink: chosenDrink, stage: chosenStage } : c);
       save(updated);
-      modal.remove();
+      closeEditor();
       renderTab();
+      document.getElementById('catAddBtn')?.focus();
       if (typeof GoalsModule !== 'undefined') GoalsModule.renderGoals();
     });
   }
@@ -356,8 +363,8 @@ const CategoriesModule = (function () {
     const rules = cats.map(cat => {
       const name = CSS.escape(String(cat.name));
       const color = /^#[0-9a-f]{6}$/i.test(cat.color) ? cat.color : "#8b6f47";
-      return `.goal-category[data-cat="${name}"] { background: ${color}22; color: ${color}; border-color: ${color}55; }
-              .filter-tag[data-cat="${name}"].active { background: ${color}33; color: ${color}; border-color: ${color}; }
+      return `.goal-category[data-cat="${name}"] { background: ${color}22; color: #4a3429; border-color: ${color}55; }
+              .filter-tag[data-cat="${name}"].active { background: ${color}33; color: #4a3429; border-color: ${color}; }
               .cat-bill[data-cat="${name}"] { background: ${color}18; border-color: ${color}44; }`;
     }).join('\n');
     styleEl.textContent = rules;
