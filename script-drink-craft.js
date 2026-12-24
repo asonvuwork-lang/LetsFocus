@@ -60,13 +60,15 @@ const DrinkCraft=(()=>{
     cup:{path:'M-49 0 Q-46 54 -27 66 Q0 74 27 66 Q46 54 49 0 Z',height:68,width:49,handle:true,foot:false},
     glass:{path:'M-42 0 L-32 80 Q0 88 32 80 L42 0 Z',height:84,width:42,handle:false,foot:false},
     tall:{path:'M-41 0 L-31 119 Q0 126 31 119 L41 0Z',height:123,width:41,handle:false,foot:false},
-    bowl:{path:'M-58 0 Q-49 38 -18 45 L-18 53 H18 V45 Q49 38 58 0Z',height:52,width:58,handle:false,foot:true},
+    bowl:{path:'M-58 0 Q-49 38 -18 45 Q0 50 18 45 Q49 38 58 0Z',height:48,width:58,handle:false,foot:true},
     cake:{path:'M-52 0 L-46 82 Q0 91 46 82 L52 0Z',height:86,width:52,handle:false,foot:false},
     mug:{path:'M-48 0 L-43 78 Q0 85 43 78 L48 0Z',height:83,width:48,handle:true,foot:false},
     flute:{path:'M-29 0 Q-33 53 -8 74 L-3 95 H3 L8 74 Q33 53 29 0Z',height:95,width:29,handle:false,foot:true},
     demitasse:{path:'M-37 0 Q-35 41 -19 48 Q0 56 19 48 Q35 41 37 0Z',height:52,width:37,handle:true,foot:false}
   };
   function vesselShape(profile){
+    if(['espresso','midnight_esp','macchiato'].includes(profile.id))return shapes.demitasse;
+    if(profile.id==='irish_coffee')return shapes.flute;
     const key=String(profile.vessel||'').toLowerCase();
     if(shapes[key])return shapes[key];
     if(/shot|small|espresso/.test(key))return shapes.demitasse;
@@ -104,7 +106,7 @@ const DrinkCraft=(()=>{
     }else if(s.id==='golden_hour'){
       art+=`<g transform="translate(0 ${y}) scale(1 .46)"><path d="M-${fmt(rx*.87)} 8A${fmt(rx*.87)} ${fmt(rx*.87)} 0 0 1 ${fmt(rx*.87)} 8Z" fill="#dd9b43" opacity=".85"/><circle cy="-4" r="${fmt(rx*.33)}" fill="#ffe0a0"/><path d="M-${fmt(rx*.82)} 7H${fmt(rx*.82)}M-${fmt(rx*.73)} 14H${fmt(rx*.73)} M-${fmt(rx*.58)} 21H${fmt(rx*.58)}" stroke="#f6e6b4" stroke-width="2.2"/></g>`;
     }else if(s.id==='midnight_esp'){
-      art+=`<g transform="translate(0 ${y}) scale(1 .46)"><path d="M10 -23Q-26 -18 -17 8Q-8 30 15 14Q-9 13 -8 -5Q-7 -16 10 -23Z" fill="${acc}" opacity=".85"/><circle cx="16" cy="-10" r="2" fill="${foam}"/><circle cx="25" cy="3" r="1.5" fill="${foam}"/></g>`;
+      art+=`<g transform="translate(0 ${y}) scale(1 .46)"><path d="M10 -23Q-26 -18 -17 8Q-8 30 15 14Q-9 13 -8 -5Q-7 -16 10 -23Z" fill="${acc}" opacity=".85"/><circle cx="16" cy="-10" r="2" fill="${foam}"/><circle cx="25" cy="3" r="1.5" fill="${foam}" stroke="#b38358" stroke-width="1.3"/></g>`;
     }else if(s.id==='barista_secret'){
       art+=`<g transform="translate(0 ${y}) scale(1 .46)"><circle r="${fmt(rx*.68)}" stroke="${acc}" fill="none" stroke-width="1.7"/><path d="M0 -23L20 13H-20Z M0 23L20 -13H-20Z" fill="none" stroke="${foam}" stroke-width="1.8"/><circle r="6" fill="${acc}" opacity=".8"/></g>`;
     }else if(s.id==='galaxy_brew'){
@@ -126,15 +128,21 @@ const DrinkCraft=(()=>{
       art+=`<g opacity="${a}"><path d="M-${fmt(rx*.72)} ${fmt(y-3)} Q-${fmt(rx*.28)} ${fmt(y-14)} 0 ${y} T${fmt(rx*.67)} ${fmt(y+3)} M-${fmt(rx*.62)} ${fmt(y+6)} Q-${fmt(rx*.2)} ${fmt(y-5)} ${fmt(rx*.45)} ${fmt(y+6)}" fill="none" stroke="${/choc|mocha/.test(k)?'#704025':acc}" stroke-width="2.2" stroke-linecap="round"/></g>`;
     }else if(/matcha|chamomile|tea|mint|herb/.test(k)){
       art+=`<g transform="translate(0 ${y}) scale(${a})"><path d="M0 4 Q-25 -7 -18 -12 Q-5 -14 0 4 Q12 -15 21 -10 Q22 -2 0 4Z" fill="${acc}" stroke="#68825b" stroke-width=".8"/><path d="M-14 -10L0 4 16 -9" fill="none" stroke="#cfdfaa" stroke-width="1"/></g>`;
+    }else if(s.id==='macchiato'){
+      art+=`<ellipse cy="${fmt(y-.5)}" rx="${fmt(rx*.27*a)}" ry="${fmt(rx*.13*a)}" fill="${foam}" stroke="#d4ae7e" stroke-width=".65"/>`;
+    }else if(s.id==='cappuccino'){
+      art+=`<ellipse cy="${fmt(y-1)}" rx="${fmt(rx*.78*a)}" ry="${fmt(rx*.24*a)}" fill="url(#${n}_foam)" stroke="#ad8151" stroke-width=".8"/>${Array.from({length:8},(_,i)=>`<circle cx="${fmt(Math.cos(i*.82)*rx*.55)}" cy="${fmt(y+Math.sin(i*.82)*6)}" r="1" fill="#87603e" opacity=".72"/>`).join('')}`;
     }else if(isFoam(s)){
-      art+=`<g transform="translate(0 ${fmt(y-1)}) scale(${a} ${fmt(a*.42)})"><path d="M0 24 C-12 9 -29 -2 -23 -13 C-19 -25 -9 -23 0 -12 C9 -23 19 -25 23 -13 C29 -2 12 9 0 24Z" fill="${foam}"/></g>`;
+      art+=`<g transform="translate(0 ${fmt(y-1)}) scale(${a} ${fmt(a*.42)})"><path d="M0 24 C-12 9 -29 -2 -23 -13 C-19 -25 -9 -23 0 -12 C9 -23 19 -25 23 -13 C29 -2 12 9 0 24Z" fill="${foam}" stroke="#b38358" stroke-width="1.3"/></g>`;
     }else{
       art+=`<path d="M-${fmt(rx*.65)} ${fmt(y-2)} Q0 ${fmt(y-12*a)} ${fmt(rx*.65)} ${fmt(y-2)}" stroke="${acc}" stroke-width="2" fill="none" opacity=".85"/>`;
     }
     return `<g data-accent="${esc(s.accent||s.profile.accents?.[0]||'finish')}" opacity="${a}">${art}</g>`;
   }
   function vessel(s,n,x,baseY,scale=1){
-    const g=vesselShape(s.profile),r=g.width,h=g.height,colors=palette(s),liquid=clamp(s.fill),surface=fmt(h*(1-liquid*.94)),
+    const g=vesselShape(s.profile),r=g.width,h=g.height,colors=palette(s);
+    const hasLiquid=s.stages.slice(0,s.index+1).some((step,i)=>liquidActions.has(step.action)&&!['ice','pearls'].includes(step.action)&&s.fill>(i?s.fills[i-1]:0)&&s.fills[i]>(i?s.fills[i-1]:0));
+    const liquid=hasLiquid||s.done?clamp(s.fill):0,surface=fmt(h*(1-liquid*.94)),
       topRx=fmt(mix(r*.67,r*.93,liquid)), finishStage=s.stages.findIndex(v=>['art','garnish','serve'].includes(v.action)),
       finish=finishStage<0?ease(phase(s.p,83,100)):clamp((s.index-finishStage+s.fraction)/Math.max(1,s.stageCount-finishStage));
     const fillColor=layerTone(s),k=keywords(s),ice=/ice|iced|cold.brew|lemonade|boba|soda/.test(k),pearls=/boba|pearl/.test(k),cake=/birthday.cake/.test(k);
@@ -155,7 +163,10 @@ const DrinkCraft=(()=>{
         }
       }
       content+=`<ellipse cx="0" cy="${surface}" rx="${topRx}" ry="${fmt(r*.28)}" fill="${fillColor}" stroke="${colors.accent}" stroke-width=".9"/>`;
-      if(isFoam(s)&&liquid>.24){content+=`<ellipse cy="${fmt(surface-.5)}" rx="${topRx}" ry="${fmt(r*.27)}" fill="url(#${n}_foam)" opacity="${fmt(clamp((liquid-.24)*1.2))}"/>`;}
+      if(isFoam(s)&&liquid>.24){
+        const espressoFoam=['flat_white','macchiato','cappuccino'].includes(s.id);
+        content+=`<ellipse cy="${fmt(surface-.5)}" rx="${topRx}" ry="${fmt(r*.27)}" fill="${espressoFoam?colors.accent:'url(#'+n+'_foam)'}" opacity="${fmt(clamp((liquid-.24)*1.2))}"/>`;
+      }
       if(/soda|lemonade|sparkling|aurora/.test(k)){
         for(let i=0;i<5;i++)content+=motion('bubble',i,{x:-r*.5+i*r*.25,y:h-5,span:Math.max(1,h-surface-7),scale:1.4+(i%2)},s,colors.foam);
       }
@@ -168,6 +179,7 @@ const DrinkCraft=(()=>{
       <ellipse cy="${h+7}" rx="${r+18}" ry="8" fill="#73513b" opacity=".2"/>
       <ellipse cy="${h+3}" rx="${r+17}" ry="10" fill="url(#${n}_ceramic)" stroke="#a27b58"/>
       <ellipse cy="${h+2}" rx="${r+5}" ry="5" fill="#bd9770" opacity=".3"/>
+      ${g===shapes.bowl?`<path d="M-18 ${h-4}h36l-3 7h-30Z" fill="url(#${n}_ceramic)" stroke="#a98763"/>`:''}
       ${g.handle?`<path d="M${fmt(r-2)} 8 C${r+30} 3 ${r+30} 40 ${fmt(r-7)} 44" fill="none" stroke="#987353" stroke-width="11" stroke-linecap="round"/><path d="M${fmt(r-2)} 8 C${r+30} 3 ${r+30} 40 ${fmt(r-7)} 44" fill="none" stroke="url(#${n}_ceramic)" stroke-width="8" stroke-linecap="round"/>`:''}
       <path d="${g.path}" fill="url(#${n}_glass)" stroke="#b59573" stroke-width="1.4"/>
       <ellipse rx="${r}" ry="${fmt(r*.3)}" fill="#b79672" opacity=".3" stroke="#fffaed" stroke-width="1.4"/>
@@ -285,7 +297,7 @@ const DrinkCraft=(()=>{
       const rad=angle*Math.PI/180,spoutX=pivotX+46*Math.cos(rad)+19*Math.sin(rad),spoutY=pivotY+46*Math.sin(rad)-19*Math.cos(rad);
       const targetY=cupTop+vesselShape(s.profile).height*(1-s.fill*.94);
       const alpha=fmt(Math.min(1,q*6)*(1-ease(phase(s.fraction,.92,1))*.7));
-      return `<g data-method="hand-pour">${pot(n,pivotX,pivotY,angle,liquid,'pouring-pitcher')}<path d="M${fmt(spoutX)} ${fmt(spoutY)} Q${fmt(mix(spoutX,cupX,.35))} ${fmt(mix(spoutY,targetY,.45))} ${fmt(cupX)} ${fmt(targetY)}" fill="none" stroke="${liquid}" stroke-width="${action==='layer'?2.8:4.5}" stroke-linecap="round" opacity="${alpha}"/><path d="M${fmt(spoutX+.6)} ${fmt(spoutY)} Q${fmt(mix(spoutX,cupX,.35)+.6)} ${fmt(mix(spoutY,targetY,.45))} ${fmt(cupX+.6)} ${fmt(targetY)}" fill="none" stroke="${c.foam}" stroke-width="1" opacity="${fmt(.62*alpha)}"/>${droplets(s,spoutX,spoutY,cupX,targetY,liquid)}</g>`;
+      return `<g data-method="hand-pour">${pot(n,pivotX,pivotY,angle,liquid,'pouring-pitcher')}<path d="M${fmt(spoutX)} ${fmt(spoutY)} Q${fmt(mix(spoutX,cupX,.35))} ${fmt(mix(spoutY,targetY,.45))} ${fmt(cupX)} ${fmt(targetY)}" fill="none" stroke="#947254" stroke-width="${action==='layer'?4.1:5.7}" stroke-linecap="round" opacity="${fmt(alpha*.42)}"/><path d="M${fmt(spoutX)} ${fmt(spoutY)} Q${fmt(mix(spoutX,cupX,.35))} ${fmt(mix(spoutY,targetY,.45))} ${fmt(cupX)} ${fmt(targetY)}" fill="none" stroke="${liquid}" stroke-width="${action==='layer'?2.8:4.5}" stroke-linecap="round" opacity="${alpha}"/><path d="M${fmt(spoutX+.6)} ${fmt(spoutY)} Q${fmt(mix(spoutX,cupX,.35)+.6)} ${fmt(mix(spoutY,targetY,.45))} ${fmt(cupX+.6)} ${fmt(targetY)}" fill="none" stroke="${c.foam}" stroke-width="1" opacity="${fmt(.62*alpha)}"/>${droplets(s,spoutX,spoutY,cupX,targetY,liquid)}</g>`;
     }
     if(action==='warm'){
       return `<g data-method="warm-vessel">${pot(n,110,155,-9,'#ebd5a7','kettle')}${vapour(s,122,132)}${vapour(s,cupX,cupTop-7)}<path d="M180 220h32" stroke="#8d6548" stroke-width="2" stroke-dasharray="2 5"/></g>`;
