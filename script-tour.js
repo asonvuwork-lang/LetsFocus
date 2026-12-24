@@ -45,10 +45,10 @@ const TourModule = (function () {
       title: '☰ List, 📋 Board & ☕ Focus',
       text: 'Choose how to see your goals with these three buttons.',
       bullets: [
-        '☰ List view — compact, sortable, filterable, drag-to-reorder',
+        '☰ List view — compact, sortable and filterable',
         '📋 Board view — goals become sticky bills on a corkboard',
         '☕ Focus view — a quiet view for your next goal',
-        '🎨 Bill colour matches the goal\'s category',
+        '🎨 Bill colour matches the category; tap a bill for Mark Done and move controls',
       ],
       position: 'bottom',
 
@@ -161,7 +161,7 @@ const TourModule = (function () {
       title: '📅 Deadlines & Overdue Streak',
       text: 'Every goal with a deadline shows here with a live urgency colour. Miss too many and your XP starts dropping.',
       bullets: [
-        '🟢 Safe · 🟡 Soon (≤3 days) · 🟠 Urgent (≤1 day) · 🔴 Overdue',
+        '🟢 Safe (>5 days) · 🟡 Soon (3–5 days) · 🟠 Urgent (0–2 days) · 🔴 Overdue',
         '⚡ Early Shift adds a buffer before your actual deadlines',
         '⚠️ Repeated overdue checks deduct 5–35 XP per goal, depending on the streak',
         '💪 Completing a late goal still earns 50% Redemption XP',
@@ -223,7 +223,7 @@ const TourModule = (function () {
       target: '#workshopRoot h2',
       fallback: '.tab-btn[data-tab="workshop"]',
       title: '🧑‍🍳 Your Drink Workshop',
-      text: 'Collect 8 different shop drinks to earn Creative Barista and open your Workshop. Design a signature recipe, save favorites in My Collection, and brew it during a focus session.',
+      text: 'Discover 8 different collectible drinks beyond the free starters to earn Creative Barista and open your Workshop. Design a signature recipe, save favorites in My Collection, and brew it during a focus session.',
       bullets: [
         'Choose cup, base, flavor, cream and finishing touches',
         'Preview and name your own recipe; save it for later or Save & brew',
@@ -328,7 +328,16 @@ const TourModule = (function () {
     const pad=6;
     return {left:clamp(left-x-pad,0,W),right:clamp(right-x+pad,0,W),top:clamp(top-y-pad,0,H),bottom:clamp(bottom-y+pad,0,H)};
   }
-  function setTarget(target, scroll=false) {
+  function revealTarget(target, viewport) {
+    target.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
+    const r=target.getBoundingClientRect();
+    // Some nested/animated tab sections settle a few pixels above the
+    // visible viewport after start-alignment. Center only a clipped,
+    // reasonably compact target; don't penalize the normal top alignment.
+    if(r.height<viewport.height*.85&&(r.top<viewport.top||r.bottom>viewport.top+viewport.height))
+      target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+  }
+  function setTarget(target, scroll=false, viewport) {
     if(target!==highlightedTarget){
       highlightedTarget?.classList.remove('tour-current-target');
       if(highlightedTarget) observer?.unobserve?.(highlightedTarget);
@@ -336,7 +345,7 @@ const TourModule = (function () {
       target?.classList.add('tour-current-target');
       if(target)observer?.observe(target);
     }
-    if(target&&scroll)target.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
+    if(target&&scroll)revealTarget(target,viewport);
   }
   function closePreviewDrawer() {
     if(!previewDrawer)return;
@@ -391,7 +400,7 @@ const TourModule = (function () {
     const target=targetFor(step);
     const needsScroll=target!==highlightedTarget||recenter;
     recenter=false;
-    setTarget(target,needsScroll);
+    setTarget(target,needsScroll,viewport);
     let rect=clippedRect(target,viewport);
     const mask=overlay.querySelector('#tourMask'),ring=overlay.querySelector('#tourHighlight');
     mask.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -454,7 +463,13 @@ const TourModule = (function () {
     // with a fresh position prevents the previous tab's scroll leaking here.
     recenter=true;positionSpotlight();scheduleLayout();
     if(!overlay.contains(document.activeElement))next.focus({preventScroll:true});
-    settleTimer=setTimeout(()=>{settleTimer=0;scheduleLayout();},120);
+    settleTimer=setTimeout(()=>{
+      settleTimer=0;
+      if(!overlay)return;
+      const target=targetFor(STEPS[currentStep]),viewport=getViewport(),r=target?.getBoundingClientRect();
+      if(r&&r.height<viewport.height*.85&&(r.top<viewport.top||r.bottom>viewport.top+viewport.height))recenter=true;
+      scheduleLayout();
+    },120);
   }
 
   function onKey(e) {

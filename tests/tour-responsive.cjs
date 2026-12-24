@@ -5,7 +5,7 @@ const css=fs.readFileSync(path.join(__dirname,'../styles-tour.css'),'utf8');
 const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const context={};
 vm.runInNewContext(source.replace('return { init, start, stop };',
-  'return {init,start,stop,placeCard,cardVariants,viewportGeometry,targetFor,clippedRect,showPreviewDrawer,closePreviewDrawer,onKey,STEPS,setOverlay(el){overlay=el}};')+'\nthis.tour=TourModule;',context);
+  'return {init,start,stop,placeCard,cardVariants,viewportGeometry,targetFor,clippedRect,revealTarget,showPreviewDrawer,closePreviewDrawer,onKey,STEPS,setOverlay(el){overlay=el}};')+'\nthis.tour=TourModule;',context);
 const t=context.tour;
 const plain=o=>JSON.parse(JSON.stringify(o));
 const {placeCard,cardVariants,viewportGeometry}=t;
@@ -47,6 +47,14 @@ assert.deepEqual(plain(t.clippedRect(element,{left:10,top:20,width:300,height:30
   {left:9,right:221,top:54,bottom:300});
 const absent={parentElement:parent,getBoundingClientRect:()=>({left:0,right:250,top:400,bottom:500})};
 assert.equal(t.clippedRect(absent,{left:0,top:0,width:300,height:300}),null);
+// A heading clipped during deferred tab layout is centered, while a normal
+// mobile target remains at the top, leaving room for the instruction card.
+let blocks=[];
+t.revealTarget({scrollIntoView:opts=>blocks.push(opts.block),getBoundingClientRect:()=>({top:-12,bottom:40,height:52})},{top:0,height:568});
+assert.deepEqual(blocks,['start','center']);
+blocks=[];
+t.revealTarget({scrollIntoView:opts=>blocks.push(opts.block),getBoundingClientRect:()=>({top:18,bottom:70,height:52})},{top:0,height:568});
+assert.deepEqual(blocks,['start']);
 // Preview uses the real dialog without invoking app actions or the top layer.
 let shown=0,closed=0,modalCalls=0,attr=false;
 const dialog={open:false,scrollTop:19,show(){shown++;this.open=true;},showModal(){modalCalls++;},close(){closed++;this.open=false;},setAttribute(){attr=true;},removeAttribute(){attr=false;}};
