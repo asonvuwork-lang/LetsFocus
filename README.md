@@ -203,7 +203,7 @@ Run `node tests/drink-tiers.cjs` to generate a controlled three-tier comparison 
 ### Guided tour checks
 
 Run `node tests/tour.cjs` to check card placement at viewport edges and side flipping.
-The tour includes 19 steps, tracks scroll and resize, and restores the original tab,
+The tour includes 20 steps, including a read-only Session menu preview, tracks scroll and resize, and restores the original tab,
 scroll position and keyboard focus when closed. Timer steps preview the existing
 interface without starting or resetting a session. Browser checks covered all steps
 at 1280×720, 390×844 and 320×568, plus keyboard navigation and exit cleanup.

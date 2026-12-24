@@ -6,8 +6,11 @@ const css = read('styles-responsive-layout.css');
 
 // The fix must load after the old component rules; the old toolbar sizing
 // contains !important and component CSS can otherwise undo phone fixes.
-const lastSheet = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].at(-1);
-assert(lastSheet[1].startsWith('styles-responsive-layout.css?v='));
+const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
+const fix = sheets.findIndex(s=>s.startsWith('styles-responsive-layout.css?v='));
+assert(fix>0);
+for (const name of ['styles-main.css','styles-responsive.css','styles-appearance.css','styles-session-menu.css','styles-drink-craft.css']) { const component=sheets.findIndex(s=>s.split('?')[0]===name); assert(component>=0 && component<fix, name); }
+assert(sheets.slice(fix+1).every(s=>s.startsWith('styles-tour.css?v=')));
 assert(html.includes('script-goals.js?v=responsive-1'));
 assert(html.includes('width=device-width, initial-scale=1.0'));
 
