@@ -23,6 +23,7 @@
 }
 .session-completion.completion-showcase::backdrop { backdrop-filter:none; }
 .session-completion.completion-showcase .completion-drink {
+  display:flex; align-items:center; justify-content:center;
   height:auto;
   min-height:0;
   aspect-ratio:3/2;
@@ -31,14 +32,15 @@
   overflow:visible;
 }
 .session-completion.completion-showcase .completion-drink .drink-scene {
-  width:100%; height:100%; min-width:0; min-height:0;
+  display:flex; align-items:center; justify-content:center;
+  width:100%; height:100%; min-width:0; min-height:0; margin-inline:auto;
   padding:0; aspect-ratio:auto; transform:none;
   animation:none!important;
 }
 .session-completion.completion-showcase .completion-drink svg {
-  width:100%!important; max-width:600px!important;
-  height:100%!important; max-height:100%!important;
-  display:block; filter:none!important;
+  width:min(100%,525px,60dvh)!important; max-width:100%!important;
+  height:auto!important; max-height:100%!important;
+  display:block; margin-inline:auto; flex-shrink:0; filter:none!important;
 }
 .session-completion.completion-showcase .completion-drink svg * {
   animation:none!important; transition:none!important;
@@ -63,6 +65,7 @@
 @media(max-height:650px) {
   .session-completion.completion-showcase .completion-drink { max-height:32dvh; }
   .session-completion.completion-showcase .completion-drink .drink-scene { transform:none; }
+  .session-completion.completion-showcase .completion-drink svg { width:min(100%,525px,48dvh)!important; }
 }
 /* One composited entrance for the finished art, never a repeating effect.
    Native actions remain immediately available. Partial or hidden completions

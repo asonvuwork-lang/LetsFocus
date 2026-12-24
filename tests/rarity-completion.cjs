@@ -68,4 +68,6 @@ assert.match(css,/session-completion\.completion-showcase[^}]*width:min\(680px/)
 assert.match(css,/completion-showcase \.completion-drink svg \* \{[^}]*animation:none!important/);
 assert.match(css,/prefers-reduced-motion:reduce/);
 assert.match(css,/animation:showcase-arrive \.52s/);
+assert.match(css,/completion-showcase \.completion-drink svg \{[^}]*margin-inline:auto/);
+assert.match(css,/width:min\(100%,525px,48dvh\)!important/);
 console.log('Rarity completion: full vs partial, badge, accessible cloned namespaced SVG references, unchanged low/custom, no new timers or reward writes.');
