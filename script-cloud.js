@@ -26,7 +26,7 @@ const CloudSaveModule = (() => {
   const identifier=v=>string(v)||number(v),strings=v=>Array.isArray(v)&&v.every(string);
   function records(value,check){if(!Array.isArray(value))invalid();value.forEach(item=>{if(!object(item))invalid();check(item);});}
   function numericMap(value){return object(value)&&Object.values(value).every(number);}
-  function goal(value){if(!object(value)||!string(value.text))invalid();fields(value,{id:identifier,text:string,category:string,completed:bool,completionRewarded:bool,deadline:string,priority:string,recurring:string});if(Object.hasOwn(value,'subgoals')&&value.subgoals!==null)records(value.subgoals,goal);}
+  function goal(value){if(!object(value)||!string(value.text))invalid();fields(value,{id:identifier,text:string,category:string,completed:bool,completionRewarded:bool,deadline:string,priority:string,recurring:string,_lastTimerCompletionId:string});if(Object.hasOwn(value,'subgoals')&&value.subgoals!==null)records(value.subgoals,goal);}
   function workshopRecipe(value){
     if(!object(value))invalid();
     const choices={cup:['glass','mug','stem'],base:['coffee','matcha','milk','berry'],flavor:['vanilla','caramel','rose','cocoa'],cream:['none','foam','whipped'],topping:['none','pearls','petals','cocoa']};
@@ -48,20 +48,20 @@ const CloudSaveModule = (() => {
     if((type==='array'&&!Array.isArray(value))||(type==='object'&&!object(value))||(type==='number'&&(!number(value)||value<0)))invalid();
     if(key==='goals')records(value,goal);
     if(key==='letsfocus_categories_v2')records(value,item=>{if(!string(item.name))invalid();fields(item,{id:identifier,name:string,color:string,drink:string,stage:string});});
-    if(key==='letsfocus_shelf')records(value,item=>{fields(item,{drinkKey:string,drinkType:string,liquidColor:string,tier:string,sessionSeconds:number,goalName:string,category:string,timestamp:number});if(item.customRecipe!=null)workshopRecipe(item.customRecipe);});
+    if(key==='letsfocus_shelf')records(value,item=>{fields(item,{drinkKey:string,drinkType:string,liquidColor:string,tier:string,sessionSeconds:number,goalName:string,category:string,timestamp:number,sessionId:string});if(item.customRecipe!=null)workshopRecipe(item.customRecipe);});
     if(key==='letsfocus_session_notes')records(value,item=>fields(item,{text:string,date:string}));
     if(key==='letsfocus_volumes'&&!Object.values(value).every(v=>(number(v)||(typeof v==='string'&&v.trim()!==''&&Number.isFinite(Number(v))))&&Number(v)>=0&&Number(v)<=100))invalid();
     if(key==='letsfocus_stats'){
-      fields(value,{totalSeconds:number,sessionsCompleted:number,goalsCompleted:number,streak:number,lastSessionDate:string,daily:numericMap});
+      fields(value,{totalSeconds:number,sessionsCompleted:number,goalsCompleted:number,streak:number,lastSessionDate:string,daily:numericMap,_lastCompletionId:string});
       if(value.bestSession!=null)fields(value.bestSession,{seconds:number,goal:string,date:string});
     }
     if(key==='letsfocus_xp'){
-      fields(value,{totalXP:number,totalFocusSeconds:number,sessionsCompleted:number,goalsCompleted:number,earlyBirdSessions:number,nightSessions:number,pomoCycles:number,overdueStreak:number,lateGoalsCompleted:number,studyGoalsDone:number,categoryMasterCount:number,onTimeGoals:number,fullSubgoalGoals:number,weeklyGoalDays:number,goalsToday:number,todayEarlySession:bool,todayEveningSession:bool,allDayAchiever:bool,comebackKid:bool,dailyXP:numericMap,categoryCount:numericMap,unlockedAchievements:strings,goalDays:v=>object(v)&&Object.values(v).every(bool)});
+      fields(value,{totalXP:number,totalFocusSeconds:number,sessionsCompleted:number,goalsCompleted:number,earlyBirdSessions:number,nightSessions:number,pomoCycles:number,overdueStreak:number,lateGoalsCompleted:number,studyGoalsDone:number,categoryMasterCount:number,onTimeGoals:number,fullSubgoalGoals:number,weeklyGoalDays:number,goalsToday:number,todayEarlySession:bool,todayEveningSession:bool,allDayAchiever:bool,comebackKid:bool,dailyXP:numericMap,categoryCount:numericMap,unlockedAchievements:strings,goalDays:v=>object(v)&&Object.values(v).every(bool),_lastCompletionId:string,_lastCompletionBeanDelta:v=>number(v)&&v>=0,_lastCompletionOldXP:number,_lastCompletionAchievements:string});
       if(value.xpLog!=null)records(value.xpLog,item=>fields(item,{amount:number,reason:string,date:string}));
       for(const [field,item] of Object.entries(value))if(!['dailyXP','categoryCount','unlockedAchievements','goalDays','xpLog'].includes(field)&&item!==null&&typeof item==='object')invalid();
     }
     if(key==='letsfocus_shop'){
-      fields(value,{owned_drinks:strings,owned_equipment:strings,redeemed_codes:strings,active_drink:string,slots_date:string,bean_balance:v=>number(v)&&v>=0});
+      fields(value,{owned_drinks:strings,owned_equipment:strings,redeemed_codes:strings,code_drinks:strings,_lastCompletionId:string,active_drink:string,slots_date:string,bean_balance:v=>number(v)&&v>=0});
       if(Object.hasOwn(value,'bean_balance')&&(!number(value.bean_balance)||value.bean_balance<0))invalid();
       if(value.workshop!=null)workshop(value.workshop);
       if(value.rollHistory!=null)records(value.rollHistory,item=>fields(item,{id:string,name:string,rarity:string,emoji:string,isNew:bool,ts:number}));
@@ -162,7 +162,7 @@ const CloudSaveModule = (() => {
   }
   function rawRecoveryArchive(){
     const saved={};
-    for(const key of [pendingRecoveryKey,recoveryKey,quarantinePrefix,archivePrefix]){
+    for(const key of [pendingRecoveryKey,recoveryKey,quarantinePrefix,archivePrefix,'letsfocus_pending_completion_v1','letsfocus_session_recovery_v1']){
       const value=localStorage.getItem(key);if(value!==null)saved[key]=value;
     }
     for(let i=0;i<localStorage.length;i++){

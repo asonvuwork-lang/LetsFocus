@@ -23,6 +23,7 @@ const GoalsModule = (function() {
   reloadSnapshot();
   function canMutate() {
     if (typeof TabGuardModule !== 'undefined' && !TabGuardModule.canWrite()) return false;
+    if(typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending())return false;
     try {
       if (snapshotValid && localStorage.getItem('goals') === lastSavedGoals) return true;
     } catch (_) {}
@@ -1608,6 +1609,39 @@ const GoalsModule = (function() {
     return true;
   }
 
+  // Timer completion uses a stable goal snapshot and the same durable journal
+  // as the session rewards. A changed, deleted or ambiguous goal is not completed.
+  function prepareTimerGoal(selected,completedAt){
+    if(!selected)return null;
+    if(!canMutate())throw Error('Goal data changed. Reload before saving this completion.');
+    const matches=goals.filter(goal=>!goal.completed&&(selected.id!=null?goal.id===selected.id:goal.text===selected.text));
+    if(matches.length!==1)return null;
+    const goal=matches[0],subs=goal.subgoals||[],selectedSubs=selected.subgoals||[];
+    if(goal.text!==selected.text||subs.length!==selectedSubs.length||subs.some((sub,i)=>sub.text!==selectedSubs[i].text))return null;
+    const doneStates=selectedSubs.map(sub=>!!sub.done);
+    const today=new Date(completedAt);today.setHours(0,0,0,0);
+    const rewardGoal={text:goal.text,category:goal.category||null,deadline:goal.deadline||null,subgoals:subs.map((sub,i)=>({text:sub.text,completed:doneStates[i]}))};
+    return {expected:JSON.stringify(goal),award:!goal.completionRewarded,isLate:!!(goal.deadline&&new Date(goal.deadline+'T00:00:00')<today),doneStates,rewardGoal};
+  }
+  function findTimerGoal(entry){
+    if(!entry.goal)return null;
+    const current=JSON.parse(localStorage.getItem('goals')||'[]');
+    if(!Array.isArray(current))throw Error('Goal data cannot be read.');
+    const completed=current.filter(goal=>goal?._lastTimerCompletionId===entry.id);
+    if(completed.length===1)return {current,goal:completed[0],alreadyApplied:true};
+    const matching=current.filter(goal=>JSON.stringify(goal)===entry.goal.expected);
+    if(matching.length!==1)throw Error('The saved goal changed before completion could finish. Preserve the pending completion and reload the original study data.');
+    return {current,goal:matching[0],alreadyApplied:false};
+  }
+  function validateTimerGoal(entry){findTimerGoal(entry);}
+  function applyTimerGoalOnce(entry){
+    const match=findTimerGoal(entry);if(!match||match.alreadyApplied)return;
+    const {current,goal}=match;goal.completed=true;if(entry.goal.award)goal.completionRewarded=true;
+    (goal.subgoals||[]).forEach((sub,i)=>{sub.completed=entry.goal.doneStates[i]??true;});
+    goal._lastTimerCompletionId=entry.id;
+    localStorage.setItem('goals',JSON.stringify(current));reloadSnapshot();
+  }
+
   function completeGoalByIndex(goalIndex, subgoalDoneStates) {
     if (!canMutate()) return;
     const goal = goals[goalIndex];
@@ -1624,5 +1658,5 @@ const GoalsModule = (function() {
   return { init, renderGoals, updateMainProgress, getGoals, getCompletionRate,
            completeGoalByIndex, setGoalCompleted, renderDeadlinesTab, addGoalProgrammatic,
            onCategoryDeleted, renderPickCategories, renderFilterCategories,
-           applyPriorityOutlinesToBoard, reloadSnapshot, canMutate };
+           applyPriorityOutlinesToBoard, reloadSnapshot, canMutate, prepareTimerGoal,validateTimerGoal,applyTimerGoalOnce };
 })();

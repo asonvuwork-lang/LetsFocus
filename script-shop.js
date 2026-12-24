@@ -130,6 +130,14 @@ const ShopModule = (function () {
     // already committed wallet and must not be reported as a failed purchase.
     try { localStorage.setItem(BEANS_KEY,String(balance)); } catch (_) {}
   }
+  function creditCompletionOnce(id,delta){
+    const data=loadShopForWrite();
+    if(data._lastCompletionId===id)return;
+    if(!Number.isFinite(delta)||delta<0)throw Error('Invalid completion bean credit.');
+    data._lastCompletionId=id;
+    saveWallet(data,getBeans(data)+delta);
+  }
+
   function getOwned() {
     const d = loadShop();
     return { drinks: Array.isArray(d.owned_drinks) ? d.owned_drinks : [], equipment: Array.isArray(d.owned_equipment) ? d.owned_equipment : [], activeDrink: d.active_drink||null };
@@ -888,7 +896,7 @@ const ShopModule = (function () {
     document.getElementById('enterCodeBtn')?.addEventListener('click', showCodeModal);
   }
 
-  return { init, awardBeans, getBeans, getOwned, isOwned, setActiveDrink,
+  return { init, awardBeans, creditCompletionOnce, getBeans, getOwned, isOwned, setActiveDrink,
            renderShopTab, renderSideShop, updateBeanDisplay, DRINKS, EQUIPMENT,
            doSingleRoll, doTenRoll, redeemCode, getCodeDrinks, showCodeModal, getCollectionDrinks, getDiscoveredDrinkCount };
 })();

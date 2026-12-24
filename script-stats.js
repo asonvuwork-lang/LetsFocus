@@ -22,37 +22,35 @@ const StatsModule = (function () {
     return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
   }
 
-  // Called by TimerModule when a session ends
-  function recordSession(durationSeconds, goalName) {
-    const data = loadStats();
-    const key = todayKey();
-
-    data.totalSeconds = (data.totalSeconds || 0) + durationSeconds;
-    data.sessionsCompleted = (data.sessionsCompleted || 0) + 1;
-
-    // Daily log
-    if (!data.daily) data.daily = {};
-    data.daily[key] = (data.daily[key] || 0) + durationSeconds;
-
-    // Streak
-    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-    const yKey = yesterday.toISOString().slice(0, 10);
-    if (data.lastSessionDate === key) {
-      // same day, no change to streak
-    } else if (data.lastSessionDate === yKey) {
-      data.streak = (data.streak || 0) + 1;
-    } else {
-      data.streak = 1;
-    }
-    data.lastSessionDate = key;
-
-    // Best session
-    if (!data.bestSession || durationSeconds > data.bestSession.seconds) {
-      data.bestSession = { seconds: durationSeconds, goal: goalName, date: key };
-    }
-
+  function stageSession(data,durationSeconds,goalName,completedAt){
+    const date=new Date(completedAt),key=date.toISOString().slice(0,10);
+    data.totalSeconds=(data.totalSeconds||0)+durationSeconds;
+    data.sessionsCompleted=(data.sessionsCompleted||0)+1;
+    if(!data.daily)data.daily={};
+    data.daily[key]=(data.daily[key]||0)+durationSeconds;
+    const yesterday=new Date(date);yesterday.setUTCDate(yesterday.getUTCDate()-1);
+    const prior=yesterday.toISOString().slice(0,10);
+    if(data.lastSessionDate!==key)data.streak=data.lastSessionDate===prior?(data.streak||0)+1:1;
+    data.lastSessionDate=key;
+    if(!data.bestSession||durationSeconds>data.bestSession.seconds)data.bestSession={seconds:durationSeconds,goal:goalName,date:key};
+  }
+  // Legacy entry point retained for callers outside a pending timer completion.
+  function recordSession(durationSeconds,goalName){
+    const data=loadStats();stageSession(data,durationSeconds,goalName,Date.now());
     saveStats(data);
-    if (document.getElementById('tab-stats')?.classList.contains('active')) renderStats();
+    if(document.getElementById('tab-stats')?.classList.contains('active'))renderStats();
+  }
+  function applyCompletionOnce(entry){
+    const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Study totals cannot be read.');
+    if(data._lastCompletionId===entry.id)return data;
+    if(entry.focusedSeconds<=0&&!entry.goal?.award)return data;
+    if(entry.focusedSeconds>0)stageSession(data,entry.focusedSeconds,entry.goalName,entry.completedAt);
+    if(entry.goal?.award)data.goalsCompleted=(data.goalsCompleted||0)+1;
+    data._lastCompletionId=entry.id;
+    // Marker and totals must be one durable write. Never swallow quota errors.
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+    return data;
   }
 
   // Called by GoalsModule when a goal is completed
@@ -151,5 +149,5 @@ const StatsModule = (function () {
     setTimeout(renderStats, 300);
   }
 
-  return { init, recordSession, recordGoalComplete, renderStats };
+  return { init, recordSession, recordGoalComplete, renderStats, applyCompletionOnce };
 })();

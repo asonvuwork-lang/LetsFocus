@@ -1,7 +1,7 @@
 // Shared, reversible actions and the main-page session entry points.
 const MainControlsModule = (() => {
   let pendingUndo=null, undoTimer=null, card, reminder;
-  function canWrite(){return typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();}
+  function canWrite(){return (typeof TabGuardModule==='undefined'||TabGuardModule.canWrite())&&(typeof CompletionJournalModule==='undefined'||!CompletionJournalModule.hasPending());}
   function takeUndo(){const action=pendingUndo;pendingUndo=null;clearTimeout(undoTimer);document.getElementById('actionUndo')?.remove();return action;}
   function commitUndo(){if(!pendingUndo)return;if(!canWrite()){takeUndo();return;}takeUndo()?.commit?.();}
   function offerUndo(message,undo,commit){

@@ -85,27 +85,28 @@ const DrinkShelfModule = (function () {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
   }
 
-  // ---- Public: record a completed session ----
-  function addCup(sessionSeconds, goalName = '', category = null) {
-    const info = (typeof DrinkModule !== 'undefined') ? DrinkModule.getCurrentDrinkInfo() : null;
-    if (!info) return;
-    const data = load();
-    data.push({
-      customRecipe: info.customRecipe || null,
-      drinkKey:       info.drinkKey,
-      drinkType:      info.drinkType,
-      liquidColor:    info.liquidColor,
-      tier:           info.tier || 'house',
-      sessionSeconds: sessionSeconds || 0,
-      goalName: String(goalName || ''),
-      category: category ? String(category) : null,
-      timestamp:      Date.now(),
-    });
-    save(data);
-    renderStatsShelf();
-    renderTimerStrip();
-    checkMilestone(data.length);
+  function snapshotCup(sessionSeconds,goalName='',category=null,completedAt=Date.now()){
+    const info=typeof DrinkModule!=='undefined'?DrinkModule.getCurrentDrinkInfo():null;
+    if(!info)return null;
+    return {
+      customRecipe:info.customRecipe||null,drinkKey:info.drinkKey,drinkType:info.drinkType,
+      liquidColor:info.liquidColor,tier:info.tier||'house',sessionSeconds:sessionSeconds||0,
+      goalName:String(goalName||''),category:category?String(category):null,timestamp:completedAt
+    };
   }
+  function addCup(sessionSeconds,goalName='',category=null){
+    const cup=snapshotCup(sessionSeconds,goalName,category);if(!cup)return;
+    const data=load();data.push(cup);save(data);renderStatsShelf();renderTimerStrip();checkMilestone(data.length);
+  }
+  function addCompletionCupOnce(entry){
+    if(!entry.cup||entry.focusedSeconds<=0)return;
+    const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+    if(!Array.isArray(data))throw Error('Drink shelf cannot be read.');
+    if(data.some(cup=>cup.sessionId===entry.id))return;
+    data.push({...entry.cup,sessionId:entry.id});
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+  }
+  function presentCompletion(){renderStatsShelf();renderTimerStrip();checkMilestone(load().length);}
 
   // ---- Helpers ----
   function getAura(cup) {
@@ -325,5 +326,5 @@ const DrinkShelfModule = (function () {
     renderTimerStrip();
   }
 
-  return { init, addCup, renderStatsShelf, renderTimerStrip };
+  return { init, addCup, renderStatsShelf, renderTimerStrip, snapshotCup, addCompletionCupOnce, presentCompletion };
 })();

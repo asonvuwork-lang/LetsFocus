@@ -385,7 +385,15 @@ document.addEventListener('letsfocus:ready', function() {
     a.href = url; a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function backupBlocksRestore(includeTimer=true){
+    if((typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending())||(typeof TimerModule!=='undefined'&&TimerModule.hasPendingCompletion?.()))return 'Save the pending focus completion before changing or exporting study data.';
+    if(typeof MainControlsModule!=='undefined'&&MainControlsModule.hasPendingUndo?.())return 'Wait for the pending goal action to finish or choose Undo before using backups.';
+    if(includeTimer&&sessionBlocksRestore())return 'Finish or discard your saved focus session before restoring.';
+    return '';
+  }
   function exportData() {
+    if(!TabGuardModule.canWrite())return;
+    const blocked=backupBlocksRestore(false);if(blocked){showCustomAlert(blocked);return;}
     try {
       const data = {
         goals: JSON.parse(localStorage.getItem('goals') || '[]'),
@@ -408,19 +416,20 @@ document.addEventListener('letsfocus:ready', function() {
     return !recoveryMode&&typeof TimerModule!=='undefined'&&(TimerModule.hasActiveSession?.()||TimerModule.getPendingSession?.());
   }
   function refreshAfterRestore(message){
-    showCustomAlert(message+' Refreshing…');setTimeout(()=>location.reload(),1200);
+    try{sessionStorage.setItem('letsfocus_restore_notice',message);}catch(_){}
+    location.reload();
   }
   async function showBackupError(err,fallback){
+    // No stale feature callback may run while an incomplete restore is present.
+    try{if(CloudSaveModule.requiresRecovery()&&!recoveryMode){location.reload();return;}}
+    catch(_){if(!recoveryMode){location.reload();return;}}
     await showCustomAlert('❌ '+(err.message||fallback));
-    // Block the normal feature modules immediately if a failed rollback left
-    // a pending restore. The recovery-only startup must own all subsequent writes.
-    try{if(CloudSaveModule.requiresRecovery()&&!recoveryMode)location.reload();}
-    catch(_){if(!recoveryMode)location.reload();}
   }
   async function recoverBrowser(){
-    if(sessionBlocksRestore()){showCustomAlert('Finish or discard your saved focus session before recovering.');return;}
+    const blocked=backupBlocksRestore();if(blocked){showCustomAlert(blocked);return;}
     if(!await showConfirm('Recover the previous browser copy? This replaces included study data. The saved recovery copy is kept. Close other LetsFocus tabs first.'))return;
     if(!TabGuardModule.canWrite())return;
+    const stillBlocked=backupBlocksRestore();if(stillBlocked){showCustomAlert(stillBlocked);return;}
     try { CloudSaveModule.recoverPrevious(); refreshAfterRestore('Previous browser copy recovered.'); }
     catch(err){await showBackupError(err,'Could not recover browser data.');}
   }
@@ -429,12 +438,13 @@ document.addEventListener('letsfocus:ready', function() {
   importInput?.addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
     try {
-      if(sessionBlocksRestore())throw new Error('Finish or discard your saved focus session before importing.');
+      const blocked=backupBlocksRestore();if(blocked)throw new Error(blocked);
       const ok = await showConfirm('Import this backup? Included data will be replaced and a recovery copy kept on this device. Close other LetsFocus tabs first.');
       if (!ok) return;
       if(file.size>1500000)throw new Error('This backup is too large.');
       const text = await file.text();
       if (!TabGuardModule.canWrite()) return;
+      const stillBlocked=backupBlocksRestore();if(stillBlocked)throw new Error(stillBlocked);
       CloudSaveModule.importBackupText(text);
       refreshAfterRestore('✅ Import successful!');
     } catch(err) {
@@ -473,6 +483,18 @@ document.addEventListener('letsfocus:ready', function() {
   }
   loadDailyQuote();
 
+  // A previous focus completion is replayed before recurrence, achievements,
+  // editing or any other module can change local records.
+  let recoveredCompletion=null;
+  try{
+    if(CompletionJournalModule.hasPending()){
+      recoveredCompletion=CompletionJournalModule.applyPending();
+      GoalsModule.reloadSnapshot();
+    }
+  }catch(error){
+    CompletionJournalModule.showBlocked(error.message||'Your saved focus progress could not finish.',()=>location.reload());
+    return;
+  }
   // Initialize auxiliary controls only once safe, writable guest startup is confirmed.
   migrateOldTourKey();
   document.dispatchEvent(new Event('letsfocus:interactive'));
@@ -492,6 +514,8 @@ document.addEventListener('letsfocus:ready', function() {
   if (typeof WorkshopModule !== 'undefined') WorkshopModule.init();
   if (typeof CollectionModule !== 'undefined') CollectionModule.init();
   if (typeof DrinkShelfModule !== 'undefined') DrinkShelfModule.init();
+  if(recoveredCompletion)showCustomAlert('Previous focus completion saved. '+Math.floor(recoveredCompletion.entry.focusedSeconds/60)+' min focused · +'+recoveredCompletion.beanDelta+' beans.');
+  try{const notice=sessionStorage.getItem('letsfocus_restore_notice');if(notice){sessionStorage.removeItem('letsfocus_restore_notice');showCustomAlert(notice);}}catch(_){}
 
   // ---- List / Board toggle ----
   const _lBtn  = document.getElementById('viewListBtn');

@@ -75,76 +75,111 @@ const XPModule = (function () {
       document.dispatchEvent(new CustomEvent('letsfocus:datasave', { detail: { key: STORAGE_KEY } }));
     } catch(e) {}
   }
-  function todayKey() { return new Date().toISOString().slice(0,10); }
+  function todayKey(now=new Date()) { return now.toISOString().slice(0,10); }
 
   function getRank(xp) { let r=RANKS[0]; for(const rr of RANKS){if(xp>=rr.xp)r=rr;else break;} return r; }
   function getNextRank(xp) { for(const r of RANKS){if(xp<r.xp)return r;} return null; }
 
-  function addXP(amount, reason, data) {
-    const key = todayKey();
+  function addXP(amount, reason, data, now=new Date()) {
+    const key = todayKey(now);
     if (!data.dailyXP) data.dailyXP = {};
     const todayEarned = data.dailyXP[key]||0;
     const isBonus = reason.includes('BONUS')||reason.includes('streak')||reason.includes('Pomodoro');
     const eff = (!isBonus && amount>0) ? Math.min(amount,Math.max(0,DAILY_CAP-todayEarned)) : amount;
-    if (eff===0 && amount>0 && !isBonus) { logXP(data,0,reason+' (daily cap reached)'); return; }
+    if (eff===0 && amount>0 && !isBonus) { logXP(data,0,reason+' (daily cap reached)',now); return; }
     data.totalXP = Math.max(0,(data.totalXP||0)+eff);
     if (!isBonus && eff>0) data.dailyXP[key] = todayEarned+eff;
-    logXP(data,eff,reason);
+    logXP(data,eff,reason,now);
   }
 
-  function logXP(data, amount, reason) {
+  function logXP(data, amount, reason, now=new Date()) {
     if (!data.xpLog) data.xpLog=[];
-    data.xpLog.unshift({amount,reason,date:new Date().toISOString()});
+    data.xpLog.unshift({amount,reason,date:now.toISOString()});
     data.xpLog=data.xpLog.slice(0,200);
   }
 
-  function onSessionComplete(elapsedSeconds, isPomodoroCycle, goalName) {
-    const data=load(); const oldXP=data.totalXP||0; const oldRank=getRank(oldXP);
-    const mins=Math.floor(elapsedSeconds/60);
-    addXP(mins,'Focus session ('+mins+' min)',data);
+  function stageSessionXP(data,elapsedSeconds,isPomodoroCycle,when,hour){
+    const mins=Math.floor(elapsedSeconds/60),key=todayKey(when);
+    addXP(mins,'Focus session ('+mins+' min)',data,when);
     data.totalFocusSeconds=(data.totalFocusSeconds||0)+elapsedSeconds;
     data.sessionsCompleted=(data.sessionsCompleted||0)+1;
-    const key=todayKey();
-    if (!data.lastSessionDate||data.lastSessionDate!==key) addXP(15,'First session of the day BONUS',data);
+    if(data.lastSessionDate!==key){
+      addXP(15,'First session of the day BONUS',data,when);
+      data.todayEarlySession=false;data.todayEveningSession=false;
+    }
     data.lastSessionDate=key;
-    const hour=new Date().getHours();
-    if (hour<12){data.earlyBirdSessions=(data.earlyBirdSessions||0)+1;data.todayEarlySession=true;}
-    if (hour>=21) data.nightSessions=(data.nightSessions||0)+1;
-    if (hour>=18) data.todayEveningSession=true;
-    if (data.todayEarlySession&&data.todayEveningSession) data.allDayAchiever=true;
-    if (isPomodoroCycle){data.pomoCycles=(data.pomoCycles||0)+1;addXP(50,'Full Pomodoro cycle BONUS',data);}
-    save(data); checkLevelUp(oldRank,data); checkAchievements(data); refreshUI();
-    if(typeof ShopModule!=='undefined'){
-      const _key=todayKey();
-      ShopModule.awardBeans(mins,'focus session');
-      if(!data._lastBeanSession||data._lastBeanSession!==_key){ShopModule.awardBeans(10,'first session today');data._lastBeanSession=_key;save(data);}
-      if(isPomodoroCycle)ShopModule.awardBeans(20,'Pomodoro cycle');
-    }
+    if(hour<12){data.earlyBirdSessions=(data.earlyBirdSessions||0)+1;data.todayEarlySession=true;}
+    if(hour>=21)data.nightSessions=(data.nightSessions||0)+1;
+    if(hour>=18)data.todayEveningSession=true;
+    if(data.todayEarlySession&&data.todayEveningSession)data.allDayAchiever=true;
+    if(isPomodoroCycle){data.pomoCycles=(data.pomoCycles||0)+1;addXP(50,'Full Pomodoro cycle BONUS',data,when);}
+    let beans=mins+(isPomodoroCycle?20:0);
+    if(data._lastBeanSession!==key){beans+=10;data._lastBeanSession=key;}
+    return beans;
   }
-
-  function onGoalComplete(goal, isLate, overdueStreak) {
-    const data=load(); const oldXP=data.totalXP||0; const oldRank=getRank(oldXP);
+  function stageGoalXP(data,goal,isLate,overdueStreak,when){
     data.goalsCompleted=(data.goalsCompleted||0)+1;
-    if (isLate){
-      addXP(10,'Goal completed (late redemption): '+goal.text,data);
-      data.overdueStreak=0; data.lateGoalsCompleted=(data.lateGoalsCompleted||0)+1;
-      if ((overdueStreak||0)>=3) data.comebackKid=true;
-    } else {
-      addXP(20,'Goal completed: '+goal.text,data);
-    }
-    if (goal.category==='Study') data.studyGoalsDone=(data.studyGoalsDone||0)+1;
-    if (goal.category){
-      if (!data.categoryCount) data.categoryCount={};
+    if(isLate){
+      addXP(10,'Goal completed (late redemption): '+goal.text,data,when);
+      data.overdueStreak=0;data.lateGoalsCompleted=(data.lateGoalsCompleted||0)+1;
+      if((overdueStreak||0)>=3)data.comebackKid=true;
+    }else addXP(20,'Goal completed: '+goal.text,data,when);
+    if(goal.category==='Study')data.studyGoalsDone=(data.studyGoalsDone||0)+1;
+    if(goal.category){
+      if(!data.categoryCount)data.categoryCount={};
       data.categoryCount[goal.category]=(data.categoryCount[goal.category]||0)+1;
       data.categoryMasterCount=Math.max(...Object.values(data.categoryCount));
     }
-    if (goal.deadline&&!isLate){data.onTimeGoals=(data.onTimeGoals||0)+1;addXP(15,'Completed before deadline BONUS: '+goal.text,data);}
-    if (goal.subgoals&&goal.subgoals.length>0&&goal.subgoals.every(s=>s.completed)){addXP(15,'All sub-goals completed BONUS',data);data.fullSubgoalGoals=(data.fullSubgoalGoals||0)+1;}
-    const key=todayKey();
-    if (!data.goalsDateKey||data.goalsDateKey!==key){data.goalsToday=0;data.goalsDateKey=key;if(!data.goalDays)data.goalDays={};data.goalDays[key]=true;data.weeklyGoalDays=Object.keys(data.goalDays).sort().slice(-7).length;}
+    if(goal.deadline&&!isLate){data.onTimeGoals=(data.onTimeGoals||0)+1;addXP(15,'Completed before deadline BONUS: '+goal.text,data,when);}
+    if(goal.subgoals?.length&&goal.subgoals.every(s=>s.completed)){addXP(15,'All sub-goals completed BONUS',data,when);data.fullSubgoalGoals=(data.fullSubgoalGoals||0)+1;}
+    const key=todayKey(when);
+    if(!data.goalsDateKey||data.goalsDateKey!==key){
+      data.goalsToday=0;data.goalsDateKey=key;if(!data.goalDays)data.goalDays={};
+      data.goalDays[key]=true;data.weeklyGoalDays=Object.keys(data.goalDays).sort().slice(-7).length;
+    }
     data.goalsToday=(data.goalsToday||0)+1;
-    save(data); checkLevelUp(oldRank,data); checkAchievements(data); refreshUI();
+  }
+  function onSessionComplete(elapsedSeconds,isPomodoroCycle,goalName){
+    const data=load(),oldRank=getRank(data.totalXP||0),when=new Date();
+    const beans=stageSessionXP(data,elapsedSeconds,isPomodoroCycle,when,when.getHours());
+    save(data);checkLevelUp(oldRank,data);checkAchievements(data);refreshUI();
+    if(typeof ShopModule!=='undefined')ShopModule.awardBeans(beans,'focus session');
+  }
+  function onGoalComplete(goal,isLate,overdueStreak){
+    const data=load(),oldRank=getRank(data.totalXP||0);
+    stageGoalXP(data,goal,isLate,overdueStreak,new Date());
+    save(data);checkLevelUp(oldRank,data);checkAchievements(data);refreshUI();
     if(typeof ShopModule!=='undefined')ShopModule.awardBeans(10,'goal completed');
+  }
+  function collectAchievements(data,stats,when){
+    if(!data.unlockedAchievements)data.unlockedAchievements=[];
+    const merged={...data,streak:stats.streak||0,sessionsCompleted:stats.sessionsCompleted||(data.sessionsCompleted||0)};
+    const unlocked=[];
+    ACHIEVEMENTS.forEach(a=>{if(!data.unlockedAchievements.includes(a.id)&&a.check(merged)){data.unlockedAchievements.push(a.id);addXP(a.xp,'Achievement unlocked: '+a.name+' BONUS',data,when);unlocked.push(a);}});
+    return unlocked;
+  }
+  function applyCompletionOnce(entry,stats){
+    const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('XP progress cannot be read.');
+    if(data._lastCompletionId===entry.id)return {beanDelta:data._lastCompletionBeanDelta,oldXP:data._lastCompletionOldXP,achievementIds:data._lastCompletionAchievements||''};
+    const oldXP=data.totalXP||0,when=new Date(entry.completedAt);
+    if(entry.focusedSeconds<=0&&!entry.goal?.award)return {beanDelta:0,oldXP,achievementIds:''};
+    let beanDelta=0;
+    if(entry.focusedSeconds>0)beanDelta+=stageSessionXP(data,entry.focusedSeconds,entry.isFullPomodoro,when,entry.hour);
+    if(entry.goal?.award){stageGoalXP(data,entry.goal.rewardGoal,entry.goal.isLate,data.overdueStreak||0,when);beanDelta+=10;}
+    const achievements=collectAchievements(data,stats,when);beanDelta+=25*achievements.length;
+    const achievementIds=achievements.map(a=>a.id).join(',');
+    data._lastCompletionId=entry.id;data._lastCompletionBeanDelta=beanDelta;
+    data._lastCompletionOldXP=oldXP;data._lastCompletionAchievements=achievementIds;
+    // Reward delta and marker are atomic with XP, including achievement unlocks.
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+    return {beanDelta,oldXP,achievementIds};
+  }
+  function presentCompletion(result){
+    const data=load();
+    checkLevelUp(getRank(result.oldXP),data);
+    ACHIEVEMENTS.filter(a=>result.achievementIds.split(',').includes(a.id)).forEach((a,i)=>setTimeout(()=>showAchievementToast(a),500+i*900));
+    refreshUI();
   }
 
   function onOverdueDetected(overdueCount, currentStreak) {
@@ -186,11 +221,8 @@ const XPModule = (function () {
   }
 
   function checkAchievements(data){
-    if(!data.unlockedAchievements)data.unlockedAchievements=[];
     const sr=JSON.parse(localStorage.getItem('letsfocus_stats')||'{}');
-    const m={...data,streak:sr.streak||0,sessionsCompleted:sr.sessionsCompleted||(data.sessionsCompleted||0)};
-    const nu=[];
-    ACHIEVEMENTS.forEach(a=>{if(data.unlockedAchievements.includes(a.id))return;if(a.check(m)){data.unlockedAchievements.push(a.id);addXP(a.xp,'Achievement unlocked: '+a.name+' BONUS',data);nu.push(a);}});
+    const nu=collectAchievements(data,sr,new Date());
     save(data);
     nu.forEach((a,i)=>setTimeout(()=>showAchievementToast(a),500+i*900));
     if(nu.length&&typeof ShopModule!=='undefined')ShopModule.awardBeans(25*nu.length,'achievement unlocked');
@@ -366,5 +398,5 @@ const XPModule = (function () {
     });
   }
 
-  return {isCelebrating:()=>levelUpPlaying,init,onSessionComplete,onGoalComplete,onOverdueDetected,checkAchievements,getOverdueStreak,refreshUI,renderXPLog,renderAchievements,renderAchievementTab,renderXPBar,renderBadgeOnBoard,getRank,load};
+  return {isCelebrating:()=>levelUpPlaying,init,onSessionComplete,onGoalComplete,onOverdueDetected,checkAchievements,getOverdueStreak,refreshUI,renderXPLog,renderAchievements,renderAchievementTab,renderXPBar,renderBadgeOnBoard,getRank,load,applyCompletionOnce,presentCompletion};
 })();
