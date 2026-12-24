@@ -172,3 +172,19 @@ body::before { opacity:.025; }
 :root[data-appearance] #tab-categories .cat-row-stage { background:var(--ui-raised); }
 :root[data-appearance] #drinkPickerModal :is(.cat-drink-section-header,.cat-drink-sel-rarity) { color:var(--ui-ink)!important; }
 :root[data-appearance] #drinkPickerModal #drinkPickCancel { color:var(--ui-ink)!important; background:var(--ui-raised)!important; }
+/* Final live-review findings: achievement filter states, progress metadata,
+   collection affordances and the shop's roll/preview text. */
+:root[data-appearance] #tab-achievements :is(.ach-cat-btn,.ach-show-tab) {
+  background:var(--ui-surface)!important; color:var(--ui-ink)!important; border-color:var(--ui-border)!important; box-shadow:none;
+}
+:root[data-appearance] #tab-achievements :is(.ach-cat-btn.active,.ach-show-tab.active) {
+  background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important; font-weight:600;
+}
+:root[data-appearance] #tab-achievements :is(.ach-tab-card-cat,.ach-tab-xp-label,.ach-tab-prog-label,.ach-tab-card-desc) { color:var(--ui-muted)!important; }
+:root[data-appearance] #tab-achievements :is(.ach-tab-card-xp,.ach-tab-done-check,.ach-summary-count) { color:var(--ui-accent)!important; }
+:root[data-appearance] #tab-achievements .ach-tab-locked { opacity:1; }
+:root[data-appearance] #tab-achievements :is(.ach-tab-grid,.ach-tab-card-icon,.ach-tab-prog-track,.ach-summary-bar-track) { background:var(--ui-raised)!important; border-color:var(--ui-border); }
+:root[data-appearance] #tab-achievements :is(.ach-tab-prog-fill,.ach-summary-bar-fill) { background:var(--ui-accent)!important; }
+:root[data-appearance] #tab-collection :is(.col-progress-pill,.col-workshop-achievement button) { background:var(--ui-raised)!important; color:var(--ui-ink)!important; border-color:var(--ui-border)!important; }
+:root[data-appearance] #shopPage .roll-panel-title { color:var(--ui-ink)!important; }
+:root[data-appearance] #shopPage :is(.roll-panel-sub,.chalk-cup-label) { color:var(--ui-muted)!important; }
