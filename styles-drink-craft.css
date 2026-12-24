@@ -10,3 +10,16 @@
 
 #drinkProgressBox #drinkScene.drink-craft-scene { animation:none!important; opacity:1; transform:none; }
 #drinkProgressBox #drinkScene.drink-craft-scene::after { display:none!important; }
+/* Rarity ink belongs to the app theme, not the scene artwork. On porcelain,
+   deeper pigments remain legible; charcoal retains its luminous accents. */
+:root[data-appearance="light"] #timerPage #drinkProgressTitle.drink-name-rare { color:#713c95!important; }
+:root[data-appearance="dark"] #timerPage #drinkProgressTitle.drink-name-rare { color:#d6a9f1!important; }
+:root[data-appearance="light"] #timerPage #drinkProgressTitle.drink-name-epic { background-image:linear-gradient(135deg,#62308c,#85205e,#62308c); filter:none; }
+:root[data-appearance="dark"] #timerPage #drinkProgressTitle.drink-name-epic { background-image:linear-gradient(135deg,#dfa1f5,#ffabc9,#cfc0ff,#dfa1f5); }
+:root[data-appearance="light"] #timerPage #drinkProgressTitle.drink-name-legendary { background-image:linear-gradient(135deg,#704310,#95551c,#80532e,#704310); filter:none; }
+:root[data-appearance="dark"] #timerPage #drinkProgressTitle.drink-name-legendary { background-image:linear-gradient(135deg,#f0b459,#fbdc92,#eab66d,#f0b459); filter:drop-shadow(0 0 3px #edb96f55); }
+/* Quiet labels should not animate when the real timer isn't brewing. */
+#timerPage.session-calm #drinkProgressTitle:not(.hidden),
+#timerPage:not(.timer-running) #drinkProgressTitle,
+#timerPage.timer-break #drinkProgressTitle { animation:none!important; }
+@media(prefers-reduced-motion:reduce){ #timerPage #drinkProgressTitle { animation:none!important; } }
