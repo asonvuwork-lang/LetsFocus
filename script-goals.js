@@ -1569,6 +1569,7 @@ const GoalsModule = (function() {
 
   function wrapDropdown(button, dropdown) {
     const wrapper = document.createElement('div');
+    wrapper.className = 'goal-toolbar-menu';
     wrapper.style.cssText = 'position:relative;display:inline-block;';
     button.parentNode.insertBefore(wrapper, button);
     wrapper.appendChild(button); wrapper.appendChild(dropdown);

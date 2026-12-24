@@ -1,0 +1,115 @@
+/* Final viewport fixes: keep goal controls in normal flow rather than
+   clipping absolute menus against the Goal Area's overflow:hidden. This
+   stylesheet follows the appearance and component styles. */
+#mainPage > .tab-nav .tab-btn { overflow-wrap:anywhere; }
+/* Do not tween old geometry when crossing a phone/tablet/desktop breakpoint. */
+#goalPanel { transition:box-shadow .25s ease, transform .25s ease, background-color .25s ease; }
+#goalPanel .controls-center > :is(.goal-toolbar-menu,.goal-settings-wrap,.goal-deadline-toolbar-wrap) {
+  display:contents!important;
+}
+#goalPanel .controls-center :is(.sort-dropdown,.pick-category-dropdown,.filter-category-dropdown,.goal-settings-dropdown) {
+  position:static;
+  inset:auto;
+  flex:1 0 100%;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  max-height:min(26rem,65vh);
+  overflow:auto;
+  overscroll-behavior:contain;
+  animation:none;
+}
+#goalPanel .controls-center #newGoalDeadline.toolbar-date {
+  position:static;
+  inset:auto;
+  flex:1 0 100%;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+}
+#goalPanel .controls-center :is(.category-tag,.filter-tag) {
+  max-width:100%;
+  min-width:0;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+#goalPanel .controls-center .settings-appearance {
+  flex-wrap:wrap;
+  max-width:100%;
+}
+#goalPanel .controls-center :is(#addGoalBtn,#goalSettingsBtn) {
+  width:44px!important;
+  min-width:44px;
+  height:44px!important;
+}
+/* Inline date edit must remain in the card's scroll flow. A fixed-width
+   floating picker can otherwise disappear under nested goal wrappers. */
+#goalPanel .goal-deadline-wrap { min-width:0; }
+#goalPanel .floating-deadline-picker {
+  position:static;
+  inset:auto;
+  transform:none;
+  width:min(100%,26rem);
+  flex:1 0 100%;
+  min-width:0;
+  max-width:100%;
+  animation:none;
+}
+#goalPanel .fdp-actions { flex-wrap:wrap; }
+#goalPanel .fdp-actions button { min-width:0; flex:1 1 66px; }
+#goalPanel :is(.goal-add-subgoal-row,.subgoal-inline-input) { min-width:0; }
+#goalPanel .subgoal-inline-input { width:0; }
+#goalPanel .subgoal-inline-add { min-width:44px; min-height:44px; }
+#goalPanel .subgoal-item .goal-text { min-width:0; overflow-wrap:anywhere; }
+
+/* At 320 CSS pixels the old four-column navbar clipped "Achievements".
+   A three-column grid leaves legible room for every destination. */
+@media(max-width:420px) {
+  #mainPage > .tab-nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #mainPage > .tab-nav .tab-btn { padding-inline:6px; }
+}
+
+/* Nested desktop indentation and card padding previously left the goal's
+   subtask text at exactly zero pixels wide on a narrow phone. Retain the
+   hierarchy, give its content space, and keep the same touch controls. */
+@media(max-width:600px) {
+  #tab-goals #goalPanel { padding:12px; }
+  #tab-goals #goalPanel .goal-controls { padding:8px; }
+  #tab-goals #goalPanel .goal-input-wrap {
+    flex:1 1 calc(100% - 54px);
+    width:auto;
+    min-width:0;
+  }
+  #tab-goals #goalPanel .goal-input-wrap #newGoalInput { width:100%; min-width:0; }
+  #tab-goals #goalPanel .goal-view-toggle button { flex:1 1 auto; padding-inline:10px; }
+  #tab-goals #goalPanel .goals-wrapper { padding:6px; }
+  #tab-goals #goalPanel .goals-container { padding:6px; }
+  #tab-goals #goalPanel .goal-item { padding:10px; }
+  #tab-goals #goalPanel .goal-content > .goal-text { flex:1 1 90px; min-width:0; }
+  #tab-goals #goalPanel .goal-content .goal-category { max-width:100%; overflow-wrap:anywhere; }
+  #tab-goals #goalPanel .goal-deadline-wrap { margin-left:0; flex:1 1 100%; }
+  #tab-goals #goalPanel .deadline-badge { margin-left:0; }
+  #tab-goals #goalPanel .floating-deadline-picker { padding:10px; }
+  #tab-goals #goalPanel .floating-deadline-picker input { font-size:16px; min-height:44px; }
+  #tab-goals #goalPanel .goal-progress-container { padding-inline:12px; }
+  #tab-goals #goalPanel .subgoals-container { margin-left:10px; padding-left:8px; }
+  #tab-goals #goalPanel .subgoal-item { padding:8px; gap:6px; flex-wrap:wrap; }
+  #tab-goals #goalPanel .subgoal-item .goal-text { flex:1 1 60px; min-width:0; }
+  #tab-goals #goalPanel .subgoal-item .goal-category { margin-left:0; max-width:100%; overflow-wrap:anywhere; order:3; }
+  #tab-goals #goalPanel .delete-goal-btn { padding:4px; margin-left:0; flex:0 0 44px; min-width:44px; }
+  #tab-goals #goalPanel .goal-add-subgoal-row { margin-left:10px; }
+  #tab-goals #goalPanel .subgoal-inline-input { font-size:16px; min-height:44px; }
+}
+
+/* The collection detail sheet and deadline popovers scroll within the
+   visible viewport when mobile browser chrome/keyboard changes its height. */
+.col-info-panel { max-height:78dvh; overscroll-behavior:contain; }
+.dl-popover { max-height:calc(100dvh - 24px); overscroll-behavior:contain; }
+@media(pointer:coarse) {
+  .goal-toolbar-menu button,.goal-settings-dropdown button,
+  #goalPanel .category-tag,#goalPanel .filter-tag,
+  .col-info-panel .col-panel-close,.dl-popover .dl-pop-close { min-height:44px; }
+  .col-info-panel .col-panel-close,.dl-popover .dl-pop-close { min-width:44px; }
+  .col-info-panel .col-panel-inner { padding-top:26px; }
+  .dl-popover .dl-pop-title { padding-right:44px; }
+}
