@@ -133,3 +133,26 @@ body::before { opacity:.025; }
 
 #timerAppearanceControl { flex-wrap:wrap; }
 #timerAppearanceControl .appearance-status { white-space:normal; flex-basis:100%; font-weight:400; }
+
+/* Secondary and transient surfaces also need paired foreground and background
+   colors; category and rarity swatches can retain their own semantic colors. */
+:root[data-appearance] :is(.shop-side-widget,.shop-side-cup-btn,.enter-code-btn,.cat-drink-selected,.cat-drink-catalogue,.cat-drink-catalogue-btn,.cat-stage-btn,.workshop-preview .workshop-badge,.xp-log-list,.xp-log-tab,.dl-row,.bill-popover,.deadline-reminder,.resume-session,.deadline-summary button,.deadline-clear-search,.tour-btn-prev,.bill-move-buttons button) {
+  background:var(--ui-surface)!important; color:var(--ui-ink)!important; border-color:var(--ui-border)!important;
+}
+:root[data-appearance] :is(.shop-side-label,.shop-side-beans,.enter-code-label,.cat-dc-name,.cat-stage-label,.cat-drink-section-header,.cat-drink-sel-arrow,.cat-row-stage,.cat-editor-label,.cat-editor-hint,.goal-recurring-label,.goal-recurring-badge,.dl-row-title,.dl-row-cat,.dl-row-subcount,.dl-streak-mini,.stats-bar-day,.xp-rank-level,.xp-rank-name,.xp-bar-meta,.xp-log-reason,.xp-log-time,.xp-log-empty,.bill-pop-title,.bill-pop-cat,.bill-pop-deadline,.bill-pop-sub,.bill-pop-subitem,.tour-tooltip-step,.tour-tooltip-title,.tour-tooltip-text,.tour-btn-skip,.bill-pop-close,.bill-pop-done-btn,.dl-pop-close) { color:var(--ui-ink)!important; }
+:root[data-appearance] :is(.cat-stage-desc,.goal-recurring-label,.xp-log-time,.xp-log-empty,.bill-pop-sub,.bill-pop-deadline,.bill-pop-subitem.done,.tour-tooltip-step,.tour-btn-skip) { color:var(--ui-muted)!important; }
+:root[data-appearance] :is(.cat-stage-btn.active,.cat-drink-catalogue-btn.active,.xp-log-tab.active,.deadline-summary button[aria-pressed=true],.tour-btn-next,.bill-pop-done-btn,.deadline-focus-btn,.main-action-buttons button:last-child) { background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important; }
+:root[data-appearance] :is(.cat-stage-btn.active,.cat-drink-catalogue-btn.active) :is(.cat-dc-name,.cat-stage-label,.cat-stage-desc) { color:var(--ui-primary-ink)!important; }
+:root[data-appearance] :is(.dl-days-urgent,.dl-days-soon) { color:var(--ui-warning)!important; }
+:root[data-appearance] :is(.dl-days-safe,.xp-gain .xp-log-amount) { color:var(--ui-success)!important; }
+:root[data-appearance] .xp-loss .xp-log-amount { color:var(--ui-danger)!important; }
+:root[data-appearance] .xp-neutral .xp-log-amount { color:var(--ui-accent)!important; }
+:root[data-appearance] :is(.xp-bar-track,.tour-progress-track) { background:var(--ui-raised)!important; border-color:var(--ui-border); }
+:root[data-appearance] #timerConfirmOverlay :is(.timer-confirm-btn.start,.pomo-mode-btn.active,.goal-picker-item.selected) { background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important; box-shadow:none; }
+:root[data-appearance] #timerConfirmOverlay .goal-picker-item.selected :is(.goal-picker-text,.goal-picker-sub) { color:var(--ui-primary-ink)!important; }
+:root[data-appearance] #timerConfirmOverlay .timer-confirm-btn.cancel { background:var(--ui-raised)!important; color:var(--ui-ink)!important; border-color:var(--ui-border)!important; box-shadow:none; }
+:root[data-appearance] .workshop-preview { background:radial-gradient(ellipse,var(--ui-raised),var(--ui-surface)); border-color:var(--ui-border); }
+:root[data-appearance] :is(.cat-editor-modal,.templates-modal) :is(input:not([type=color]),select,textarea) { color:var(--ui-ink)!important; background:var(--ui-surface)!important; border-color:var(--ui-border)!important; }
+:root[data-appearance] .timer-appearance-status { color:var(--ui-muted); }
+/* The receipt-shaped board artifact stays paper in either mode. */
+:root[data-appearance] .bill-square { color:#38271e; }
