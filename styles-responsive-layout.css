@@ -113,3 +113,26 @@
   .col-info-panel .col-panel-inner { padding-top:26px; }
   .dl-popover .dl-pop-title { padding-right:44px; }
 }
+
+/* Early Shift and the separate date dialog use old inline desktop padding.
+   Allow their action rows to wrap and keep the entire dialog scrollable in
+   short landscape viewports, including long user-supplied goal names. */
+#earlyShiftModal > div,
+#appearanceDatePicker > div {
+  min-width:0;
+  max-height:calc(100dvh - 40px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+#earlyShiftModal div[style*="display:flex"],
+#appearanceDatePicker div[style*="display:flex"] { flex-wrap:wrap; }
+#earlyShiftModal button,
+#appearanceDatePicker button { min-height:44px; min-width:0; max-width:100%; overflow-wrap:anywhere; }
+@media(max-width:600px) {
+  #earlyShiftModal > div,
+  #appearanceDatePicker > div { padding:16px!important; }
+  #earlyShiftModal button,
+  #appearanceDatePicker button { padding:10px 12px!important; }
+  #earlyShiftModal :is(#esToggleOn,#esToggleOff,#esDay1,#esDay2,#esSave,#esCancel) { flex:1 1 100px!important; }
+}
