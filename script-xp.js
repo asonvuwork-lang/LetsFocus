@@ -193,10 +193,14 @@ const XPModule = (function () {
 
   // Level up queue
   let levelUpQueue=[]; let levelUpPlaying=false;
+  const canPresentRank=()=>typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();
+  function clearRankPresentation(){levelUpQueue=[];levelUpPlaying=false;}
+  document.addEventListener?.('letsfocus:writerlost',clearRankPresentation);
   function checkLevelUp(oldRank,data){const nr=getRank(data.totalXP||0);if(nr.level>oldRank.level){levelUpQueue.push({oldRank,newRank:nr});if(!levelUpPlaying)drainLevelUpQueue();}}
-  function drainLevelUpQueue(){if(!levelUpQueue.length){levelUpPlaying=false;return;}levelUpPlaying=true;const n=levelUpQueue.shift();const wait=()=>{if(document.getElementById('coffeeShopClosingOverlay')){setTimeout(wait,250);return;}showLevelUpAnimation(n.oldRank,n.newRank);};setTimeout(wait,600);}
+  function drainLevelUpQueue(){if(!canPresentRank()){clearRankPresentation();return;}if(!levelUpQueue.length){levelUpPlaying=false;return;}levelUpPlaying=true;const n=levelUpQueue.shift();const wait=()=>{if(!canPresentRank()){clearRankPresentation();return;}if(document.getElementById('coffeeShopClosingOverlay')){setTimeout(wait,250);return;}showLevelUpAnimation(n.oldRank,n.newRank);};setTimeout(wait,600);}
 
   function showLevelUpAnimation(oldRank,newRank){
+    if(!canPresentRank()){clearRankPresentation();return;}
     const o=document.createElement('div');o.id='levelUpOverlay';
     o.style.cssText='position:fixed;inset:0;z-index:25000;background:rgba(20,10,5,0);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;transition:background 0.8s ease;font-family:\'Playfair Display\',serif;';
     o.innerHTML=`<style>@keyframes rankReveal{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes beanRain{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}@keyframes lu-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}#lu-badge-wrap{perspective:600px}#lu-badge-inner{width:160px;height:160px;position:relative;transform-style:preserve-3d;transition:transform 0.8s cubic-bezier(0.4,0,0.2,1)}.lu-badge-face{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;backface-visibility:hidden;border:4px solid rgba(212,165,116,0.6);box-shadow:0 8px 30px rgba(0,0,0,0.5)}#lu-face-old{background:radial-gradient(circle at 35% 35%,#5c4020,#2a1a0a);font-size:3.5rem;filter:brightness(0.6)}#lu-face-new{background:radial-gradient(circle at 35% 35%,#d4a574,#8b6f47);font-size:3.5rem;transform:rotateY(180deg);animation:lu-pulse 2s ease-in-out infinite}#lu-spotlight{position:fixed;top:0;left:50%;transform:translateX(-50%);width:300px;height:60vh;background:radial-gradient(ellipse at 50% 0%,rgba(212,165,116,0.18) 0%,transparent 70%);pointer-events:none;opacity:0;transition:opacity 1s ease}</style>
@@ -210,7 +214,7 @@ const XPModule = (function () {
     setTimeout(()=>{sp.style.opacity='1';},800);
     setTimeout(()=>{bi.style.transform='rotateY(180deg)';},1500);
     setTimeout(()=>{lt.style.animation='rankReveal 0.7s ease-out forwards';},2400);
-    setTimeout(()=>spawnBeans(o),2800);
+    setTimeout(()=>{if(o.isConnected&&canPresentRank())spawnBeans(o);},2800);
     let dismissed=false;const dismiss=()=>{if(dismissed)return;dismissed=true;if(typeof CafeA11y!=='undefined')CafeA11y.close(o);o.style.opacity='0';o.style.transition='opacity 0.4s ease';setTimeout(()=>{o.remove();drainLevelUpQueue();},400);};
     lc.addEventListener('click',dismiss);
     if(typeof CafeA11y!=='undefined')CafeA11y.open(o,{label:`Rank up: ${newRank.name}`,cancel:dismiss,initial:'#lu-continue'});
@@ -229,6 +233,7 @@ const XPModule = (function () {
   }
 
   function showAchievementToast(ach){
+    if(!canPresentRank())return;
     try{const ctx=new(window.AudioContext||window.webkitAudioContext)();[880,1100].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0.25,ctx.currentTime+i*0.12);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+i*0.12+0.35);o.start(ctx.currentTime+i*0.12);o.stop(ctx.currentTime+i*0.12+0.35);});}catch(e){}
     const ex=document.querySelectorAll('.achievement-toast');
     const t=document.createElement('div');t.className='achievement-toast';t.style.top=(20+ex.length*96)+'px';

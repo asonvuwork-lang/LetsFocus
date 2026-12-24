@@ -17,6 +17,14 @@ const TabGuardModule = (() => {
   }
 
   function showPanel(title, message, waiting = false) {
+    // Close any remaining native overlays once ownership is lost. Their normal
+    // close handlers must not be able to cover the reload guard.
+    if (!waiting) {
+      for (const other of document.querySelectorAll?.('dialog[open]') || []) {
+        if (other === panel || other.id === 'writerGuardDialog') continue;
+        other.close?.(); other.remove?.();
+      }
+    }
     if (!panel) {
       panel = document.createElement('dialog');
       panel.id = 'writerGuardDialog';
@@ -39,6 +47,7 @@ const TabGuardModule = (() => {
         panel.style.cssText = 'position:fixed;inset:0;margin:auto;z-index:2147483647;max-width:90vw;height:max-content;box-shadow:0 0 0 100vmax #28160ab8';
       }
     }
+    panel.inert = false;
     panel.querySelector('#writerGuardTitle').textContent = title;
     panel.querySelector('#writerGuardMessage').textContent = message;
     const reload = panel.querySelector('#writerGuardReload');

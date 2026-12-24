@@ -3,14 +3,17 @@ const CafeA11y = (() => {
   const stack = [];
   const originallyInert = new Map();
   const active = () => stack[stack.length-1];
+  const isGuard = el => el?.id === 'writerGuardDialog';
+  const canPresent = () => typeof TabGuardModule === 'undefined' || TabGuardModule.canWrite();
   const selector = 'button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"]),a[href]';
   const shown = el => !!el?.isConnected && el.getClientRects().length > 0 && !el.closest('[inert],[hidden],.hidden') && getComputedStyle(el).visibility !== 'hidden';
   const tabStops = root => [...root.querySelectorAll(selector)].filter(el => el.tabIndex >= 0 && shown(el));
   function applyInert() {
-    originallyInert.forEach((value,el) => { if(el.isConnected)el.inert=value; });
+    originallyInert.forEach((value,el) => { if(el.isConnected)el.inert=isGuard(el)?false:value; });
     const current=active();
     if (!current) { originallyInert.clear(); return; }
     for(const el of document.body.children) {
+      if(isGuard(el)){el.inert=false;continue;}
       if(el===current.root||el.contains(current.root)||['SCRIPT','STYLE','LINK'].includes(el.tagName))continue;
       if(!originallyInert.has(el))originallyInert.set(el,el.inert);
       el.inert=true;
@@ -28,7 +31,8 @@ const CafeA11y = (() => {
     }
   }
   function open(root, {label, cancel, initial, opener = document.activeElement} = {}) {
-    if (!root) return;
+    if (!root || isGuard(root)) return;
+    if (!canPresent()){close(root,false);root.remove();return;}
     if (active()?.root === root) { focusFirst(root, initial); return; }
     root.setAttribute('role','dialog');
     root.setAttribute('aria-modal','true');
@@ -42,8 +46,13 @@ const CafeA11y = (() => {
     const node = typeof initial === 'string' ? root.querySelector(initial) : initial;
     (shown(node) ? node : tabStops(root)[0] || root).focus({preventScroll:true});
   }
+  document.addEventListener('letsfocus:writerlost',()=>{
+    const roots=stack.splice(0).map(entry=>entry.root);
+    applyInert();
+    roots.forEach(root=>{if(!isGuard(root))root.remove();});
+  });
   document.addEventListener('keydown', event => {
-    if (!active() || document.querySelector('dialog[open]')) return;
+    if (!active() || !canPresent() || document.querySelector('dialog[open]')) return;
     const {root, cancel} = active();
     if (!shown(root)) { close(root); return; }
     if (event.key === 'Escape' && cancel) {

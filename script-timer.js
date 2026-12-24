@@ -117,9 +117,10 @@ const TimerModule = (function() {
     dialog.querySelector('#recoveryDetail').textContent = `${saved.selectedGoal?.text || 'Focus session'} · ${Math.ceil(saved.remainingMs / 60000)} min remaining`;
     overlay.appendChild(dialog); document.body.appendChild(overlay);
     const previous = document.activeElement;
-    const background = [...document.body.children].filter(el => el !== overlay && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
+    const background = [...document.body.children].filter(el => el !== overlay && el.id!=='writerGuardDialog' && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
     const oldInert = background.map(el => el.inert); background.forEach(el => { el.inert = true; });
-    const close = () => { background.forEach((el, i) => { el.inert = oldInert[i]; }); overlay.remove(); };
+    const close = () => { document.removeEventListener?.('letsfocus:writerlost',close);background.forEach((el, i) => { el.inert = oldInert[i]; }); overlay.remove(); };
+    document.addEventListener?.('letsfocus:writerlost',close);
     const resume = dialog.querySelector('#recoveryResume'), discard = dialog.querySelector('#recoveryDiscard');
     resume.onclick = () => { close(); restoreRecovery(saved); };
     discard.onclick = () => { close(); clearRecovery(); previous?.focus?.(); };

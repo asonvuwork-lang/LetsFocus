@@ -370,8 +370,9 @@ const TourModule = (function () {
     }
   }
   function next() { if(currentStep===STEPS.length-1) stop(); else showStep(currentStep+1); }
+  const canPresent=()=>typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();
   function start(fromStep=0) {
-    if (overlay) return;
+    if (overlay || !canPresent()) return;
     saved={ focus:document.activeElement, scrollX:window.scrollX, scrollY:window.scrollY, tab:document.querySelector('.tab-btn.active')?.dataset.tab,
       scrolls:[...document.querySelectorAll('body *')].filter(el=>el.scrollHeight>el.clientHeight || el.scrollWidth>el.clientWidth).map(el=>[el,el.scrollLeft,el.scrollTop]),
       pages:pageIds.map(id=>({id,hidden:document.getElementById(id)?.classList.contains('hidden')})), inert:[] };
@@ -387,7 +388,7 @@ const TourModule = (function () {
         <nav id="tourDots" class="tour-dots" aria-label="Tour steps"></nav>
       </section>`;
     document.body.append(overlay);
-    [...document.body.children].filter(el=>el!==overlay && !['SCRIPT','STYLE','LINK'].includes(el.tagName)).forEach(el=>{saved.inert.push([el,el.inert]);el.inert=true;});
+    [...document.body.children].filter(el=>el!==overlay && el.id!=='writerGuardDialog' && !['SCRIPT','STYLE','LINK'].includes(el.tagName)).forEach(el=>{saved.inert.push([el,el.inert]);el.inert=true;});
     STEPS.forEach((step,i)=>{const dot=document.createElement('button');dot.className='tour-dot';dot.setAttribute('aria-label',`Step ${i+1}: ${step.title}`);dot.title=step.title;dot.onclick=()=>showStep(i);overlay.querySelector('#tourDots').append(dot);});
     overlay.querySelector('#tourSkip').onclick=()=>stop();
     overlay.querySelector('#tourPrev').onclick=()=>showStep(currentStep-1);
@@ -400,14 +401,15 @@ const TourModule = (function () {
     showStep(Number.isInteger(fromStep)?fromStep:0);
     overlay.querySelector('#tourNext').focus({preventScroll:true});
   }
-  function stop() {
+  function stop(restore=true) {
     if (!overlay) return;
     cancelAnimationFrame(frame);frame=0;observer?.disconnect();observer=null;
     window.removeEventListener('resize',scheduleLayout);window.removeEventListener('scroll',scheduleLayout,true);
     window.visualViewport?.removeEventListener('resize',scheduleLayout);
     document.removeEventListener('keydown',onKey,true);
     overlay.remove();overlay=null;
-    saved.inert.forEach(([el,value])=>el.inert=value);
+    saved.inert.forEach(([el,value])=>{el.inert=el.id==='writerGuardDialog'?false:value;});
+    if(!restore||!canPresent()){saved=null;return;}
     if(saved.tab) switchTab(saved.tab);
     saved.pages.forEach(({id,hidden})=>document.getElementById(id)?.classList.toggle('hidden',hidden));
     saved.scrolls.forEach(([el,left,top])=>el.scrollTo({left,top,behavior:'instant'}));
@@ -416,6 +418,7 @@ const TourModule = (function () {
     localStorage.setItem(STORAGE_KEY,'1');sessionStorage.removeItem(SESSION_KEY);
   }
   function init() {
+    document.addEventListener?.('letsfocus:writerlost',()=>stop(false));
     document.getElementById('helpBtn')?.addEventListener('click',()=>start(0));
     if (!localStorage.getItem(STORAGE_KEY)) {
       const resume=Number(sessionStorage.getItem(SESSION_KEY)||0);

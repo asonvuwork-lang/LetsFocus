@@ -3,17 +3,32 @@
 // =============================================
 
 // ---- Shared dialog helpers (global scope for all modules) ----
+function canPresentGuestDialog(){return typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();}
 function showActionDialog(message, mode) {
+  const blockedValue=mode==='confirm'?false:mode==='prompt'?null:undefined;
+  if(!canPresentGuestDialog())return Promise.resolve(blockedValue);
   return new Promise(resolve=>{
     const previous=document.activeElement,dialog=document.createElement('dialog');dialog.className='main-action-dialog';
     const text=document.createElement('p');text.textContent=message;dialog.setAttribute('aria-label',mode==='confirm'?'Confirm action':mode==='prompt'?'Enter a response':'Message');dialog.append(text);
     let input;if(mode==='prompt'){input=document.createElement('input');input.type='text';input.setAttribute('aria-label',message);dialog.append(input);}
     const buttons=document.createElement('div');buttons.className='main-action-buttons';
-    let settled=false;function finish(value){if(settled)return;settled=true;dialog.close();dialog.remove();if(previous?.isConnected)previous.focus({preventScroll:true});resolve(value);}
-    if(mode!=='alert'){const cancel=document.createElement('button');cancel.textContent=mode==='confirm'?'Cancel':'Cancel';cancel.onclick=()=>finish(mode==='confirm'?false:null);buttons.append(cancel);}
-    const ok=document.createElement('button');ok.textContent=mode==='confirm'?'Confirm':'OK';const accept=()=>finish(mode==='prompt'?input.value:true);ok.onclick=accept;buttons.append(ok);dialog.append(buttons);
-    dialog.addEventListener('cancel',e=>{e.preventDefault();finish(mode==='confirm'?false:mode==='prompt'?null:true);});
+    let settled=false;
+    const writerLost=()=>finish(blockedValue,false);
+    function finish(value,restore=true){
+      if(settled)return;
+      const writable=restore&&canPresentGuestDialog();
+      if(settled)return;settled=true;
+      document.removeEventListener?.('letsfocus:writerlost',writerLost);
+      dialog.close();dialog.remove();
+      if(writable&&previous?.isConnected)previous.focus({preventScroll:true});
+      resolve(writable?value:blockedValue);
+    }
+    if(mode!=='alert'){const cancel=document.createElement('button');cancel.textContent='Cancel';cancel.onclick=()=>finish(blockedValue);buttons.append(cancel);}
+    const ok=document.createElement('button');ok.textContent=mode==='confirm'?'Confirm':'OK';const accept=()=>canPresentGuestDialog()?finish(mode==='prompt'?input.value:true):writerLost();ok.onclick=accept;buttons.append(ok);dialog.append(buttons);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();finish(mode==='alert'?true:blockedValue);});
     dialog.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===input){e.preventDefault();accept();}});
+    document.addEventListener?.('letsfocus:writerlost',writerLost);
+    if(!canPresentGuestDialog()){writerLost();return;}
     document.body.append(dialog);dialog.showModal();(input||buttons.firstElementChild).focus();
   });
 }
@@ -23,6 +38,7 @@ function showConfirm(message){return showActionDialog(message,'confirm');}
 
 // ---- Celebration — Coffee Shop Sign Flip ----
 function triggerCelebration() {
+  if(!canPresentGuestDialog())return;
   playCompletionChime();
   showCoffeeShopClosing();
 }
@@ -42,7 +58,7 @@ const CLOSING_QUOTES = [
 ];
 
 function showCoffeeShopClosing() {
-  if (document.getElementById('coffeeShopClosingOverlay')) return;
+  if (!canPresentGuestDialog() || document.getElementById('coffeeShopClosingOverlay')) return;
 
   const q = CLOSING_QUOTES[Math.floor(Math.random() * CLOSING_QUOTES.length)];
 
@@ -240,7 +256,7 @@ function showCoffeeShopClosing() {
     setTimeout(() => overlay.remove(), 400);
   };
   overlay.querySelector('#csco-new-session').addEventListener('click', () => {
-    dismiss(); setTimeout(() => document.getElementById('coffeeCup')?.click(), 420);
+    dismiss(); setTimeout(() => {if(canPresentGuestDialog())document.getElementById('coffeeCup')?.click();}, 420);
   });
   overlay.querySelector('#csco-back-goals').addEventListener('click', dismiss);
   if(typeof CafeA11y!=='undefined')CafeA11y.open(overlay,{label:'Café closing time',cancel:dismiss,initial:'#csco-back-goals'});

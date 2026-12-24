@@ -1,12 +1,15 @@
 // Presentation only: session accounting stays in TimerModule.
 const SessionCompletionModule = (() => {
   let active = null;
+  const canPresent=()=>typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();
+  document.addEventListener?.('letsfocus:writerlost',()=>active?.close(false));
   function formatDuration(seconds) {
     const value = Math.max(0, Math.floor(Number(seconds) || 0));
     const hours = Math.floor(value / 3600), minutes = Math.floor(value % 3600 / 60), remainder = value % 60;
     return hours ? `${hours}h ${minutes}m` : minutes ? `${minutes}m ${remainder}s` : `${remainder}s`;
   }
   function show(options = {}) {
+    if (!canPresent()) return;
     if (active) active.close();
     const previousFocus = document.activeElement;
     const dialog = document.createElement('dialog');
@@ -41,15 +44,15 @@ const SessionCompletionModule = (() => {
       dialog.querySelector('.completion-drink').append(clone);
     } else dialog.querySelector('.completion-drink').textContent = '☕';
     let interval = null, revealTimer = null, closed = false;
-    function close() {
+    function close(restore=true) {
       if (closed) return;
       closed = true; clearInterval(interval); clearTimeout(revealTimer); dialog.close(); dialog.remove(); active = null;
-      if (previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
+      if (restore&&canPresent()&&previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
     }
-    function choose(callback) { if (closed) return; close(); callback?.(); }
+    function choose(callback) { if (closed) return; if(!canPresent()){close(false);return;} close(); if(canPresent())callback?.(); }
     const breakButton = dialog.querySelector('[data-action="break"]');
     breakButton.addEventListener('click', () => {
-      if (interval) return;
+      if (interval || closed || !canPresent()) return;
       const endsAt = Date.now() + 5 * 60 * 1000;
       breakButton.disabled = true;
       dialog.querySelector('.completion-eyebrow').textContent = 'You have earned a breather';
@@ -70,6 +73,7 @@ const SessionCompletionModule = (() => {
     document.body.append(dialog); active = {close};
     function reveal() {
       if (closed) return;
+      if (!canPresent()) { close(false); return; }
       if (document.getElementById('timerPage')?.classList.contains('hidden')) { close(); return; }
       if (typeof XPModule !== 'undefined' && XPModule.isCelebrating?.()) {
         revealTimer = setTimeout(reveal,200); return;
