@@ -1,17 +1,19 @@
 // Shared, reversible actions and the main-page session entry points.
 const MainControlsModule = (() => {
   let pendingUndo=null, undoTimer=null, card, reminder;
-  function commitUndo(){if(!pendingUndo)return;const action=pendingUndo;pendingUndo=null;clearTimeout(undoTimer);document.getElementById('actionUndo')?.remove();action.commit?.();}
+  function canWrite(){return typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();}
+  function takeUndo(){const action=pendingUndo;pendingUndo=null;clearTimeout(undoTimer);document.getElementById('actionUndo')?.remove();return action;}
+  function commitUndo(){if(!pendingUndo)return;if(!canWrite()){takeUndo();return;}takeUndo()?.commit?.();}
   function offerUndo(message,undo,commit){
-    commitUndo();pendingUndo={undo,commit};
+    if(!canWrite())return;commitUndo();if(!canWrite())return;pendingUndo={undo,commit};
     const toast=document.createElement('div');toast.id='actionUndo';toast.className='action-undo';
     const text=document.createElement('span');text.setAttribute('role','status');text.textContent=message;
-    const button=document.createElement('button');button.textContent='Undo';button.onclick=()=>{const action=pendingUndo;pendingUndo=null;clearTimeout(undoTimer);toast.remove();action?.undo();render();};
+    const button=document.createElement('button');button.textContent='Undo';button.onclick=()=>{if(!canWrite())return;const action=takeUndo();toast.remove();action?.undo();render();};
     toast.append(text,button);document.body.append(toast);undoTimer=setTimeout(commitUndo,10000);
     toast.addEventListener('focusin',()=>clearTimeout(undoTimer));toast.addEventListener('focusout',()=>{undoTimer=setTimeout(commitUndo,10000);});
   }
   function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
-  function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
+  function write(key,value){if(!canWrite())return;try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
   function dayKey(date=new Date()){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
   function dueDays(date,now=new Date()){if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return Infinity;const today=new Date(now);today.setHours(0,0,0,0);return Math.round((new Date(date+'T00:00:00')-today)/86400000);}
   function duration(seconds){const n=Math.max(0,Math.floor(seconds||0));return n>=3600?`${Math.floor(n/3600)}h ${Math.floor(n%3600/60)}m`:n>=60?`${Math.floor(n/60)}m ${n%60}s`:`${n}s`;}
@@ -66,6 +68,7 @@ const MainControlsModule = (() => {
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
     setInterval(()=>{if(!reminder?.contains(document.activeElement))renderReminder(GoalsModule.getGoals().filter(g=>!g.completed));},60000);
     window.addEventListener('pagehide',commitUndo);
+    document.addEventListener('letsfocus:writerlost',takeUndo);
     document.addEventListener('keydown',e=>{
       if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
       const config=document.getElementById('timerConfirmOverlay');
@@ -77,6 +80,6 @@ const MainControlsModule = (() => {
       const pop=document.getElementById('dlPopover');if(pop){e.preventDefault();e.stopImmediatePropagation();pop.querySelector('.dl-pop-close')?.click();}
     },true);
   }
-  document.addEventListener('DOMContentLoaded',init);
+  document.addEventListener('letsfocus:interactive',init);
   return {offerUndo,commitUndo,hasPendingUndo:()=>!!pendingUndo,render,dueDays,dayKey,duration};
 })();

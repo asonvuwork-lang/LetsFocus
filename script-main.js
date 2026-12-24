@@ -222,7 +222,7 @@ function showCoffeeShopClosing() {
 
   const saveNotes = () => {
     const text = overlay.querySelector('#csco-notes-input')?.value?.trim();
-    if (text) {
+    if (text && (typeof TabGuardModule === 'undefined' || TabGuardModule.canWrite())) {
       const log = JSON.parse(localStorage.getItem('letsfocus_session_notes') || '[]');
       log.unshift({ text, date: new Date().toISOString() });
       localStorage.setItem('letsfocus_session_notes', JSON.stringify(log.slice(0, 100)));
@@ -276,8 +276,12 @@ document.addEventListener('DOMContentLoaded', function() {
   const quoteEl = document.getElementById('inspirationalQuote');
   if (quoteEl) quoteEl.textContent = quotes[Math.floor(Math.random() * quotes.length)];
 
-  // Guest release: start immediately, without any account or network request.
-  document.dispatchEvent(new CustomEvent('letsfocus:ready'));
+  // Guest release: acquire the single-writer lock before loading the latest
+  // local snapshot, then validate it before enabling any interactive module.
+  TabGuardModule.start(() => {
+    GoalsModule.reloadSnapshot();
+    document.dispatchEvent(new CustomEvent('letsfocus:ready'));
+  });
 });
 
 // ---- Guest app bootstrap ----
@@ -416,6 +420,7 @@ document.addEventListener('letsfocus:ready', function() {
   async function recoverBrowser(){
     if(sessionBlocksRestore()){showCustomAlert('Finish or discard your saved focus session before recovering.');return;}
     if(!await showConfirm('Recover the previous browser copy? This replaces included study data. The saved recovery copy is kept. Close other LetsFocus tabs first.'))return;
+    if(!TabGuardModule.canWrite())return;
     try { CloudSaveModule.recoverPrevious(); refreshAfterRestore('Previous browser copy recovered.'); }
     catch(err){await showBackupError(err,'Could not recover browser data.');}
   }
@@ -429,6 +434,7 @@ document.addEventListener('letsfocus:ready', function() {
       if (!ok) return;
       if(file.size>1500000)throw new Error('This backup is too large.');
       const text = await file.text();
+      if (!TabGuardModule.canWrite()) return;
       CloudSaveModule.importBackupText(text);
       refreshAfterRestore('✅ Import successful!');
     } catch(err) {
@@ -467,6 +473,9 @@ document.addEventListener('letsfocus:ready', function() {
   }
   loadDailyQuote();
 
+  // Initialize auxiliary controls only once safe, writable guest startup is confirmed.
+  migrateOldTourKey();
+  document.dispatchEvent(new Event('letsfocus:interactive'));
   // ---- Bootstrap all modules ----
   CategoriesModule.init();
   GoalsModule.init();
@@ -529,9 +538,12 @@ document.addEventListener('letsfocus:ready', function() {
 // ============================================================
 // FIRST-VISIT MANUAL
 // ============================================================
-(function migrateOldTourKey() {
-  if (localStorage.getItem('letsfocus_visited') && !localStorage.getItem('letsfocus_tour_done')) {
-    localStorage.setItem('letsfocus_tour_done', '1');
-  }
-  localStorage.removeItem('letsfocus_visited');
-})();
+function migrateOldTourKey() {
+  try {
+    if (!TabGuardModule.canWrite()) return;
+    if (localStorage.getItem('letsfocus_visited') && !localStorage.getItem('letsfocus_tour_done')) {
+      localStorage.setItem('letsfocus_tour_done', '1');
+    }
+    localStorage.removeItem('letsfocus_visited');
+  } catch (_) { /* A tour preference must not prevent guest startup. */ }
+}

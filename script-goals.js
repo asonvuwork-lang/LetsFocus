@@ -9,10 +9,26 @@ const GoalsModule = (function() {
   }
 
 
-  // The guest bootstrap checks stored data before enabling any writes. A corrupt
-  // goal list must not prevent the backup/recovery interface from loading.
-  let goals = [];
-  try { const saved = JSON.parse(localStorage.getItem('goals')); if (Array.isArray(saved)) goals = saved; } catch (_) {}
+  let goals = [], lastSavedGoals = null, snapshotValid = false;
+  // The initial read is harmless and is repeated only after acquiring the
+  // writer lock. A corrupt value is left intact for the guest recovery UI.
+  function reloadSnapshot() {
+    goals = []; lastSavedGoals = null; snapshotValid = false;
+    try {
+      lastSavedGoals = localStorage.getItem('goals');
+      const saved = JSON.parse(lastSavedGoals);
+      if (lastSavedGoals === null || Array.isArray(saved)) { goals = saved || []; snapshotValid = true; }
+    } catch (_) {}
+  }
+  reloadSnapshot();
+  function canMutate() {
+    if (typeof TabGuardModule !== 'undefined' && !TabGuardModule.canWrite()) return false;
+    try {
+      if (snapshotValid && localStorage.getItem('goals') === lastSavedGoals) return true;
+    } catch (_) {}
+    if (typeof TabGuardModule !== 'undefined') TabGuardModule.block();
+    return false;
+  }
   let selectedCategory = null;
   let selectedGoalId = null;
   let selectedParentId = null;
@@ -41,6 +57,7 @@ const GoalsModule = (function() {
     try { return JSON.parse(localStorage.getItem(EARLY_SHIFT_KEY) || 'null'); } catch(e) { return null; }
   }
   function saveEarlyShift(cfg) {
+    if (!canMutate()) return false;
     localStorage.setItem(EARLY_SHIFT_KEY, JSON.stringify(cfg));
   }
 
@@ -74,7 +91,10 @@ const GoalsModule = (function() {
   }
 
   function saveData() {
-    localStorage.setItem('goals', JSON.stringify(goals));
+    if (!canMutate()) return false;
+    const serialized = JSON.stringify(goals);
+    localStorage.setItem('goals', serialized);
+    lastSavedGoals = serialized;
     document.dispatchEvent(new CustomEvent('letsfocus:datasave', { detail: { key: 'goals' } }));
     if (typeof DrinkModule !== 'undefined') setTimeout(() => DrinkModule.renderBillBoard(), 50);
   }
@@ -91,6 +111,7 @@ const GoalsModule = (function() {
   }
 
   function checkRecurringGoals() {
+    if (!canMutate()) return;
     const now = new Date();
     const todayKey = now.toISOString().slice(0, 10);
     const weekKey  = `${now.getFullYear()}-W${getWeekNumber(now)}`;
@@ -126,11 +147,13 @@ const GoalsModule = (function() {
   }
 
   function onCategoryDeleted(catName) {
+    if (!canMutate()) return;
     goals.forEach(g => { if (g.category === catName) g.category = null; });
     saveData(); renderGoals();
   }
 
   function addGoalProgrammatic(text, category) {
+    if (!canMutate()) return;
     goals.push({ id: Date.now() + Math.random(), text, category: category || null, completed: false, subgoals: [], deadline: null, priority: null });
     saveData(); updateMainProgress(); renderGoals(); renderDeadlinesTab();
   }
@@ -183,15 +206,18 @@ const GoalsModule = (function() {
   // renderDeadlinesTab() afterward — this only mutates goal state + fires XP/stats.
   function refreshGoalViews(){saveData();updateMainProgress();renderGoals();renderDeadlinesTab();}
   function offerUndo(message,undo,commit){
-    if(typeof MainControlsModule!=='undefined')MainControlsModule.offerUndo(message,()=>{undo();refreshGoalViews();},commit||updateMainProgress);
+    if (!canMutate()) return;
+    if(typeof MainControlsModule!=='undefined')MainControlsModule.offerUndo(message,()=>{if(!canMutate())return;undo();refreshGoalViews();},commit||updateMainProgress);
     else commit?.();
   }
   function applyGoalCompletion(goal, checked, reversible=true) {
+    if (!canMutate()) return;
     if(typeof MainControlsModule!=='undefined')MainControlsModule.commitUndo();
+    if (!canMutate()) return;
     const previous={completed:goal.completed,subs:(goal.subgoals||[]).map(s=>s.completed)};
     goal.completed=checked;(goal.subgoals||[]).forEach(s=>s.completed=checked);
     const award=()=>{
-      if(previous.completed||!checked||goal.completionRewarded)return;
+      if(!canMutate()||previous.completed||!checked||goal.completionRewarded)return;
       goal.completionRewarded=true;
       const today=new Date();today.setHours(0,0,0,0);
       const isLate=goal.deadline&&new Date(goal.deadline+'T00:00:00')<today;
@@ -1170,6 +1196,7 @@ const GoalsModule = (function() {
 
   // ---- Goal actions ----
   function addGoal() {
+    if (!canMutate()) return;
     const input = document.getElementById('newGoalInput');
     const text = input.value.trim();
     if (!text) return;
@@ -1582,6 +1609,7 @@ const GoalsModule = (function() {
   }
 
   function completeGoalByIndex(goalIndex, subgoalDoneStates) {
+    if (!canMutate()) return;
     const goal = goals[goalIndex];
     if (!goal) return;
     applyGoalCompletion(goal,true,false);
@@ -1596,5 +1624,5 @@ const GoalsModule = (function() {
   return { init, renderGoals, updateMainProgress, getGoals, getCompletionRate,
            completeGoalByIndex, setGoalCompleted, renderDeadlinesTab, addGoalProgrammatic,
            onCategoryDeleted, renderPickCategories, renderFilterCategories,
-           applyPriorityOutlinesToBoard };
+           applyPriorityOutlinesToBoard, reloadSnapshot, canMutate };
 })();

@@ -312,3 +312,7 @@ Validation: `node tests/leaderboard.cjs` checks week boundaries, future-date exc
 ### Shared table prototype
 
 The local room now uses a four-seat table (up to six seats), illustrated drink fills, a highlighted personal seat, daytime/evening lighting, and a personal panel that opens the existing focus controls. Phone layouts place the personal panel below the table. Preview scenarios exercise capacity limits, locked entry, host transfer, removal, leaving, ending, reconnection and sample drink progress. These actions remain in memory and do not save sessions, award rewards, or contact a server. Actual timer mirroring and remote presence are not connected yet.
+
+### Multiple tabs and local data safety
+
+One main LetsFocus tab edits browser data at a time. If another tab holds editing access, close that tab and reload; the timer pop-out remains available as a controller. Supported browsers use an exclusive Web Lock. Contexts without Web Locks use a renewable, advisory localStorage lease and stale-goal checks; use a single main tab there because localStorage cannot guarantee atomic cross-tab locking. Returning to a cached page reloads data before editing. Older app tabs should be closed before importing or restoring a backup.

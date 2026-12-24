@@ -47,7 +47,7 @@ const TimerLayoutModule = (() => {
     });
   }
   function state(){return layouts[profile] ||= normalize();}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(layouts));status('Layout saved.');}catch{status('Layout updated for this visit. Browser storage is unavailable.');}}
+  function save(){if(typeof TabGuardModule!=='undefined'&&!TabGuardModule.canWrite())return;try{localStorage.setItem(KEY,JSON.stringify(layouts));status('Layout saved.');}catch{status('Layout updated for this visit. Browser storage is unavailable.');}}
   function status(text){document.getElementById('layoutStatus').textContent=text;}
   function apply(){
     const focused=document.activeElement;
@@ -143,6 +143,6 @@ const TimerLayoutModule = (() => {
     window.addEventListener('resize',()=>{const next=device();if(next!==profile){endGesture({type:'pointercancel'});profile=next;apply();status('Layout adapted to this screen size.');}});
     apply();
   }
-  document.addEventListener('DOMContentLoaded',init);
+  document.addEventListener('letsfocus:interactive',init);
   return {normalize,preset,matchingPreset,finishEditing};
 })();

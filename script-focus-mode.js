@@ -33,6 +33,6 @@ const FocusModeModule = (() => {
       if (page.classList.contains('hidden')) setActive(false, false);
     }).observe(page, {attributes:true, attributeFilter:['class']});
   }
-  document.addEventListener('DOMContentLoaded', init);
+  document.addEventListener('letsfocus:interactive', init);
   return {setActive, isActive: () => active};
 })();
