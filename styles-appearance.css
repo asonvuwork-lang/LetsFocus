@@ -160,3 +160,10 @@ body::before { opacity:.025; }
 :root[data-appearance] .leaderboard-note { color:var(--ui-muted)!important; }
 :root[data-appearance] .leaderboard-sample th { color:var(--ui-ink)!important; background:var(--ui-raised)!important; }
 :root[data-appearance] :is(.leaderboard-sample,.leaderboard-sample th,.leaderboard-sample td) { border-color:var(--ui-border); }
+
+/* The legacy picker ID rules are more specific than its shared stage controls. */
+:root[data-appearance] #drinkPickerModal .cat-drink-catalogue-btn.active { background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important; }
+:root[data-appearance] #drinkPickerModal .cat-drink-catalogue-btn.active .cat-dc-name { color:var(--ui-primary-ink)!important; }
+#shopAppearanceControl { position:absolute; top:24px; right:24px; z-index:1001; flex-wrap:wrap; justify-content:flex-end; }
+#shopAppearanceControl .appearance-status { max-width:220px; white-space:normal; }
+@media(max-width:600px){#shopAppearanceControl{top:16px;right:12px;}#shopAppearanceControl > span:first-child{display:none;}}
