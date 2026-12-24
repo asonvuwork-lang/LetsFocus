@@ -64,7 +64,7 @@ body.tour-presenting :is(#goalPanel,.stats-page,.deadlines-page,.categories-page
 /* Replay remains easy to tap even where the decorative help circle is small. */
 #mainPage #helpBtn { min-width:44px; min-height:44px; }
 .tour-current-target { scroll-margin:18px; }
-#sessionMenuDialog[data-tour-preview] { pointer-events:none; }
+#sessionMenuDialog[data-tour-preview] { pointer-events:none; z-index:29900; }
 #sessionMenuDialog[data-tour-preview] .tour-current-target { scroll-margin-block-start:105px; }
 @media(max-width:450px), (max-height:450px) {
   #tourOverlay .tour-tooltip { padding:10px; gap:5px; border-radius:12px; }
