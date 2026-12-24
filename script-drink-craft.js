@@ -139,13 +139,62 @@ const DrinkCraft=(()=>{
     }
     return `<g data-accent="${esc(s.accent||s.profile.accents?.[0]||'finish')}" opacity="${a}">${art}</g>`;
   }
+  function birthdayCake(s,n,x,baseY,zoom=1){
+    // Real tiers, not a glass filled with cake-colored liquid. Each sponge
+    // tier is revealed by study progress; later steps frost and finish it.
+    const q=clamp(s.fill),p=s.done?1:s.p/100, frostingStart=s.stages.findIndex(step=>/buttercream|frosting|icing/i.test(step.ingredient)),
+      ganacheStart=s.stages.findIndex(step=>/ganache|chocolate drizzle/i.test(step.ingredient)),
+      confettiStart=s.stages.findIndex(step=>/sprinkle|confetti/i.test(step.ingredient)),
+      candleStart=s.stages.findIndex(step=>/candle/i.test(step.ingredient));
+    const amount=index=>index<0?0:clamp(s.index-index+s.fraction);
+    const frosting=s.done?1:amount(frostingStart),ganache=s.done?1:amount(ganacheStart),
+      confetti=s.done?1:amount(confettiStart),candle=s.done?1:amount(candleStart);
+    const widths=[57,43,29],heights=[35,30,26];let bottom=0,tierMarkup='';
+    for(let i=0;i<3;i++){
+      const growth=ease(clamp((q-i*.2)/.25)),w=widths[i],h=heights[i]*growth,top=bottom-h;
+      if(growth>.001){
+        const sponge=i===1?'#d69b7a':'#c99163',side=i===1?'#c5795d':'#ac754c';
+        tierMarkup+=`<g data-cake-tier="${i+1}" opacity="${fmt(Math.min(1,growth*5))}">
+          <path d="M-${w} ${fmt(top)}V${fmt(bottom)} Q0 ${fmt(bottom+12)} ${w} ${fmt(bottom)} V${fmt(top)}Z" fill="${sponge}" stroke="${side}" stroke-width="1.1"/>
+          <ellipse cy="${fmt(top)}" rx="${w}" ry="${fmt(w*.19)}" fill="#edd0a5" stroke="${side}" stroke-width="1"/>
+          <path d="M-${w-1} ${fmt(top+h*.44)} Q0 ${fmt(top+h*.44+9)} ${w-1} ${fmt(top+h*.44)}" stroke="#f8e3b9" stroke-width="${fmt(4*growth)}" fill="none"/>
+          <path d="M-${w-5} ${fmt(top+h*.13)} Q-${fmt(w*.52)} ${fmt(top+h*.35)} -${fmt(w*.4)} ${fmt(top+h*.7)}" stroke="#f1c695" stroke-width="1.8" opacity=".65" fill="none"/>
+          <g opacity="${fmt(frosting)}"><path d="M-${w} ${fmt(top)}V${fmt(bottom)} Q0 ${fmt(bottom+12)} ${w} ${fmt(bottom)} V${fmt(top)}Z" fill="#f8e4cc" stroke="#c8a780"/><ellipse cy="${fmt(top)}" rx="${w}" ry="${fmt(w*.19)}" fill="#fff2da" stroke="#e5c6a4"/><path d="M-${w-3} ${fmt(bottom-5)}Q0 ${fmt(bottom+6)} ${w-3} ${fmt(bottom-5)}" fill="none" stroke="#eac0b0" stroke-width="4.1" stroke-linecap="round"/></g>
+          <g opacity="${fmt(ganache)}"><path d="M-${w} ${fmt(top)}Q0 ${fmt(top-13)} ${w} ${fmt(top)}V${fmt(top+11)}Q${fmt(w*.7)} ${fmt(top+4)} ${fmt(w*.55)} ${fmt(top+15)}Q${fmt(w*.42)} ${fmt(top+20)} ${fmt(w*.35)} ${fmt(top+8)}Q0 ${fmt(top+12)} -${fmt(w*.38)} ${fmt(top+8)}Q-${fmt(w*.52)} ${fmt(top+19)} -${fmt(w*.66)} ${fmt(top+10)}L-${w} ${fmt(top+6)}Z" fill="#8b5439"/><ellipse cy="${fmt(top)}" rx="${w}" ry="${fmt(w*.19)}" fill="#a36849" stroke="#855137" stroke-width=".7"/></g>
+          <g opacity="${fmt(confetti)}">${Array.from({length:7},(_,j)=>{const xx=(j-3)*w*.22,yy=top+Math.sin(j*1.9)*w*.11;return `<path d="M${fmt(xx)} ${fmt(yy)}l3 -2.8" stroke="${['#e39191','#f0d785','#9ebc90','#df9a65'][j%4]}" stroke-width="2.2" stroke-linecap="round"/>`;}).join('')}</g></g>`;
+        bottom=top-2;
+      }
+    }
+    const flame=`<g opacity="${fmt(candle)}" transform="translate(0 ${fmt(bottom-3)})"><rect x="-3" y="-25" width="6" height="25" rx="2" fill="#dca0a0" stroke="#b97676"/><path d="M-2 -20l4 -4m-4 12l4 -4m-4 12l4 -4" stroke="#fff4e0" stroke-width="1.4"/><path d="M0 -30Q-7 -38 0 -46Q7 -38 0 -30Z" fill="#efaa54"/><path d="M0 -33Q-3 -38 0 -41Q4 -38 0 -33Z" fill="#fff0a2"/></g>`;
+    return `<g data-object="serving-vessel" data-vessel="cake" transform="translate(${fmt(x)} ${fmt(baseY-20)}) scale(${fmt(zoom)})">
+      <ellipse cy="18" rx="75" ry="8" fill="#77523c" opacity=".2"/><path d="M-11 0V13Q0 17 11 13V0Z" fill="url(#${n}_ceramic)" stroke="#a48261"/><ellipse cy="15" rx="29" ry="7" fill="url(#${n}_ceramic)" stroke="#a48261"/>
+      <ellipse rx="71" ry="12" fill="url(#${n}_ceramic)" stroke="#b38c68" stroke-width="1.2"/>
+      <g data-layer="drink-liquid">${tierMarkup}</g>${candle>0?flame:''}
+    </g>`;
+  }
+  function cakeAction(s,n,cupX,cupTop){
+    const c=palette(s),a=s.action,ingredient=String(s.ingredient||'').toLowerCase();
+    if(a==='serve')return '';
+    if(/candle|sprinkle|confetti/.test(ingredient)||a==='garnish'){
+      const sprinkles=`<path d="M-3 1h6" stroke="#d99a82" stroke-width="2.5" stroke-linecap="round"/>`;
+      return `<g data-method="decorate-cake">${bowl(n,104,169,'#d58d79',s,false)}${ingredientProp(s,80,161,.7)}${ingredientProp(s,125,161,.6)}${Array.from({length:5},(_,i)=>motion('fall',i,{x:cupX-20+i*10,y:cupTop-35,span:55},s,'',sprinkles)).join('')}</g>`;
+    }
+    if(/buttercream|ganache|frosting|icing/.test(ingredient)){
+      return `<g data-method="pipe-cake"><g transform="translate(${fmt(cupX-61)} ${fmt(cupTop-26)}) rotate(-28)"><path d="M-28 -9Q-29 -25 -11 -25L24 -5L-11 16Q-29 17 -28 -9Z" fill="#f3d9bf" stroke="#b28c68"/><path d="M24 -5L40 -3L25 3Z" fill="url(#${n}_metal)" stroke="#826b59"/><path d="M-27 -13L-21 12" stroke="#fff3dc" stroke-width="2"/></g><path d="M${fmt(cupX-20)} ${fmt(cupTop-44)}Q${fmt(cupX-5)} ${fmt(cupTop-15)} ${cupX} ${fmt(cupTop+1)}" fill="none" stroke="${/ganache/.test(ingredient)?'#875338':'#f6dfbf'}" stroke-width="3.8" stroke-linecap="round"/>${bowl(n,104,169,c.foam,s,true)}</g>`;
+    }
+    if(a==='layer'||a==='pour'){
+      return `<g data-method="stack-sponge"><g transform="translate(116 183)"><rect x="-44" y="-19" width="88" height="22" rx="7" fill="#d59d6c" stroke="#aa754b"/><ellipse cy="-19" rx="44" ry="10" fill="#f0cf9c" stroke="#ac7b51"/><path d="M-37 -4Q0 4 37 -4" fill="none" stroke="#ffe7bb" stroke-width="3"/></g><path d="M150 162L221 142" stroke="#907963" stroke-width="6" stroke-linecap="round"/><path d="M210 141L260 130L264 135L215 147Z" fill="url(#${n}_metal)" stroke="#9a7c60"/></g>`;
+    }
+    return `<g data-method="mix-cake-batter">${bowl(n,106,164,'#efd2a4',s,true)}${whisk(s,106,161)}${ingredientProp(s,52,197,.7)}${ingredientProp(s,159,196,.7)}</g>`;
+  }
   function vessel(s,n,x,baseY,scale=1){
+    if(s.id==='birthday_cake')return birthdayCake(s,n,x,baseY,scale);
     const g=vesselShape(s.profile),r=g.width,h=g.height,colors=palette(s);
     const hasLiquid=s.stages.slice(0,s.index+1).some((step,i)=>liquidActions.has(step.action)&&!['ice','pearls'].includes(step.action)&&s.fill>(i?s.fills[i-1]:0)&&s.fills[i]>(i?s.fills[i-1]:0));
     const liquid=hasLiquid||s.done?clamp(s.fill):0,surface=fmt(h*(1-liquid*.94)),
       topRx=fmt(mix(r*.67,r*.93,liquid)), finishStage=s.stages.findIndex(v=>['art','garnish','serve'].includes(v.action)),
       finish=finishStage<0?ease(phase(s.p,83,100)):clamp((s.index-finishStage+s.fraction)/Math.max(1,s.stageCount-finishStage));
-    const fillColor=layerTone(s),k=keywords(s),ice=/ice|iced|cold.brew|lemonade|boba|soda/.test(k),pearls=/boba|pearl/.test(k),cake=/birthday.cake/.test(k);
+    const fillColor=layerTone(s),k=keywords(s),ice=s.id!=='affogato'&&/ice|iced|cold.brew|lemonade|boba|soda/.test(k),pearls=/boba|pearl/.test(k),cake=/birthday.cake/.test(k);
     const actionAmount=kind=>s.stages.slice(0,s.index).some(i=>i.action===kind)?1:s.action===kind?ease(s.fraction):0;
     const iceAmount=actionAmount('ice'),pearlsAmount=actionAmount('pearls');
     const artAt=s.done?1:finish;
@@ -287,6 +336,7 @@ const DrinkCraft=(()=>{
     return `<g data-tool="${esc(t)}" data-object="equipment">${v}</g>`;
   }
   function manualTool(s,n,cupX,cupTop){
+    if(s.id==='birthday_cake')return cakeAction(s,n,cupX,cupTop);
     const c=palette(s),q=ease(s.fraction),action=s.action,liquid=color(s.stages[s.index]?.color,c.base);
     const x=108,y=157;
     if(action==='serve')return '';
@@ -321,7 +371,7 @@ const DrinkCraft=(()=>{
     }
     if(action==='ice'||action==='pearls'){
       const ice=action==='ice',piece=ice?'<rect x="-7" y="-7" width="14" height="14" rx="3" fill="#cddedc" stroke="#fff9ea" stroke-width="1.2"/>':'<circle r="5" fill="#503322" stroke="#b18a62" stroke-width=".8"/>';
-      return `<g data-method="${ice?'add-ice':'cook-pearls'}">${bowl(n,x,y,ice?'#cbdedb':'#67442d',s,!ice)}${Array.from({length:5},(_,i)=>`<g transform="translate(${86+i%3*22} ${151+Math.floor(i/3)*9})">${piece}</g>`).join('')}${ice?'':vapour(s,113,140)}${Array.from({length:3},(_,i)=>motion('fall',i,{x:cupX+(i-1)*9,y:cupTop-50,span:55},s,'',piece)).join('')}</g>`;
+      return `<g data-method="${ice?'add-ice':'cook-pearls'}">${bowl(n,x,y,ice?'#cbdedb':'#67442d',s,!ice)}${Array.from({length:5},(_,i)=>`<g transform="translate(${86+i%3*22} ${151+Math.floor(i/3)*9})">${piece}</g>`).join('')}${ice?'':vapour(s,113,140)}${s.id==='affogato'&&ice?'':Array.from({length:3},(_,i)=>motion('fall',i,{x:cupX+(i-1)*9,y:cupTop-50,span:55},s,'',piece)).join('')}</g>`;
     }
     if(action==='art'||action==='garnish'){
       return `<g data-method="${action==='art'?'hand-finish':'garnish'}">${ingredientProp(s,x-28,197,.9)}${ingredientProp(s,x+25,191,.8)}<path d="M171 178L234 150" stroke="#96826c" stroke-width="5" stroke-linecap="round"/><ellipse cx="170" cy="178" rx="13" ry="6" transform="rotate(-24 170 178)" fill="url(#${n}_metal)" stroke="#a18b73"/>${Array.from({length:s.profile.rarity==='legendary'||s.profile.rarity==='epic'?4:2},(_,i)=>motion('fall',i,{x:cupX-13+i*9,y:cupTop-46,span:49},s,'',`<circle r="${i%2?2.5:1.7}" fill="${c.accent}"/>`)).join('')}</g>`;

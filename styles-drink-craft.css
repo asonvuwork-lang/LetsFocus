@@ -7,3 +7,6 @@
 #timerPage.session-calm.expanded-timer-view #drinkScene.drink-craft-scene svg { max-width:680px!important; }
 @media(max-width:799px){ #timerPage.session-calm #drinkScene.drink-craft-scene svg { max-width:430px!important; } }
 @media(prefers-reduced-motion:reduce){ .drink-craft-scene svg * { animation:none!important; transition:none!important; } }
+
+#drinkProgressBox #drinkScene.drink-craft-scene { animation:none!important; opacity:1; transform:none; }
+#drinkProgressBox #drinkScene.drink-craft-scene::after { display:none!important; }
