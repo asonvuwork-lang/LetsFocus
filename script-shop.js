@@ -169,9 +169,15 @@ const ShopModule = (function () {
   // ---- Daily shop slots ----
   function todayUTC() { return new Date().toISOString().slice(0,10); }
 
-  function getShopSlots() {
+  function canUseShop(){
+    return (typeof TabGuardModule==='undefined'||TabGuardModule.canWrite())&&
+      (typeof CompletionJournalModule==='undefined'||!CompletionJournalModule.hasPending())&&
+      (typeof TimerModule==='undefined'||!TimerModule.hasPendingCompletion?.());
+  }
+  function priceOf(slot){return slot.discount?Math.floor(slot.cost*(1-slot.discount/100)):slot.cost;}
+  function getShopSlots(day=todayUTC()) {
     const d = loadShopForWrite();
-    if (d.slots_date === todayUTC() && Array.isArray(d.slots) && d.slots.length === 4) {
+    if (d.slots_date === day && Array.isArray(d.slots) && d.slots.length === 4) {
       // Stored slots may come from a backup: descriptions and SVG identifiers must
       // come from the shipped catalog, never from serialized display markup.
       const restored = d.slots.map(slot => {
@@ -185,8 +191,9 @@ const ShopModule = (function () {
       });
       if (restored.every(Boolean)) return restored;
     }
+    if(!canUseShop())throw Error('Shop restock is waiting for safe editing access.');
     const slots = generateSlots();
-    d.slots_date = todayUTC();
+    d.slots_date = day;
     d.slots = slots;
     saveShop(d);
     return slots;
@@ -286,21 +293,41 @@ const ShopModule = (function () {
       // never describe a successfully committed purchase as unsaved.
     }
   }
-  function buyItem(slotIndex,expectedId) {
+  function isVisibleOffer(container){return !!container&&!document.hidden&&!container.closest?.('.hidden,[hidden]');}
+  function refreshVisibleOffers(){
+    const full=document.getElementById('shopTabContent'),side=document.getElementById('sideShopContent');
+    if(!canUseShop())return;
+    // The roll results must remain visible until the current reveal finishes.
+    if(!isRolling&&isVisibleOffer(full))try{renderShopTab();}catch(_){}
+    if(isVisibleOffer(side))try{renderSideShop();}catch(_){}
+  }
+  function staleOffer(){
+    refreshVisibleOffers();
+    showCustomAlert('These specials have changed. Choose your item again. No beans were charged.');
+    return false;
+  }
+  function buyItem(slotIndex,expectedId,expectedDay=todayUTC(),expectedPrice=null) {
+    if(!canUseShop())return false;
     let slot;
     try {
-      const slots=getShopSlots();slot=slots[slotIndex];
-      if(!slot)return false;
-      if(expectedId&&slot.id!==expectedId){showCustomAlert('The shop has restocked. Choose your item again.');renderShopTab();renderSideShop();return false;}
+      const day=todayUTC();
+      // A matching ID alone is not enough: yesterday's card may advertise a
+      // different discount even when the same item reappears in the same slot.
+      if(expectedDay!==day)return staleOffer();
+      const slots=getShopSlots(day);slot=slots[slotIndex];
       const d=loadShopForWrite();
+      if(!slot||d.slots_date!==day||todayUTC()!==day||
+        (expectedId&&slot.id!==expectedId)||(expectedPrice!==null&&priceOf(slot)!==expectedPrice))return staleOffer();
       const owned=slot.type==='drink'?d.owned_drinks:d.owned_equipment;
       if(slot.owned||(Array.isArray(owned)&&owned.includes(slot.id))){showCustomAlert('You already own this!');return false;}
-      const cost=slot.discount?Math.floor(slot.cost*(1-slot.discount/100)):slot.cost;
+      const cost=priceOf(slot);
       const beans=getBeans(d);
       if(beans<cost){showCustomAlert('Not enough ☕ beans!\nYou need '+cost+' but have '+beans+'.\n\nEarn beans by focusing and completing goals.');return false;}
       if(slot.type==='drink')d.owned_drinks=[...(owned||[]),slot.id];
       else d.owned_equipment=[...(owned||[]),slot.id];
       slots[slotIndex].owned=true;d.slots=slots;
+      if(!canUseShop())return false;
+      if(todayUTC()!==day)return staleOffer();
       saveWallet(d,beans-cost);
     } catch (_) { shopSaveError(); return false; }
     // Presentation failures cannot undo (or retry) an already committed order.
@@ -311,14 +338,16 @@ const ShopModule = (function () {
   }
 
   function setActiveDrink(drinkId) {
+    if(!canUseShop())return;
     const d = loadShopForWrite(); d.active_drink = drinkId; saveShop(d);
   }
 
   // ---- Side shop (in aside) ----
   function renderSideShop() {
     const container = document.getElementById('sideShopContent');
-    if (!container) return;
-    const slots = getShopSlots().slice(0,3); // show first 3 in sidebar
+    if (!container||!canUseShop()) return;
+    const day=todayUTC();
+    const slots = getShopSlots(day).slice(0,3); // show first 3 in sidebar
     const owned = getOwned();
     updateBeanDisplay();
 
@@ -340,7 +369,7 @@ const ShopModule = (function () {
           <span class="side-shop-cost">${isOwnedNow ? '✓' : cost + ' ☕'}</span>
         </div>
       `;
-      if (!isOwnedNow) row.addEventListener('click', () => buyItem(i,slot.id));
+      if (!isOwnedNow) row.addEventListener('click', () => buyItem(i,slot.id,day,cost));
       container.appendChild(row);
     });
 
@@ -349,26 +378,42 @@ const ShopModule = (function () {
     cdEl.className = 'side-shop-countdown';
     cdEl.id = 'sideShopCountdown';
     container.appendChild(cdEl);
-    updateSideCountdown();
+    _sideDisplayDay=day;
+    updateSideCountdown(false);
+    if(!_sideCountdownTimer)_sideCountdownTimer=setInterval(()=>updateSideCountdown(),1000);
   }
 
-  let _sideCountdownTimer = null;
-  function updateSideCountdown() {
+  // Date-aware countdowns refresh only a visible shop; no hidden-page writes,
+  // no refresh during a pending completion, and no repeated quota alerts.
+  let _sideCountdownTimer=null,_sideDisplayDay=null,_sideRestockAttempt=-Infinity;
+  function updateSideCountdown(allowRefresh=true) {
     const el = document.getElementById('sideShopCountdown');
     if (!el) { clearInterval(_sideCountdownTimer); _sideCountdownTimer = null; return; }
+    if(_sideDisplayDay!==todayUTC()){
+      el.textContent='Restock ready';
+      if(allowRefresh&&isVisibleOffer(document.getElementById('sideShopContent'))&&canUseShop()&&Date.now()-_sideRestockAttempt>=10000){
+        _sideRestockAttempt=Date.now();try{renderSideShop();}catch(_){el.textContent='Restock unavailable. Reopen the shop to retry.';}
+      }
+      return;
+    }
     const ms = msUntilMidnightUTC();
     const h = Math.floor(ms/3600000), m = Math.floor((ms%3600000)/60000), s = Math.floor((ms%60000)/1000);
     el.textContent = `Restock ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-    if (!_sideCountdownTimer) _sideCountdownTimer = setInterval(updateSideCountdown, 1000);
+    if (!_sideCountdownTimer) _sideCountdownTimer = setInterval(()=>updateSideCountdown(), 1000);
   }
 
   // ---- Full Shop Tab — chalkboard menu style ----
   let _fullCountdownTimer = null;
+  let _fullRestockAttempt=-Infinity;
+  const fullCardRAFs=new Map();
   function renderShopTab() {
     const container = document.getElementById('shopTabContent');
-    if (!container) return;
+    if (!container||!canUseShop()) return;
+    const day=todayUTC();
     const beans = getBeans();
-    const slots = getShopSlots();
+    const slots = getShopSlots(day);
+    for(const handle of fullCardRAFs.values())cancelAnimationFrame(handle);
+    fullCardRAFs.clear();
     updateBeanDisplay();
 
     container.innerHTML = `
@@ -398,7 +443,7 @@ const ShopModule = (function () {
 
     const slotsEl = container.querySelector('#chalkSlots');
     // Track RAF handles per card to cancel cleanly on mouseleave
-    const cardRAFs = new Map();
+    const cardRAFs = fullCardRAFs;
 
     slots.forEach((slot, i) => {
       const isOwnedNow = slot.owned || isOwned(slot.id);
@@ -481,22 +526,36 @@ const ShopModule = (function () {
       }
 
       if (!isOwnedNow) {
-        card.querySelector('.chalk-buy-btn').addEventListener('click', () => buyItem(i,slot.id));
+        card.querySelector('.chalk-buy-btn').addEventListener('click', () => buyItem(i,slot.id,day,cost));
       }
       slotsEl.appendChild(card);
     });
 
     // countdown
     clearInterval(_fullCountdownTimer);
-    const updateFull = () => {
+    const updateFull = (allowRefresh=true) => {
       const el = document.getElementById('shopCountdownInline');
       if (!el) { clearInterval(_fullCountdownTimer); return; }
+      if(day!==todayUTC()){
+        el.textContent=isRolling?'Restock after your reveal':'Restock ready';
+        if(allowRefresh&&!isRolling&&isVisibleOffer(container)&&canUseShop()&&Date.now()-_fullRestockAttempt>=10000){
+          const hadFocus=container.contains?.(document.activeElement);
+          _fullRestockAttempt=Date.now();
+          try {
+            renderShopTab();
+            // A new day's menu replaces the old order buttons. Keep keyboard
+            // users in the menu rather than focusing a detached purchase button.
+            if(hadFocus){const heading=container.querySelector('.chalk-title');if(heading){heading.tabIndex=-1;heading.focus?.({preventScroll:true});}}
+          }catch(_){el.textContent='Restock unavailable. Reopen the shop to retry.';}
+        }
+        return;
+      }
       const ms = msUntilMidnightUTC();
       const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000);
       el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
     };
-    updateFull();
-    _fullCountdownTimer = setInterval(updateFull, 1000);
+    updateFull(false);
+    _fullCountdownTimer = setInterval(()=>updateFull(), 1000);
 
     // ---- Roll panel (below the 4 daily slots) ----
     renderRollPanel(container);
@@ -545,7 +604,7 @@ const ShopModule = (function () {
     return {drink,isNew,rarity};
   }
   function doRolls(count,cost) {
-    if(isRolling)return false;
+    if(isRolling||!canUseShop())return false;
     let results;
     try {
       const d=loadShopForWrite(),beans=getBeans(d);
