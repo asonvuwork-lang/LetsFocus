@@ -4,6 +4,8 @@ const DrinkCraft=(()=>{
   'use strict';
   const profiles=typeof DrinkCraftProfiles!=='undefined'?DrinkCraftProfiles:
     typeof module!=='undefined'&&module.exports?(()=>{try{return require('./script-drink-craft-profiles.js');}catch{return {};}})():{};
+  const rarityEffects=typeof DrinkRarityEffects!=='undefined'?DrinkRarityEffects:
+    typeof module!=='undefined'&&module.exports?(()=>{try{return require('./script-drink-rarity-effects.js');}catch{return null;}})():null;
   const clamp=n=>Math.max(0,Math.min(1,Number.isFinite(n)?n:0));
   const percent=value=>clamp(Number(value)/100)*100;
   const mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
@@ -111,7 +113,7 @@ const DrinkCraft=(()=>{
       art+=`<g transform="translate(0 ${y}) scale(1 .46)"><circle r="${fmt(rx*.68)}" stroke="${acc}" fill="none" stroke-width="1.7"/><path d="M0 -23L20 13H-20Z M0 23L20 -13H-20Z" fill="none" stroke="${foam}" stroke-width="1.8"/><circle r="6" fill="${acc}" opacity=".8"/></g>`;
     }else if(s.id==='galaxy_brew'){
       art+=`<g transform="translate(0 ${y}) scale(1 .45)"><path d="M-30 0Q-15 -27 18 -18Q39 0 17 19Q-10 29 -20 4Q-24 -12 -3 -12Q14 -13 12 3Q10 10 -3 7" fill="none" stroke="${acc}" stroke-width="3" stroke-linecap="round"/>${Array.from({length:6},(_,i)=>{const x=Math.cos(i*2.4)*rx*.75,yy=Math.sin(i*2.4)*rx*.6;return `<path d="M${fmt(x-2)} ${fmt(yy)}h4m-2 -2v4" stroke="${foam}" stroke-width="1.1"/>`;}).join('')}</g>`;
-    }else if(/lavender|cherry|rose|petal|floral|blossom/.test(k)){
+    }else if(s.id!=='vienna_coffee'&&/lavender|cherry|rose|petal|floral|blossom/.test(k)){
       art+=`<g transform="translate(0 ${y}) scale(1 .52)">${Array.from({length:5},(_,i)=>`<ellipse cx="0" cy="-9" rx="5" ry="12" fill="${acc}" stroke="${foam}" stroke-width=".7" transform="rotate(${i*72}) scale(${a})"/>`).join('')}<circle r="4" fill="#f2d4a1"/></g>`;
       if(/lavender/.test(k))art+=`<path d="M${fmt(rx*.35)} ${y}l16 -20" stroke="#63825c" stroke-width="1.5"/>${Array.from({length:5},(_,i)=>`<ellipse cx="${fmt(rx*.35+4+i*2.6)}" cy="${fmt(y-5-i*3)}" rx="2.8" ry="2" fill="#a58ab8"/>`).join('')}`;
     }else if(/orange|lemon|citrus/.test(k)){
@@ -122,6 +124,10 @@ const DrinkCraft=(()=>{
       art+=`<g transform="translate(0 ${fmt(y-10)}) scale(${a})"><circle cx="-8" cy="-2" r="19" fill="url(#${n}_foam)" stroke="#bc986a"/><circle cx="12" cy="-2" r="15" fill="${foam}" stroke="#c9ad82"/><path d="M-17 -15Q-9 -8 -7 3Q-3 12 4 9M10 -12Q17 -5 17 8" stroke="#805130" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
     }else if(/smoothie/.test(k)){
       art+=`<path d="M-${fmt(rx*.75)} ${fmt(y+3)} Q0 ${fmt(y-14)} ${fmt(rx*.7)} ${fmt(y+1)}" stroke="${foam}" fill="none" stroke-width="3" stroke-linecap="round"/>${ingredientProp(s,rx*.69,y-13,.8)}`;
+    }else if(s.id==='vienna_coffee'){
+      art+=`<g transform="translate(0 ${fmt(y-2)}) scale(${a})"><path d="M-${fmt(rx*.75)} 0Q-${fmt(rx*.82)} -14 -16 -15Q-23 -27 -5 -25Q-8 -40 6 -39Q20 -32 12 -25Q31 -25 23 -13Q${fmt(rx*.95)} -10 ${fmt(rx*.75)} 0Z" fill="url(#${n}_foam)" stroke="#c4a075" stroke-width="1.1"/><path d="M-23 -6Q0 -19 22 -7M-17 -16Q0 -30 15 -19M-6 -29Q6 -33 11 -27" stroke="#fff3df" fill="none" stroke-width="2.3" stroke-linecap="round"/>${Array.from({length:6},(_,i)=>`<circle cx="${i*6-15}" cy="${-6-i%3*5}" r="1.1" fill="#986947"/>`).join('')}</g>`;
+    }else if(s.id==='irish_coffee'){
+      art+=`<g opacity="${a}"><ellipse cy="${fmt(y-2)}" rx="${fmt(rx*.92)}" ry="${fmt(rx*.27)}" fill="#fff0cd" stroke="#d4ad78" stroke-width="1"/><path d="M-${fmt(rx*.83)} ${fmt(y+3)}Q0 ${fmt(y+11)} ${fmt(rx*.83)} ${fmt(y+3)}" fill="none" stroke="#bb7d43" stroke-width="1.4"/><path d="M-${fmt(rx*.6)} ${fmt(y-4)}Q0 ${fmt(y-10)} ${fmt(rx*.6)} ${fmt(y-4)}" fill="none" stroke="#fff9e7" stroke-width="1.3"/></g>`;
     }else if(/vienna|irish|dalgona|egg.coffee/.test(k)){
       art+=`<g transform="translate(0 ${fmt(y-2)}) scale(${a})"><path d="M-${fmt(rx*.75)} 0 Q-${fmt(rx*.77)} -12 -11 -14 Q-13 -28 4 -28 Q20 -24 17 -13 Q${fmt(rx*.79)} -9 ${fmt(rx*.76)} 0Z" fill="url(#${n}_foam)" stroke="${acc}" stroke-width="1.1"/><path d="M-22 -4 Q5 -19 20 -5 M-11 -16 Q0 -23 9 -20" stroke="${foam}" fill="none" stroke-width="2" stroke-linecap="round"/></g>`;
     }else if(s.id==='hot_choc'){
@@ -234,6 +240,7 @@ const DrinkCraft=(()=>{
           previous=stop;
         }
       }
+      if(rarityEffects?.has(s.id))content+=rarityEffects.liquid(s,n,{h,r,surface});
       content+=`<ellipse cx="0" cy="${surface}" rx="${topRx}" ry="${fmt(r*.28)}" fill="${fillColor}" stroke="${colors.accent}" stroke-width=".9"/>`;
       if(isFoam(s)&&liquid>.24){
         const espressoFoam=['flat_white','macchiato','cappuccino'].includes(s.id);
@@ -264,6 +271,7 @@ const DrinkCraft=(()=>{
   }
   // Each decoration uses only tiny attribute changes during a live frame.
   function motionAttrs(kind,i,v,t,reduced){
+    if(kind.startsWith('fx-'))return rarityEffects?.motionAttrs(kind,i,v,t,reduced)||{};
     const f=reduced?.38:cycle(t/(kind==='drop'?.68:kind==='steam'?2.5:kind==='bubble'?2.7:kind==='fall'?1.1:2.8)+i*.23);
     if(kind==='drop'||kind==='fall'){
       const y=mix(v.y,v.y+v.span,f),x=v.x+(v.dx||0)*f;
@@ -378,6 +386,9 @@ const DrinkCraft=(()=>{
     if(action==='grind'){
       return `<g data-method="manual-grind">${bowl(n,x,y,c.base,s,false)}${ingredientProp(s,78,150,.65)}${ingredientProp(s,127,151,.75)}${motion('whisk',0,{x:109,y:145},s,'','<path d="M-12 -51L7 -4" stroke="#98704d" stroke-width="15" stroke-linecap="round"/><path d="M-15 -47L3 -9" stroke="#e3bf95" stroke-width="3" stroke-linecap="round"/>') }</g>`;
     }
+    if(s.id==='ca_phe_sua_da'&&action==='brew'&&!s.tool){
+      return `<g data-method="traditional-phin"><g transform="translate(111 121)"><rect x="-28" y="-34" width="56" height="38" rx="4" fill="url(#${n}_metal)" stroke="#9d8267" stroke-width="1.4"/><ellipse cy="-34" rx="28" ry="9" fill="#8b694d" stroke="#e9ceaa"/><path d="M-19 -32Q0 -38 19 -32" stroke="#5a3523" stroke-width="4" stroke-linecap="round"/><ellipse cy="5" rx="41" ry="8" fill="url(#${n}_metal)" stroke="#8c755f"/><path d="M-20 -22v19M20 -22v19" stroke="#fff4df" stroke-width="1.8" opacity=".7"/></g>${smallGlass(n,111,172,liquid,q)}${droplets(s,111,130,111,184,liquid)}${vapour(s,111,83)}</g>`;
+    }
     if(action==='brew'){
       const targetFill=q*.92;
       return `<g data-method="manual-brew">${pot(n,x,y-19,-15,liquid,'coffee-pot')}${vapour(s,112,126)}${smallGlass(n,173,172,liquid,targetFill)}<path d="M151 140Q165 157 173 179" stroke="${liquid}" stroke-width="2.4" opacity=".65" fill="none"/>${droplets(s,151,140,173,179,liquid)}</g>`;
@@ -415,6 +426,7 @@ const DrinkCraft=(()=>{
     const scale=direct?Math.min(.87,65/v.height):mix(1,1.25,present),
       cupX=direct?111:mix(294,222,present),baseY=direct?204:mix(229,234,present),cakeHeight=s.id==='birthday_cake'?[35,30,26].reduce((sum,h,i)=>sum+h*ease(clamp((s.fill-i*.2)/.25)),0)+20:v.height,cupTop=baseY-cakeHeight*scale,
       serving={direct,surface:cupTop+v.height*scale*(1-s.fill*.94)};
+    const effects=rarityEffects?.render(s,n,{cupX,cupTop,baseY,scale})||{defs:'',back:'',front:''};
     const rarity=String(s.profile.rarity||'common'),rare=['rare','epic','legendary'].includes(rarity),higher=['epic','legendary'].includes(rarity);
     const family=String(s.profile.family||'coffee');
     // A different physical setting, not simply changing the liquid color.
@@ -429,7 +441,7 @@ const DrinkCraft=(()=>{
     const action=gear&&hasPour?`<g opacity=".78">${gear}</g>${manualTool(s,n,cupX,cupTop)}`:gear||manualTool(s,n,cupX,cupTop);
     return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="280" viewBox="0 0 420 280" role="img" aria-labelledby="${n}_title ${n}_desc" data-drink-craft="true" data-drink-id="${esc(id)}" data-family="${esc(family)}" data-rarity="${esc(rarity)}" data-tier="${esc(s.tier)}" data-stage="${esc(actual.stage)}" data-action="${esc(actual.action)}" data-progress="${actual.p}" data-reduced-motion="${reduced}">
       <title id="${n}_title">${esc(s.profile.name)} · ${esc(actual.title)}</title><desc id="${n}_desc">${esc(actual.description)}</desc>
-      ${defs(n,s.profile)}
+      ${defs(n,s.profile)}${effects.defs}
       <rect x="1" y="1" width="418" height="278" rx="15" fill="url(#${n}_wall)" stroke="#ad8d69"/>
       <path d="M1 190H419V264Q419 279 405 279H15Q1 279 1 264Z" fill="url(#${n}_wood)" stroke="#ad8862" stroke-width=".8"/>
       <path d="M8 253Q213 235 411 252M49 269Q212 251 359 270" stroke="#9e7652" opacity=".28" fill="none" stroke-width=".8"/>
@@ -437,8 +449,8 @@ const DrinkCraft=(()=>{
       <g opacity="${fmt(.85-present*.5)}"><rect x="243" y="25" width="139" height="61" rx="5" fill="#9f805d" stroke="#74583f"/><rect x="248" y="30" width="129" height="51" rx="2" fill="#5c4d40"/>${stationArt}<path d="M303 43h58M303 54h49M263 68h100" stroke="#d0b38c" opacity=".72" stroke-linecap="round" stroke-width="1.3"/>${higher?'<path d="M252 34h121v43H252Z" fill="none" stroke="#b99a72" stroke-width=".7"/>':''}</g>
       ${rare?`<g opacity="${fmt(.48*(1-present*.4))}"><rect x="19" y="29" width="27" height="47" rx="3" fill="#b8966d" stroke="#886a4d"/><path d="M24 39h17m-17 8h17m-17 8h13m-13 8h17" stroke="#faf0d4" stroke-width="1"/></g>`:''}
       ${higher?`<g opacity=".58"><path d="M395 18v67" stroke="#ad8c66" stroke-width=".8"/><path d="M388 26q14 8 0 16q14 8 0 16q14 8 0 16" stroke="#c8a57a" fill="none" stroke-width="1.2"/></g>`:''}
-      ${action}
-      ${vessel(s,n,cupX,baseY,scale)}
+      ${effects.back}${action}
+      ${vessel(s,n,cupX,baseY,scale)}${effects.front}
       ${s.action==='serve'?`<g opacity="${fmt(present)}" transform="translate(${fmt(cupX+100)} 246) rotate(-17)"><ellipse cx="-9" rx="15" ry="5" fill="url(#${n}_metal)" stroke="#9e8267"/><path d="M6 0H45" stroke="url(#${n}_metal)" stroke-width="4" stroke-linecap="round"/></g>`:' '}
       ${s.action==='serve'&&s.done&&s.id!=='affogato'&&!/ice|cold|juice|smoothie|lemonade|boba|cake|soda/.test(k)?`<g opacity=".55">${vapour({...s,reduced:true},cupX,cupTop-13)}</g>`:''}
     </svg>`;
