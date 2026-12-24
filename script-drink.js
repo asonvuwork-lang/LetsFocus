@@ -954,7 +954,9 @@ const DrinkModule = (function () {
     const type      = d?.type || 'coffee';
     // Resolve the best ingredient key: prefer the specific visual key, then the shop key, then the type
     const visualKey = (drinkKey && SHOP_ID_TO_VISUAL[drinkKey]) || drinkKey || type;
-    const items     = drinkKey==='latte' ? (tierCfg?.tier==='mastercraft'?['espresso','steamed milk','microfoam']:tierCfg?.tier==='signature'?['espresso','warm milk','hand-frothed foam']:['hand-brewed coffee','warm milk','hand-frothed foam']) : DRINK_INGREDIENTS[visualKey]
+    const profile=typeof DrinkCraftProfiles!=='undefined'?DrinkCraftProfiles[drinkKey]:null;
+    const craftIngredients=profile?.variants?.[tierCfg?.tier]?.ingredients||profile?.ingredients;
+    const items     = drinkKey==='latte' ? (tierCfg?.tier==='mastercraft'?['espresso','steamed milk','microfoam']:tierCfg?.tier==='signature'?['espresso','warm milk','hand-frothed foam']:['hand-brewed coffee','warm milk','hand-frothed foam']) : craftIngredients || DRINK_INGREDIENTS[visualKey]
                    || DRINK_INGREDIENTS[drinkKey]
                    || DRINK_INGREDIENTS[type]
                    || [];
@@ -974,7 +976,7 @@ const DrinkModule = (function () {
       <div class="bill-drink-name bill-rarity-${rarity}">— ${escapeHTML(drinkName)} —</div>
       <div class="bill-rule">·  ·  ·  ·  ·  ·  ·</div>
       <div class="bill-section-label">ingredients</div>
-      <ul class="bill-items">${items.map(i => `<li>${i}</li>`).join('')}</ul>
+      <ul class="bill-items">${items.map(i => `<li>${escapeHTML(i)}</li>`).join('')}</ul>
       ${tierHtml}
     `;
 
