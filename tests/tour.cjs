@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname,'../script-tour.js'),'utf8');
 const context = {};
-vm.runInNewContext(source.replace('return { init, start, stop };','return { init, start, stop, placeCard, STEPS };')+'\nthis.tour = TourModule;',context);
-const {placeCard,STEPS}=context.tour;
+vm.runInNewContext(source.replace('return { init, start, stop };','return { init, start, stop, placeCard, targetFor, STEPS };')+'\nthis.tour = TourModule;',context);
+const {placeCard,targetFor,STEPS}=context.tour;
 assert.equal(STEPS.length,19);
 // Placement at each edge must remain on screen and choose an unoccluded side.
 let checks=0;
@@ -23,4 +23,20 @@ for(const [W,H] of [[1280,720],[390,844],[320,568],[844,390]]) {
 assert.equal(placeCard({left:10,right:60,top:300,bottom:340},380,280,{width:1280,height:720},'left').side,'right');
 assert.equal(placeCard({left:450,right:550,top:10,bottom:50},380,280,{width:1280,height:720},'top').side,'bottom');
 assert(!source.includes('TimerModule.showTimerPage('),'Tour must not reset or start a real session');
+const sessionStep=STEPS.find(step=>step.page==='timer'&&step.target==='#sessionMenuBtn');
+assert(sessionStep,'Calm tour highlights the visible Session menu');
+assert(sessionStep.text.includes('Full controls'));
+assert(sessionStep.bullets.join(' ').includes('Change drink'));
+const make=visible=>({getClientRects:()=>visible?[1]:[],getBoundingClientRect:()=>({width:visible?120:0})});
+let targets={ '#sessionMenuBtn':make(true),'#drinkProgressBox .drink-progress-header':make(true),'#timerLayoutPreset':make(true),'#startPauseBtn':make(true)};
+context.document={querySelector:s=>targets[s]};
+assert.equal(targetFor(sessionStep),targets['#sessionMenuBtn']);
+targets['#sessionMenuBtn']=make(false);
+assert.equal(targetFor(sessionStep),targets['#drinkProgressBox .drink-progress-header'],'Full controls highlights real drink header');
+targets['#drinkProgressBox .drink-progress-header']=make(false);
+assert.equal(targetFor(sessionStep),targets['#timerLayoutPreset'],'Hidden custom drink still has visible layout control fallback');
+targets['#timerLayoutPreset']=make(false);
+assert.equal(targetFor(sessionStep),targets['#startPauseBtn'],'Timer action is always the final visible fallback');
+assert(!source.includes('#drinkProgressBox .goal-area-box-header'));
+
 console.log(`Passed ${checks} edge placements, side flipping, and tour preview safety checks.`);

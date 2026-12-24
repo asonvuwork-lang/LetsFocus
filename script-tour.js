@@ -76,12 +76,13 @@ const TourModule = (function () {
       text: 'Click the coffee cup to start a session. Watch your drink fill up live as time ticks down!',
       bullets: [
         '⚙ Custom time or 🍅 Pomodoro (25 min work → 5 min break × 4)',
-        '🥤 Drink type matches your goal\'s category — swap it anytime with ⟳',
+        '🥤 Your goal’s category pairs a drink; open Session menu → Change drink, or use the swap button in Full controls',
         'Cream, garnishes and finishing touches appear as your session progresses',
-        'Layout presets or Edit layout — arrange your panels; Focus mode keeps just the timer and drink',
+        'Calm view keeps the timer and drink in focus. Session menu contains your sounds, goal, appearance and layout options',
+        'Choose Full controls for the saved layout and its customization tools',
         'Use Your next focus on Goals for a quick start, or Resume session to continue saved progress',
         'Click a shelf drink to revisit its study time and goal. Completion offers break, continue, or finish',
-        '⤢ Pop Out — float the timer in its own window while you work',
+        '⤢ Pop Out in Session menu or the full toolbar — float the timer in its own window',
       ],
       position: 'left',
     },
@@ -90,13 +91,13 @@ const TourModule = (function () {
       page: 'timer', target: '.timer-controls-large', fallback: '#startPauseBtn',
       title: '⏯ A Timer That Follows Your Pace',
       text: 'This is a preview of your focus space. The tour does not start or reset a session.',
-      bullets: ['Start or pause here; your drink holds its progress while paused', 'Click the time digits to edit the duration', 'Pop Out keeps the timer in a separate window'], position: 'bottom',
+      bullets: ['Start or pause here; your drink holds its progress while paused', 'Click the time digits to edit the duration', 'Find Pop Out in Session menu or the Full controls toolbar'], position: 'bottom',
     },
     {
-      page: 'timer', target: '#drinkProgressBox .goal-area-box-header', fallback: '#drinkSwapBtn',
+      page: 'timer', target: '#sessionMenuBtn', fallback: ['#drinkProgressBox .drink-progress-header', '#timerLayoutPreset', '#startPauseBtn'],
       title: '🥤 Make Each Session Your Own',
-      text: 'Your category pairs a drink with your session. Use the swap button to choose another unlocked drink.',
-      bullets: ['The drink builds during work and rests during breaks', 'Equipment adds Signature and Mastercraft finishes', 'Completed drinks become part of your focus history'], position: 'left',
+      text: 'In Calm view, Session menu keeps the extra controls together. In Full controls, use the toolbar and panels directly.',
+      bullets: ['Choose Change drink, adjust Ambient sounds or Appearance, and find your goal and subtasks in Session menu', 'Choose Full controls or Edit layout to customize your saved arrangement', 'The drink builds while you work; equipment adds Signature and Mastercraft finishes'], position: 'left',
     },
     // ── 6. Beans & Shop widget ─────────────────────────────────────────────────
     {
@@ -278,7 +279,7 @@ const TourModule = (function () {
     if (btn && !btn.classList.contains('active')) btn.click();
   }
   function targetFor(step) {
-    for (const selector of [step.target,step.fallback]) {
+    for (const selector of [step.target,...(Array.isArray(step.fallback)?step.fallback:[step.fallback])]) {
       const el = selector && document.querySelector(selector);
       if (el && el.getClientRects().length && el.getBoundingClientRect().width > 0) return el;
     }
