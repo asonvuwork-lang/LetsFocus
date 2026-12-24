@@ -404,6 +404,7 @@ document.addEventListener('letsfocus:ready', function() {
   function backupBlocksRestore(includeTimer=true){
     if((typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending())||(typeof TimerModule!=='undefined'&&TimerModule.hasPendingCompletion?.()))return 'Save the pending focus completion before changing or exporting study data.';
     if(typeof MainControlsModule!=='undefined'&&MainControlsModule.hasPendingUndo?.())return 'Wait for the pending goal action to finish or choose Undo before using backups.';
+    if(typeof GoalsModule!=='undefined'&&GoalsModule.hasUncommittedGoalReward?.())return 'Save the pending goal reward before using backups.';
     if(includeTimer&&sessionBlocksRestore())return 'Finish or discard your saved focus session before restoring.';
     return '';
   }
@@ -417,7 +418,7 @@ document.addEventListener('letsfocus:ready', function() {
         stats: JSON.parse(localStorage.getItem('letsfocus_stats') || '{}'),
         xp: JSON.parse(localStorage.getItem('letsfocus_xp') || '{}'),
         volumes: JSON.parse(localStorage.getItem('letsfocus_volumes') || '{}'),
-        shop: JSON.parse(localStorage.getItem('letsfocus_shop') || '{}'),
+        shop: ShopModule.getPortableShop(),
         shelf: JSON.parse(localStorage.getItem('letsfocus_shelf') || '[]'),
         beans: ShopModule.getBeans(),
         notes: JSON.parse(localStorage.getItem('letsfocus_session_notes') || '[]'),
@@ -501,12 +502,13 @@ document.addEventListener('letsfocus:ready', function() {
 
   // A previous focus completion is replayed before recurrence, achievements,
   // editing or any other module can change local records.
-  let recoveredCompletion=null;
+  let recoveredCompletion=null,recoveredGoalRewards=[];
   try{
     if(CompletionJournalModule.hasPending()){
       recoveredCompletion=CompletionJournalModule.applyPending();
       GoalsModule.reloadSnapshot();
     }
+    recoveredGoalRewards=GoalsModule.resumePendingGoalRewards();
   }catch(error){
     CompletionJournalModule.showBlocked(error.message||'Your saved focus progress could not finish.',()=>location.reload());
     return;
@@ -530,7 +532,7 @@ document.addEventListener('letsfocus:ready', function() {
   if (typeof WorkshopModule !== 'undefined') WorkshopModule.init();
   if (typeof CollectionModule !== 'undefined') CollectionModule.init();
   if (typeof DrinkShelfModule !== 'undefined') DrinkShelfModule.init();
-  if(recoveredCompletion)showCustomAlert('Previous focus completion saved. '+Math.floor(recoveredCompletion.entry.focusedSeconds/60)+' min focused · +'+recoveredCompletion.beanDelta+' beans.');
+  if(recoveredCompletion||recoveredGoalRewards.length){const saved=[...(recoveredCompletion?[recoveredCompletion]:[]),...recoveredGoalRewards];showCustomAlert('Previous study progress saved · +'+saved.reduce((sum,item)=>sum+item.beanDelta,0)+' beans.');}
   try{const notice=sessionStorage.getItem('letsfocus_restore_notice');if(notice){sessionStorage.removeItem('letsfocus_restore_notice');showCustomAlert(notice);}}catch(_){}
 
   // ---- List / Board toggle ----

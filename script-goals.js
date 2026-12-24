@@ -111,40 +111,63 @@ const GoalsModule = (function() {
     return '#8a6a5a';
   }
 
-  function checkRecurringGoals() {
-    if (!canMutate()) return;
-    const now = new Date();
-    const todayKey = now.toISOString().slice(0, 10);
-    const weekKey  = `${now.getFullYear()}-W${getWeekNumber(now)}`;
-    let changed = false;
-
-    goals.forEach(goal => {
-      if (!goal.recurring) return;
-      if (goal.recurring === 'daily') {
-        if (goal.lastResetDate !== todayKey) {
-          goal.completed = false; goal.completionRewarded = false;
-          if (goal.subgoals) goal.subgoals.forEach(sg => sg.completed = false);
-          goal.lastResetDate = todayKey;
-          goal.refreshedToday = true;
-          changed = true;
-        }
-      } else if (goal.recurring === 'weekly') {
-        if (goal.lastResetWeek !== weekKey) {
-          goal.completed = false; goal.completionRewarded = false;
-          if (goal.subgoals) goal.subgoals.forEach(sg => sg.completed = false);
-          goal.lastResetWeek = weekKey;
-          goal.refreshedToday = true;
-          changed = true;
-        }
-      }
-    });
-
-    if (changed) { saveData(); }
+  function localDayKey(date=new Date()){
+    return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
   }
-
-  function getWeekNumber(d) {
-    const onejan = new Date(d.getFullYear(), 0, 1);
-    return Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
+  function localWeekKey(date=new Date()){
+    // Keep the original Sunday weekly cadence, using a real local-calendar
+    // week start so New Year and daylight-saving changes do not double-reset.
+    const start=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+    start.setDate(start.getDate()-start.getDay());return localDayKey(start);
+  }
+  function legacyWeekKey(date){
+    const onejan=new Date(date.getFullYear(),0,1);
+    return date.getFullYear()+'-W'+Math.ceil((((date-onejan)/86400000)+onejan.getDay()+1)/7);
+  }
+  function setRecurrence(goal,mode,now=new Date()){
+    const next=mode==='daily'||mode==='weekly'?mode:null;
+    if(goal.recurring===next)return;
+    goal.recurring=next;goal.refreshedToday=false;goal.lastRefreshedDate=null;
+    goal.recurrenceCalendarVersion=2;
+    if(next==='daily')goal.lastResetDate=localDayKey(now);
+    if(next==='weekly')goal.lastResetWeek=localWeekKey(now);
+  }
+  function checkRecurringGoals(now=new Date()){
+    if(!canMutate()||hasUncommittedGoalReward()||(typeof MainControlsModule!=='undefined'&&MainControlsModule.hasPendingUndo?.()))return false;
+    const today=localDayKey(now),week=localWeekKey(now);
+    let changed=false;
+    for(const goal of goals){
+      if(!['daily','weekly'].includes(goal.recurring))continue;
+      const daily=goal.recurring==='daily',field=daily?'lastResetDate':'lastResetWeek',period=daily?today:week;
+      let previous=goal[field],reset=false;
+      if(goal.recurrenceCalendarVersion!==2){
+        // Legacy daily keys were UTC. Conservatively keep today's work if the
+        // old key could refer to either the current local or UTC day; only an
+        // unambiguously older period refreshes on migration.
+        const currentLegacy=daily?now.toISOString().slice(0,10):legacyWeekKey(now);
+        if(daily)reset=typeof previous==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(previous)&&previous<today&&previous!==currentLegacy;
+        else if(typeof previous==='string'&&/^\d{4}-W\d{1,2}$/.test(previous)){
+          const [year,number]=previous.split('-W').map(Number),[currentYear,currentNumber]=currentLegacy.split('-W').map(Number);
+          reset=year<currentYear||(year===currentYear&&number<currentNumber);
+        }
+        goal.recurrenceCalendarVersion=2;goal[field]=period;goal.lastRefreshedDate=null;changed=true;
+      }else if(typeof previous!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(previous)){
+        goal[field]=period;changed=true;
+      }else if(previous<period){reset=true;goal[field]=period;changed=true;}
+      // Never reset twice because the device clock moved backwards.
+      if(reset){
+        goal.completed=false;goal.completionRewarded=false;
+        (goal.subgoals||[]).forEach(sub=>sub.completed=false);
+        goal.lastRefreshedDate=today;changed=true;
+      }
+      const refreshed=goal.lastRefreshedDate===today;
+      if(goal.refreshedToday!==refreshed){goal.refreshedToday=refreshed;changed=true;}
+    }
+    if(changed)saveData();
+    return changed;
+  }
+  function refreshRecurringGoals(){
+    if(checkRecurringGoals()){renderGoals();updateMainProgress();renderDeadlinesTab();}
   }
 
   function onCategoryDeleted(catName) {
@@ -211,22 +234,80 @@ const GoalsModule = (function() {
     if(typeof MainControlsModule!=='undefined')MainControlsModule.offerUndo(message,()=>{if(!canMutate())return;undo();refreshGoalViews();},commit||updateMainProgress);
     else commit?.();
   }
+  function hasUncommittedGoalReward(){return goals.some(goal=>goal.completed&&!goal.completionRewarded&&typeof goal.pendingGoalRewardId==='string');}
+  function manualGoalEntry(goal){
+    const completedAt=goal.pendingGoalRewardAt,when=new Date(completedAt),subs=goal.subgoals||[];
+    const day=new Date(completedAt);day.setHours(0,0,0,0);
+    const doneStates=subs.map(sub=>!!sub.completed);
+    const rewardGoal={text:goal.text,category:goal.category||null,deadline:goal.deadline||null,
+      subgoals:subs.map((sub,i)=>({text:sub.text,completed:doneStates[i]}))};
+    return {version:1,id:goal.pendingGoalRewardId,focusedSeconds:0,isFullPomodoro:false,completedAt,hour:when.getHours(),
+      goalName:goal.text,category:goal.category||null,cup:null,
+      goal:{mode:'manual',expected:JSON.stringify(goal),award:true,isLate:!!(goal.deadline&&new Date(goal.deadline+'T00:00:00')<day),doneStates,rewardGoal}};
+  }
+  function resumePendingGoalRewards(present=false){
+    if(typeof CompletionJournalModule==='undefined')return [];
+    const results=[];
+    const pending=CompletionJournalModule.read();
+    if(pending){
+      if(pending.goal?.mode!=='manual')throw Error('Save the pending focus session before awarding another goal.');
+      results.push(CompletionJournalModule.applyPending());
+    }
+    while(hasUncommittedGoalReward()){
+      if(!canMutate())throw Error('Goal changes could not be saved safely. Reload to retry.');
+      const goal=goals.find(g=>g.completed&&!g.completionRewarded&&typeof g.pendingGoalRewardId==='string');
+      let persisted=JSON.parse(localStorage.getItem('goals')||'[]').find(g=>g.pendingGoalRewardId===goal.pendingGoalRewardId);
+      if(!persisted){
+        // A quota failure might have prevented the original checked-state write.
+        // Never begin an award against an unpersisted pending marker.
+        saveData();persisted=JSON.parse(localStorage.getItem('goals')||'[]').find(g=>g.pendingGoalRewardId===goal.pendingGoalRewardId);
+        if(!persisted)throw Error('The checked goal could not be saved. Retry before awarding it.');
+      }
+      const entry=manualGoalEntry(persisted);
+      CompletionJournalModule.begin(entry);results.push(CompletionJournalModule.applyPending());
+    }
+    if(present&&results.length){
+      results.forEach(result=>CompletionJournalModule.present(result));
+      updateMainProgress();renderGoals();renderDeadlinesTab();
+    }
+    return results;
+  }
   function applyGoalCompletion(goal, checked, reversible=true) {
     if (!canMutate()) return;
     if(typeof MainControlsModule!=='undefined')MainControlsModule.commitUndo();
     if (!canMutate()) return;
-    const previous={completed:goal.completed,subs:(goal.subgoals||[]).map(s=>s.completed)};
+    const previous={completed:goal.completed,subs:(goal.subgoals||[]).map(s=>s.completed),pendingId:goal.pendingGoalRewardId,pendingAt:goal.pendingGoalRewardAt};
     goal.completed=checked;(goal.subgoals||[]).forEach(s=>s.completed=checked);
+    const journaled=typeof CompletionJournalModule!=='undefined';
+    if(journaled&&checked&&!previous.completed&&!goal.completionRewarded&&!goal.pendingGoalRewardId){
+      // The pending award belongs to the same durable goal write as the
+      // checkbox. Reload before Undo expiry cannot lose or duplicate it.
+      goal.pendingGoalRewardId=CompletionJournalModule.newId();goal.pendingGoalRewardAt=Date.now();
+    }
     const award=()=>{
-      if(!canMutate()||previous.completed||!checked||goal.completionRewarded)return;
+      if(previous.completed||!checked||goal.completionRewarded)return;
+      if(journaled){
+        const retry=()=>{try{resumePendingGoalRewards(true);}
+          catch(err){CompletionJournalModule.showBlocked(err.message||'Goal rewards are still waiting to be saved.',retry,goal.pendingGoalRewardId?manualGoalEntry(goal):null);}};
+        retry();return;
+      }
+      // Standalone legacy module consumers have no completion coordinator.
+      // The guest entry point always includes it before enabling goal controls.
+      if(!canMutate())return;
       goal.completionRewarded=true;
       const today=new Date();today.setHours(0,0,0,0);
       const isLate=goal.deadline&&new Date(goal.deadline+'T00:00:00')<today;
       if(typeof XPModule!=='undefined')XPModule.onGoalComplete(goal,isLate,XPModule.getOverdueStreak());
       if(typeof StatsModule!=='undefined')StatsModule.recordGoalComplete();saveData();updateMainProgress();
     };
-    if(!reversible){award();return;}
-    offerUndo(checked?'Goal completed':'Goal reopened',()=>{goal.completed=previous.completed;(goal.subgoals||[]).forEach((sg,i)=>sg.completed=previous.subs[i]??false);},award);
+    if(!reversible){if(journaled)saveData();award();return;}
+    // A standalone module without an Undo host must persist before applying.
+    if(journaled&&typeof MainControlsModule==='undefined')saveData();
+    offerUndo(checked?'Goal completed':'Goal reopened',()=>{
+      goal.completed=previous.completed;(goal.subgoals||[]).forEach((sg,i)=>sg.completed=previous.subs[i]??false);
+      if(previous.pendingId===undefined)delete goal.pendingGoalRewardId;else goal.pendingGoalRewardId=previous.pendingId;
+      if(previous.pendingAt===undefined)delete goal.pendingGoalRewardAt;else goal.pendingGoalRewardAt=previous.pendingAt;
+    },award);
   }
 
   // ---- Rendering ----
@@ -417,8 +498,8 @@ const GoalsModule = (function() {
           btn.dataset.control='repeat:'+btn.dataset.val; btn.setAttribute('aria-pressed',String((goal.recurring||'')===btn.dataset.val));
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            goal.recurring = btn.dataset.val || null;
-            if (!goal.recurring) goal.refreshedToday = false;
+            if(!canMutate())return;
+            setRecurrence(goal,btn.dataset.val||null);
             saveData(); renderGoals();
           });
         });
@@ -1593,6 +1674,8 @@ const GoalsModule = (function() {
     initSortDropdown();
     initDeadlineDateToggle();
     checkRecurringGoals();
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRecurringGoals();});
+    setInterval(refreshRecurringGoals,60000);
     renderGoals();
     renderPickCategories();
     renderFilterCategories();
@@ -1617,6 +1700,11 @@ const GoalsModule = (function() {
     const matches=goals.filter(goal=>!goal.completed&&(selected.id!=null?goal.id===selected.id:goal.text===selected.text));
     if(matches.length!==1)return null;
     const goal=matches[0],subs=goal.subgoals||[],selectedSubs=selected.subgoals||[];
+    const recurrence=goal.recurring||null,period=recurrence==='daily'?goal.lastResetDate:recurrence==='weekly'?goal.lastResetWeek:null;
+    // A paused session belongs to the cycle it started in, not the next day's
+    // or week's new goal. Legacy recurring saves without a period only earn focus.
+    if(recurrence?(selected.recurring!==recurrence||!selected.recurrencePeriod||selected.recurrencePeriod!==period):!!selected.recurring)return null;
+    if(goal.pendingGoalRewardId)return null;
     if(goal.text!==selected.text||subs.length!==selectedSubs.length||subs.some((sub,i)=>sub.text!==selectedSubs[i].text))return null;
     const doneStates=selectedSubs.map(sub=>!!sub.done);
     const today=new Date(completedAt);today.setHours(0,0,0,0);
@@ -1625,21 +1713,32 @@ const GoalsModule = (function() {
   }
   function findTimerGoal(entry){
     if(!entry.goal)return null;
-    const current=JSON.parse(localStorage.getItem('goals')||'[]');
+    const raw=localStorage.getItem('goals'),current=JSON.parse(raw||'[]');
     if(!Array.isArray(current))throw Error('Goal data cannot be read.');
     const completed=current.filter(goal=>goal?._lastTimerCompletionId===entry.id);
-    if(completed.length===1)return {current,goal:completed[0],alreadyApplied:true};
+    if(completed.length===1)return {raw,current,goal:completed[0],alreadyApplied:true};
     const matching=current.filter(goal=>JSON.stringify(goal)===entry.goal.expected);
     if(matching.length!==1)throw Error('The saved goal changed before completion could finish. Preserve the pending completion and reload the original study data.');
-    return {current,goal:matching[0],alreadyApplied:false};
+    return {raw,current,goal:matching[0],alreadyApplied:false};
   }
   function validateTimerGoal(entry){findTimerGoal(entry);}
   function applyTimerGoalOnce(entry){
     const match=findTimerGoal(entry);if(!match||match.alreadyApplied)return;
-    const {current,goal}=match;goal.completed=true;if(entry.goal.award)goal.completionRewarded=true;
-    (goal.subgoals||[]).forEach((sub,i)=>{sub.completed=entry.goal.doneStates[i]??true;});
-    goal._lastTimerCompletionId=entry.id;
-    localStorage.setItem('goals',JSON.stringify(current));reloadSnapshot();
+    const {raw,current,goal}=match,index=current.indexOf(goal),manual=entry.goal.mode==='manual';
+    const patch=(target,preserveChecks=false)=>{
+      if(!preserveChecks){target.completed=true;(target.subgoals||[]).forEach((sub,i)=>{sub.completed=entry.goal.doneStates[i]??true;});}
+      if(entry.goal.award)target.completionRewarded=true;
+      target._lastTimerCompletionId=entry.id;
+      if(manual){delete target.pendingGoalRewardId;delete target.pendingGoalRewardAt;}
+    };
+    patch(goal);
+    const serialized=JSON.stringify(current);localStorage.setItem('goals',serialized);
+    // Preserve live object identities while delayed Undo commits and the next
+    // click handler is already holding a goal/subgoal reference.
+    const live=goals[index];
+    if(snapshotValid&&lastSavedGoals===raw&&live&&(live.id!=null?live.id===goal.id:live.text===goal.text)){
+      patch(live,manual);lastSavedGoals=serialized;
+    }else reloadSnapshot();
   }
 
   function completeGoalByIndex(goalIndex, subgoalDoneStates) {
@@ -1658,5 +1757,5 @@ const GoalsModule = (function() {
   return { init, renderGoals, updateMainProgress, getGoals, getCompletionRate,
            completeGoalByIndex, setGoalCompleted, renderDeadlinesTab, addGoalProgrammatic,
            onCategoryDeleted, renderPickCategories, renderFilterCategories,
-           applyPriorityOutlinesToBoard, reloadSnapshot, canMutate, prepareTimerGoal,validateTimerGoal,applyTimerGoalOnce };
+           applyPriorityOutlinesToBoard, reloadSnapshot, canMutate, prepareTimerGoal,validateTimerGoal,applyTimerGoalOnce,hasUncommittedGoalReward,resumePendingGoalRewards };
 })();

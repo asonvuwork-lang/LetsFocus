@@ -4,7 +4,7 @@ const start=Date.parse('2026-12-23T14:00:00Z');
 function fixture(goal=false){
   const storage=new Map(),initialGoal={id:'g1',text:'Read',category:'Study',deadline:'2027-01-10',completed:false,subgoals:[{id:'s1',text:'Chapter',completed:false}]};
   if(goal)storage.set('goals',JSON.stringify([initialGoal]));
-  let now=start,fail=null,writer=true,sequence=0,shown=null,blocked=null,tick=null;
+  let now=start,fail=null,writer=true,sequence=0,shown=null,blocked=null,tick=null,undo=null;
   const localStorage={getItem:key=>storage.get(key)??null,setItem(key,v){if(fail?.key===key&&fail.op==='set')throw Error('quota '+key);storage.set(key,String(v));},removeItem(key){if(fail?.key===key&&fail.op==='remove')throw Error('quota '+key);storage.delete(key);}};
   const selected=goal?{id:'g1',text:'Read',category:'Study',subgoals:[{text:'Chapter',done:true}]}:{text:'Focus',category:null,subgoals:[]};
   function boot(){
@@ -12,18 +12,18 @@ function fixture(goal=false){
       Date:class extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}},console,TextEncoder,
       crypto:{randomUUID:()=>String(++sequence)},window:{},setTimeout:()=>1,clearTimeout(){},setInterval:fn=>{tick=fn;return 1;},clearInterval(){},requestAnimationFrame(){},
       document:{getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],dispatchEvent(){}},localStorage,
-      TabGuardModule:{canWrite:()=>writer},DrinkModule:{getCurrentDrinkInfo:()=>({drinkKey:'coffee',drinkType:'coffee',liquidColor:'#3d1f0a',tier:'house'}),setPlaybackState(){}},
+      TabGuardModule:{canWrite:()=>writer},MainControlsModule:{hasPendingUndo:()=>!!undo,commitUndo(){const a=undo;undo=null;a?.commit?.();},offerUndo(message,reverse,commit){undo={reverse,commit};}},DrinkModule:{getCurrentDrinkInfo:()=>({drinkKey:'coffee',drinkType:'coffee',liquidColor:'#3d1f0a',tier:'house'}),setPlaybackState(){}},
       SessionCompletionModule:{show(o){shown=o}},CustomEvent:function(){},Event:function(){},
       selected,showCustomAlert:m=>{blocked={message:m};},blockCompletion:(message,retry,draft)=>{blocked={message,retry,draft};}
     });
     for(const file of ['script-goals.js','script-stats.js','script-xp.js','script-shop.js','script-shelf.js','script-cloud.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
     let journal=fs.readFileSync('script-completion-journal.js','utf8').replace('return { newId, hasPending, read, begin, applyPending, present, showBlocked };','return { newId, hasPending, read, begin, applyPending, present, showBlocked:blockCompletion };');
     vm.runInContext(journal,ctx);
-    let timer=fs.readFileSync('script-timer.js','utf8').replace('return { init, showTimerPage',`return {audit:{recordSessionOnce,showTimerEndModal,triggerGoalComplete,saveRecovery,readRecovery,toggleTimer,set(seconds,id){recoveryReady=true;drinkSessionActive=true;sessionStatsRecorded=false;focusElapsedMs=seconds*1000;focusRunStartedAtMs=null;sessionBeansEarned=0;selectedGoal=selected;sessionId=id;completionDraft=null;completionBoundary=false;totalSeconds=150;remainingMs=30000;remainingSeconds=30;},state(){return {sessionStatsRecorded,completionBoundary,completionDraft};}}, init, showTimerPage`);
+    let timer=fs.readFileSync('script-timer.js','utf8').replace('return { init, showTimerPage',`return {audit:{recordSessionOnce,showTimerEndModal,triggerGoalComplete,saveRecovery,readRecovery,toggleTimer,hideTimerPage,resetTimer,setFocus(seconds){focusElapsedMs=seconds*1000;},set(seconds,id){recoveryReady=true;drinkSessionActive=true;sessionStatsRecorded=false;focusElapsedMs=seconds*1000;focusRunStartedAtMs=null;sessionBeansEarned=0;selectedGoal=selected;sessionId=id;completionDraft=null;completionBoundary=false;totalSeconds=150;remainingMs=30000;remainingSeconds=30;},state(){return {sessionStatsRecorded,completionBoundary,completionDraft,sessionId};}}, init, showTimerPage`);
     vm.runInContext(timer,ctx);
-    return {timer:vm.runInContext('TimerModule.audit',ctx),journal:vm.runInContext('CompletionJournalModule',ctx),cloud:vm.runInContext('CloudSaveModule',ctx)};
+    return {timer:vm.runInContext('TimerModule.audit',ctx),journal:vm.runInContext('CompletionJournalModule',ctx),cloud:vm.runInContext('CloudSaveModule',ctx),goals:vm.runInContext('GoalsModule',ctx),controls:ctx.MainControlsModule};
   }
-  return {storage,boot,localStorage,selected,setFail:(key,op='set')=>fail={key,op},unblock:()=>fail=null,setWriter:v=>writer=v,setTime:v=>now=v,runTick:()=>tick?.(),shown:()=>shown,blocked:()=>blocked,resetUI:()=>{shown=blocked=null;},data:k=>JSON.parse(storage.get(k)||'null')};
+  return {storage,boot,localStorage,selected,setFail:(key,op='set')=>fail={key,op},unblock:()=>fail=null,setWriter:v=>writer=v,setTime:v=>now=v,runTick:()=>tick?.(),undo:()=>{const a=undo;undo=null;a?.reverse?.();},shown:()=>shown,blocked:()=>blocked,resetUI:()=>{shown=blocked=null;},data:k=>JSON.parse(storage.get(k)||'null')};
 }
 function assertComplete(f,goal=false,seconds=120){
   const stats=f.data('letsfocus_stats'),xp=f.data('letsfocus_xp'),shop=f.data('letsfocus_shop'),shelf=f.data('letsfocus_shelf');
@@ -66,3 +66,49 @@ assert(terminal.blocked());assert.equal(terminal.storage.get(RECOVERY),lastSnaps
 assert.equal(terminal.storage.has('letsfocus_stats'),false);terminal.unblock();terminal.blocked().retry();
 assert.equal(terminal.data('letsfocus_stats').totalSeconds,30);assert.equal(terminal.data('letsfocus_shop').bean_balance,60);assert.equal(terminal.storage.has(RECOVERY),false);
 console.log('Actual timer terminal tick keeps prior recovery until durable journal commit, then credits exact measured focus.');
+
+// Browser visibility/pagehide can arrive after the real deadline but before a
+// throttled interval tick. Both listeners use saveRecovery; neither may clear it.
+const throttled=fixture(),th=throttled.boot();th.timer.set(0,'session_throttle');th.timer.saveRecovery();th.timer.toggleTimer();const throttledRaw=throttled.storage.get(RECOVERY);
+throttled.setTime(start+31000);th.timer.saveRecovery();th.timer.saveRecovery();
+assert.equal(throttled.storage.get(RECOVERY),throttledRaw);assert.equal(throttled.storage.has(KEY),false);
+th.timer.hideTimerPage();assert(throttled.shown());assert.equal(throttled.data('letsfocus_stats').totalSeconds,30);assert.equal(throttled.storage.has(RECOVERY),false);
+
+// A reset cannot change its ID while removing the old recovery fails. If the
+// next snapshot cannot be saved, the old ID is already durably absent.
+const reset=fixture(),rs=reset.boot();rs.timer.set(30,'session_old');rs.timer.saveRecovery();const oldRaw=reset.storage.get(RECOVERY);
+reset.setFail(RECOVERY,'remove');assert.equal(rs.timer.resetTimer(),false);assert.equal(rs.timer.state().sessionId,'session_old');assert.equal(reset.storage.get(RECOVERY),oldRaw);
+reset.unblock();reset.setFail(RECOVERY);assert.equal(rs.timer.resetTimer(),true);assert.notEqual(rs.timer.state().sessionId,'session_old');assert.equal(reset.storage.has(RECOVERY),false);
+rs.timer.setFocus(120);rs.timer.showTimerEndModal();assert(reset.shown());assertComplete(reset);
+
+// If a conflicting legacy tab manages to add an unrelated recovery, reject
+// ownership before writing any totals or wallet changes, even after reboot.
+const conflict=fixture(),cf=conflict.boot();cf.timer.set(120,'session_current');cf.timer.saveRecovery();conflict.setFail(KEY);cf.timer.showTimerEndModal();
+const draft=conflict.blocked().draft;conflict.unblock();const other={...conflict.data(RECOVERY),sessionId:'session_unrelated'};conflict.storage.set(RECOVERY,JSON.stringify(other));
+conflict.blocked().retry();assert.equal(conflict.storage.has(KEY),false);assert.equal(conflict.storage.has('letsfocus_stats'),false);
+conflict.storage.set(KEY,JSON.stringify(draft));const replay=conflict.boot();assert.throws(()=>replay.journal.applyPending(),/Another saved focus session/);assert.equal(conflict.storage.has('letsfocus_shop'),false);assert.equal(conflict.data(RECOVERY).sessionId,'session_unrelated');
+console.log('Throttled deadline/Back, failed reset recovery write, and mismatched recovery ownership preflight passed.');
+
+// Manual checkbox: persist a pending reward with the reversible goal state,
+// cancel on Undo, and apply once after expiry even when shop storage fails.
+const manual=fixture(true),mn=manual.boot();mn.goals.setGoalCompleted('g1',true);
+assert(manual.data('goals')[0].pendingGoalRewardId);assert.equal(manual.storage.has('letsfocus_xp'),false);
+manual.undo();assert.equal(manual.data('goals')[0].completed,false);assert.equal(manual.data('goals')[0].pendingGoalRewardId,undefined);
+mn.goals.setGoalCompleted('g1',true);manual.setFail('letsfocus_shop');mn.controls.commitUndo();assert(manual.blocked());assert(manual.storage.has(KEY));assert.equal(manual.data('letsfocus_xp').goalsCompleted,1);assert.equal(manual.data('letsfocus_stats').goalsCompleted,1);
+manual.unblock();const mm=manual.boot();mm.goals.resumePendingGoalRewards();
+assert.equal(manual.data('goals')[0].completionRewarded,true);assert.equal(manual.data('goals')[0].pendingGoalRewardId,undefined);assert.equal(manual.data('letsfocus_shop').bean_balance,35);assert.equal(manual.storage.has(KEY),false);
+mm.goals.setGoalCompleted('g1',false);mm.controls.commitUndo();mm.goals.setGoalCompleted('g1',true);mm.controls.commitUndo();assert.equal(manual.data('letsfocus_xp').goalsCompleted,1);assert.equal(manual.data('letsfocus_stats').goalsCompleted,1);assert.equal(manual.data('letsfocus_shop').bean_balance,35);
+const orphan=fixture(true),o=orphan.boot();o.goals.setGoalCompleted('g1',true);orphan.setFail(KEY);o.controls.commitUndo();assert(!orphan.storage.has(KEY));assert(orphan.data('goals')[0].pendingGoalRewardId);assert(!orphan.storage.has('letsfocus_xp'));
+orphan.unblock();const ob=orphan.boot();ob.goals.resumePendingGoalRewards();assert.equal(orphan.data('letsfocus_xp').goalsCompleted,1);assert.equal(orphan.data('letsfocus_shop').bean_balance,35);
+const paused=fixture(true),p=paused.boot();p.timer.set(30,'session_paused');p.timer.saveRecovery();const pausedRaw=paused.storage.get(RECOVERY);p.goals.setGoalCompleted('g1',true);p.controls.commitUndo();assert.equal(paused.storage.get(RECOVERY),pausedRaw,'manual goal reward never consumes unrelated paused timer');
+console.log('Manual goal Undo, shop quota replay, orphan pre-journal marker recovery, reopen/recheck once-only rewards, and unrelated paused timer protection passed.');
+
+const recurring=fixture(true);const recurringGoal=recurring.data('goals')[0];recurringGoal.recurring='daily';recurringGoal.lastResetDate='2026-12-24';recurringGoal.recurrenceCalendarVersion=2;recurring.storage.set('goals',JSON.stringify([recurringGoal]));recurring.selected.recurring='daily';recurring.selected.recurrencePeriod='2026-12-23';
+const rr=recurring.boot();rr.timer.set(120,'session_older_cycle');rr.timer.triggerGoalComplete();assertComplete(recurring);assert.equal(recurring.data('goals')[0].completed,false);assert.equal(recurring.shown().goalComplete,false);
+console.log('Paused recurring session earns focus but does not complete a different local-day cycle.');
+
+const consecutive=fixture(true);const two=consecutive.data('goals');two.push({id:'g2',text:'Write',completed:false,subgoals:[]});consecutive.storage.set('goals',JSON.stringify(two));const cc=consecutive.boot();
+cc.goals.setGoalCompleted('g1',true);cc.goals.setGoalCompleted('g2',true);cc.controls.commitUndo();
+assert(consecutive.data('goals').every(goal=>goal.completed&&goal.completionRewarded),'committing previous Undo preserves the next goal reference');
+assert.equal(consecutive.data('letsfocus_stats').goalsCompleted,2);assert.equal(consecutive.data('letsfocus_xp').goalsCompleted,2);
+console.log('Consecutive checkbox actions preserve live goal identity during the previous reward commit.');

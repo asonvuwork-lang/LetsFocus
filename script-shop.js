@@ -734,7 +734,13 @@ const ShopModule = (function () {
     let legacy = [];
     try { legacy = JSON.parse(localStorage.getItem(CODES_KEY) || '[]'); } catch(e) {}
     const saved = loadShop().redeemed_codes;
-    return [...new Set([...(Array.isArray(legacy) ? legacy : []), ...(Array.isArray(saved) ? saved : [])].map(normalizeCode))];
+    return [...new Set([...(Array.isArray(legacy) ? legacy : []), ...(Array.isArray(saved) ? saved : [])].filter(code=>typeof code==='string').map(normalizeCode).filter(Boolean))];
+  }
+
+  function getPortableShop(){
+    const data=loadShopForWrite(),markers=getRedeemedCodes();
+    if(markers.length)data.redeemed_codes=markers;
+    return data;
   }
 
   function redeemCodeResult(code, registry = SECRET_CODES, now = Date.now()) {
@@ -757,7 +763,7 @@ const ShopModule = (function () {
         d.owned_drinks.push(entry.drinkId);
       }
       // Also mark in code-exclusive list for collection rendering
-      if (!d.code_drinks) d.code_drinks = [];
+      if (!Array.isArray(d.code_drinks)) d.code_drinks = [];
       if (!d.code_drinks.includes(entry.drinkId)) {
         d.code_drinks.push(entry.drinkId);
       }
@@ -788,7 +794,7 @@ const ShopModule = (function () {
 
   function getCodeDrinks() {
     const d = loadShop();
-    return d.code_drinks || [];
+    return Array.isArray(d.code_drinks)?d.code_drinks:[];
   }
 
   function showCodeModal() {
@@ -897,6 +903,6 @@ const ShopModule = (function () {
   }
 
   return { init, awardBeans, creditCompletionOnce, getBeans, getOwned, isOwned, setActiveDrink,
-           renderShopTab, renderSideShop, updateBeanDisplay, DRINKS, EQUIPMENT,
+           renderShopTab, renderSideShop, updateBeanDisplay, getPortableShop, DRINKS, EQUIPMENT,
            doSingleRoll, doTenRoll, redeemCode, getCodeDrinks, showCodeModal, getCollectionDrinks, getDiscoveredDrinkCount };
 })();

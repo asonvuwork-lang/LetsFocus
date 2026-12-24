@@ -54,3 +54,10 @@ assert.equal(ctx.shop.redeemCodeResult('test',extra).ok,true);
 assert.equal(ctx.shop.redeemCodeResult('test',extra).status,'redeemed');
 assert.equal(ctx.shop.getOwned().drinks.length,owned.drinks.length);
 console.log('Passed: empty, unknown, expired, already redeemed, whitespace, and atomic reward storage.');
+
+data.set('letsfocus_codes_redeemed','[" OldLegacy ", " MASTERBREW "]');
+const portable=ctx.shop.getPortableShop();
+assert(portable.redeemed_codes.includes('oldlegacy'));
+assert.equal(portable.redeemed_codes.filter(code=>code==='masterbrew').length,1);
+assert.equal(data.get('letsfocus_codes_redeemed'),'[" OldLegacy ", " MASTERBREW "]');
+console.log('Portable shop includes legacy redemption markers without changing them.');

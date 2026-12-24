@@ -26,7 +26,7 @@ const CloudSaveModule = (() => {
   const identifier=v=>string(v)||number(v),strings=v=>Array.isArray(v)&&v.every(string);
   function records(value,check){if(!Array.isArray(value))invalid();value.forEach(item=>{if(!object(item))invalid();check(item);});}
   function numericMap(value){return object(value)&&Object.values(value).every(number);}
-  function goal(value){if(!object(value)||!string(value.text))invalid();fields(value,{id:identifier,text:string,category:string,completed:bool,completionRewarded:bool,deadline:string,priority:string,recurring:string,_lastTimerCompletionId:string});if(Object.hasOwn(value,'subgoals')&&value.subgoals!==null)records(value.subgoals,goal);}
+  function goal(value){if(!object(value)||!string(value.text))invalid();fields(value,{id:identifier,text:string,category:string,completed:bool,completionRewarded:bool,deadline:string,priority:string,recurring:string,lastResetDate:string,lastResetWeek:string,lastRefreshedDate:string,refreshedToday:bool,recurrenceCalendarVersion:number,pendingGoalRewardId:string,pendingGoalRewardAt:number,_lastTimerCompletionId:string});if(Object.hasOwn(value,'subgoals')&&value.subgoals!==null)records(value.subgoals,goal);}
   function workshopRecipe(value){
     if(!object(value))invalid();
     const choices={cup:['glass','mug','stem'],base:['coffee','matcha','milk','berry'],flavor:['vanilla','caramel','rose','cocoa'],cream:['none','foam','whipped'],topping:['none','pearls','petals','cocoa']};
@@ -86,8 +86,21 @@ const CloudSaveModule = (() => {
   function canonicalSnapshot(payload){
     const result={version:1,data:{...payload.data}};
     try {
-      const shop=JSON.parse(result.data.letsfocus_shop);
+      let shop=JSON.parse(result.data.letsfocus_shop);
       if(number(shop?.bean_balance)&&shop.bean_balance>=0)result.data.letsfocus_beans=JSON.stringify(shop.bean_balance);
+      // Old installations kept redemption markers in a separate key. Include
+      // those markers in portable shop data without changing or granting rewards.
+      let legacy=[];try{legacy=JSON.parse(localStorage.getItem('letsfocus_codes_redeemed')||'[]');}catch(_){}
+      if(Array.isArray(legacy)&&legacy.every(string)&&legacy.length&&(shop===null||object(shop))){
+        shop=shop||{};
+        if(shop.redeemed_codes==null||Array.isArray(shop.redeemed_codes)){
+          const normalize=code=>code.replace(/\s+/g,'').toLowerCase();
+          if((shop.redeemed_codes||[]).every(string)){
+            shop.redeemed_codes=[...new Set([...legacy,...(shop.redeemed_codes||[])].map(normalize).filter(Boolean))];
+            result.data.letsfocus_shop=JSON.stringify(shop);
+          }
+        }
+      }
     } catch (_) {}
     return result;
   }
@@ -162,7 +175,7 @@ const CloudSaveModule = (() => {
   }
   function rawRecoveryArchive(){
     const saved={};
-    for(const key of [pendingRecoveryKey,recoveryKey,quarantinePrefix,archivePrefix,'letsfocus_pending_completion_v1','letsfocus_session_recovery_v1']){
+    for(const key of [pendingRecoveryKey,recoveryKey,quarantinePrefix,archivePrefix,'letsfocus_pending_completion_v1','letsfocus_session_recovery_v1','letsfocus_codes_redeemed']){
       const value=localStorage.getItem(key);if(value!==null)saved[key]=value;
     }
     for(let i=0;i<localStorage.length;i++){

@@ -156,3 +156,14 @@ direct.arm();a.throws(()=>directApi.recoverPrevious(),/Recovery data is saved/);
 directApi=direct.reboot();a.equal(directApi.requiresRecovery(),true);a.equal(directApi.hasRecoveryCopy(),true);a.equal(direct.raw.get('letsfocus_cloud_recovery'),good);
 direct.unblock();directApi.recoverPrevious();a.equal(directApi.requiresRecovery(),false);a.equal(direct.raw.get('letsfocus_cloud_recovery'),good);a.equal(JSON.parse(direct.raw.get('goals'))[0].text,'good old goal');a.equal(JSON.parse(direct.raw.get('letsfocus_stats')).totalSeconds,100);
 console.log('Interrupted corrupt restore: persistent rollback failure gates reboot, raw bytes stay available, incomplete retry rejected, successful repair clears gate and prior recovery survives.');
+
+// Legacy one-time redemption markers travel inside the portable shop object.
+values.set('letsfocus_codes_redeemed','[" MASTERbrew ","YouDeserveIt"]');
+values.set('letsfocus_shop','{"owned_drinks":["espresso"],"redeemed_codes":["masterbrew"]}');
+const portable=api.capture();
+a.deepEqual(JSON.parse(portable.data.letsfocus_shop).redeemed_codes,['masterbrew','youdeserveit']);
+a.equal(values.get('letsfocus_codes_redeemed'),'[" MASTERbrew ","YouDeserveIt"]','legacy storage is not modified by export');
+values.delete('letsfocus_codes_redeemed');api.apply(portable);
+a.deepEqual(JSON.parse(storage.getItem('letsfocus_shop')).redeemed_codes,['masterbrew','youdeserveit']);
+rejectValue('letsfocus_shop',{code_drinks:{invalid:true}});
+console.log('Portable redemption markers: normalized legacy/canonical merge, round trip and malformed code-drink validation passed.');

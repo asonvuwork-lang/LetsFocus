@@ -49,13 +49,24 @@ const TimerModule = (function() {
   // Recovery records only observed focus time: time spent with the page closed is not credited.
   const RECOVERY_KEY = 'letsfocus_session_recovery_v1';
   let recoveryReady = false;
-  function clearRecovery() { if(!canWrite()||completionPending())return;try { localStorage.removeItem(RECOVERY_KEY); } catch (_) {} }
+  function clearRecovery(){
+    if(!canWrite()||completionPending())return false;
+    try{localStorage.removeItem(RECOVERY_KEY);return localStorage.getItem(RECOVERY_KEY)===null;}catch(_){return false;}
+  }
+  function discardRecoveryForNewSession(){
+    if(clearRecovery())return true;
+    if(typeof showCustomAlert==='function')showCustomAlert('The previous saved timer could not be cleared. Free browser storage before discarding or starting a new session.');
+    return false;
+  }
   function saveRecovery() {
     if (!canWrite() || !recoveryReady || !drinkSessionActive || skipRecoveryWrites || completionPending()) return;
     if (sessionStatsRecorded || remainingMs <= 0) { clearRecovery(); return; }
     const now = Date.now();
     const remaining = timerRunning ? Math.max(0, phaseEndsAtMs - now) : remainingMs;
-    if (!remaining) { clearRecovery(); return; }
+    // A visibility/pagehide event can observe a wall-clock boundary before a
+    // throttled interval tick. Keep the last valid snapshot until the actual
+    // completion is sealed, instead of deleting unfinished accounting.
+    if (!remaining) return;
     try { localStorage.setItem(RECOVERY_KEY, JSON.stringify({
       version: 1, sessionId:currentSessionId(), savedAt: now, totalSeconds, remainingMs: remaining,
       focusElapsedMs: getFocusedMs(now), selectedGoal, pomodoroMode, pomoCurrentCycle, pomoIsWork,
@@ -91,7 +102,7 @@ const TimerModule = (function() {
     if (selectedGoal) selectedGoal.index = resolveSelectedGoalIndex(goals);
     pomodoroMode = saved.pomodoroMode === true;
     pomoCurrentCycle = saved.pomoCurrentCycle; pomoIsWork = saved.pomoIsWork !== false;
-    showTimerPage(true);
+    if(!showTimerPage(true))return false;
     sessionId=saved.sessionId||newSessionId();
     totalSeconds = saved.totalSeconds; remainingMs = saved.remainingMs;
     remainingSeconds = Math.ceil(remainingMs / 1000);
@@ -101,7 +112,7 @@ const TimerModule = (function() {
     updateTimerDisplay(); updateTimerProgress(); updatePomoIndicator(); syncTimerVisualState();
     const button = document.getElementById('startPauseBtn');
     if (button) { button.textContent = '▶ Resume'; button.classList.remove('pause'); button.focus(); }
-    skipRecoveryWrites=false;saveRecovery();
+    skipRecoveryWrites=false;saveRecovery();return true;
   }
   function offerRecovery() {
     if (!canWrite()||completionPending()) return;
@@ -123,7 +134,7 @@ const TimerModule = (function() {
     document.addEventListener?.('letsfocus:writerlost',close);
     const resume = dialog.querySelector('#recoveryResume'), discard = dialog.querySelector('#recoveryDiscard');
     resume.onclick = () => { close(); restoreRecovery(saved); };
-    discard.onclick = () => { close(); clearRecovery(); previous?.focus?.(); };
+    discard.onclick = () => { if(!discardRecoveryForNewSession())return;close();previous?.focus?.(); };
     overlay.addEventListener('keydown', e => {
       e.stopPropagation();
       if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === resume ? discard : resume).focus(); }
@@ -307,7 +318,7 @@ const TimerModule = (function() {
         document.querySelectorAll('.goal-picker-item').forEach(el => { el.classList.remove('selected'); el.setAttribute('aria-pressed','false'); });
         item.classList.add('selected');
         item.setAttribute('aria-pressed','true');
-        selectedGoal = { id: goal.id, index: i, text: goal.text, category: goal.category || null, subgoals: (goal.subgoals || []).map(s => ({ text: s.text || s, done: s.completed || false })) };
+        selectedGoal = { id: goal.id, index: i, text: goal.text, category: goal.category || null, recurring:goal.recurring||null, recurrencePeriod:goal.recurring==='daily'?goal.lastResetDate:goal.recurring==='weekly'?goal.lastResetWeek:null, subgoals: (goal.subgoals || []).map(s => ({ text: s.text || s, done: s.completed || false })) };
         if (nextBtn) nextBtn.disabled = false;
         const preview = document.getElementById('selectedGoalPreview');
         if (preview) preview.textContent = '🎯 ' + goal.text;
@@ -353,11 +364,16 @@ const TimerModule = (function() {
     try{
       if(typeof CompletionJournalModule==='undefined')throw Error('The local completion saver did not load. Reload LetsFocus before continuing.');
       if(!completionDraft){
+        // A previous manual goal reward has its own zero-focus transaction.
+        // Finish that first; never mistake its bean result for this timer.
+        if(typeof MainControlsModule!=='undefined'&&MainControlsModule.hasPendingUndo?.())MainControlsModule.commitUndo();
+        if(typeof GoalsModule!=='undefined'&&GoalsModule.resumePendingGoalRewards){
+          const earlier=CompletionJournalModule.read();
+          if(earlier?.goal?.mode==='manual'||(!earlier&&GoalsModule.hasUncommittedGoalReward?.()))GoalsModule.resumePendingGoalRewards(false);
+        }
         const existing=CompletionJournalModule.read();
-        if(existing)completionDraft=existing;
+        if(existing){if(existing.id!==currentSessionId())throw Error('Another completion must finish before this timer can be saved.');completionDraft=existing;}
         else{
-          // Settle a preceding reversible goal action before snapshotting rewards.
-          if(typeof MainControlsModule!=='undefined'&&MainControlsModule.hasPendingUndo?.())MainControlsModule.commitUndo();
           const focusedSeconds=syncElapsedSeconds(),completedAt=Date.now();
           const goal=wantsGoalComplete&&typeof GoalsModule!=='undefined'?GoalsModule.prepareTimerGoal(selectedGoal,completedAt):null;
           const goalName=selectedGoal?.text||'',category=selectedGoal?.category||null;
@@ -1097,10 +1113,10 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
   <div class="po-drink-cup" id="poDrinkCup">${initialCupSVG}</div>
 </div>
 <div id="poInitialState" hidden>${escapeHTML(JSON.stringify({state, drinkPct:initialDrinkPct, drinkVisual}))}</div>
-<script src="script-workshop-renderer.js?v=workshop-art-20261018"><\/script>
-<script src="script-workshop.js?v=workshop-art-20261018"><\/script>
-<script src="script-timer.js?v=workshop-art-20261018"><\/script>
-<script src="script-timer-popout.js?v=workshop-art-20261019"><\/script></body></html>`;
+<script src="script-workshop-renderer.js?v=guest-rc-20261224"><\/script>
+<script src="script-workshop.js?v=guest-rc-20261224"><\/script>
+<script src="script-timer.js?v=guest-rc-20261224"><\/script>
+<script src="script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
 
   // Listen for commands from pop-out
@@ -1203,19 +1219,19 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
   }
 
   function getPendingSession(){return readRecovery();}
-  function discardPendingSession(){if(!canWrite()||completionPending())return;clearRecovery();document.dispatchEvent(new Event('letsfocus:sessionchange'));}
-  function resumePendingSession(){if(!canWrite()||completionPending())return;const saved=readRecovery();if(!saved)return;restoreRecovery(saved);toggleTimer();document.dispatchEvent(new Event('letsfocus:sessionchange'));}
+  function discardPendingSession(){if(!canWrite()||completionPending()||!discardRecoveryForNewSession())return;document.dispatchEvent(new Event('letsfocus:sessionchange'));}
+  function resumePendingSession(){if(!canWrite()||completionPending())return;const saved=readRecovery();if(!saved)return;if(!restoreRecovery(saved))return;toggleTimer();document.dispatchEvent(new Event('letsfocus:sessionchange'));}
   async function startGoal(id){
     if(!canWrite()||completionPending())return;
     if(readRecovery()&&!(await showConfirm('Start a new session and discard the saved unfinished session?')))return;
     if(!canWrite()||completionPending() || (GoalsModule.canMutate && !GoalsModule.canMutate()))return;
     const index=GoalsModule.getGoals().findIndex(g=>String(g.id)===String(id)&&!g.completed);
     if(index<0)return;
-    clearRecovery();const goal=GoalsModule.getGoals()[index];
-    selectedGoal={id:goal.id,index,text:goal.text,category:goal.category||null,subgoals:(goal.subgoals||[]).map(s=>({text:s.text||s,done:s.completed||false}))};
+    const goal=GoalsModule.getGoals()[index];
+    selectedGoal={id:goal.id,index,text:goal.text,category:goal.category||null,recurring:goal.recurring||null,recurrencePeriod:goal.recurring==='daily'?goal.lastResetDate:goal.recurring==='weekly'?goal.lastResetWeek:null,subgoals:(goal.subgoals||[]).map(s=>({text:s.text||s,done:s.completed||false}))};
     pomodoroMode=false;
     const configured=loadTimerData();if(!((configured.hours||0)*3600+(configured.minutes||0)*60+(configured.seconds||0)))saveTimerData(0,25,0);
-    showTimerPage();updatePomoIndicator();toggleTimer();document.dispatchEvent(new Event('letsfocus:sessionchange'));
+    if(!showTimerPage())return;updatePomoIndicator();toggleTimer();document.dispatchEvent(new Event('letsfocus:sessionchange'));
   }
 
   // ---- Keyboard shortcuts ----
@@ -1261,7 +1277,12 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
   }
 
   function showTimerPage(restoring=false) {
-    if (!canWrite()||completionPending()) return;
+    if (!canWrite()||completionPending()) return false;
+    if(!restoring&&typeof MainControlsModule!=='undefined'&&MainControlsModule.hasPendingUndo?.())MainControlsModule.commitUndo();
+    if(completionPending()||(!restoring&&typeof GoalsModule!=='undefined'&&GoalsModule.hasUncommittedGoalReward?.()))return false;
+    // This must succeed before changing the logical session ID. A failed next
+    // snapshot can no longer leave an unrelated old session underneath it.
+    if(!restoring&&!discardRecoveryForNewSession())return false;
     skipRecoveryWrites=true;
     mainPageScrollY = window.scrollY || 0;
     cancelPomoAutoStart();
@@ -1291,11 +1312,24 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     }
     syncTimerVisualState();
     if(!restoring){skipRecoveryWrites=false;saveRecovery();}
+    return true;
   }
 
   function hideTimerPage() {
     if (!canWrite()||completionPending()) return;
-    if(timerRunning){const now=Date.now();remainingMs=Math.max(0,phaseEndsAtMs-now);remainingSeconds=Math.ceil(remainingMs/1000);settleFocusRun(now);}
+    if(timerRunning){
+      const now=Date.now();remainingMs=Math.max(0,phaseEndsAtMs-now);remainingSeconds=Math.ceil(remainingMs/1000);settleFocusRun(now);
+      if(remainingMs===0){
+        // Back reached the real deadline before the interval; finish the phase
+        // through accounting, not the unfinished-session discard path.
+        const intermediate=pomodoroMode&&(pomoIsWork||pomoCurrentCycle<POMO_CYCLES);
+        completionBoundary=true;phaseEndsAtMs=0;clearInterval(timerInterval);timerRunning=false;
+        timerHours=timerMinutes=timerSeconds=0;updateTimerDisplay();updateTimerProgress();syncTimerVisualState();
+        onTimerComplete();
+        if(intermediate&&!completionPending())hideTimerPage(); // pause at the new phase
+        return;
+      }
+    }
     if(sessionStatsRecorded||remainingMs<=0)clearRecovery();else saveRecovery();
     cancelPomoAutoStart();
     drinkSessionActive = false;
@@ -1371,7 +1405,8 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
   }
 
   function resetTimer() {
-    if (!canWrite()||completionPending()) return;
+    if (!canWrite()||completionPending()) return false;
+    if(!discardRecoveryForNewSession())return false;
     cancelPomoAutoStart();
     drinkSessionActive = true;
     clearTimerCompletionVisuals();
@@ -1399,6 +1434,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     updateTimerDisplay(); updateTimerProgress();
     syncTimerVisualState();
     broadcastState({ action: 'reset' });
+    return true;
   }
 
   function onTimerComplete() {

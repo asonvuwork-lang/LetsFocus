@@ -20,7 +20,8 @@ const CompletionJournalModule = (() => {
          !Array.isArray(goal.doneStates)||!goal.doneStates.every(v=>typeof v==='boolean')||!object(goal.rewardGoal))throw Error('The saved completion goal cannot be read.');
       const expected=JSON.parse(goal.expected),reward=goal.rewardGoal;
       const subs=expected?.subgoals||[];
-      if(!object(expected)||expected.completed||!text(expected.text)||!Array.isArray(subs)||
+      const manual=goal.mode==='manual';
+      if(!object(expected)||(!manual&&expected.completed)||(manual&&(!expected.completed||expected.pendingGoalRewardId!==entry.id||expected.pendingGoalRewardAt!==entry.completedAt||entry.focusedSeconds!==0||entry.cup!==null||entry.isFullPomodoro||!goal.award))||!text(expected.text)||!Array.isArray(subs)||
          goal.award!==!expected.completionRewarded||goal.doneStates.length!==subs.length||
          reward.text!==expected.text||reward.category!==(expected.category||null)||reward.deadline!==(expected.deadline||null)||
          !Array.isArray(reward.subgoals)||reward.subgoals.length!==subs.length||
@@ -41,22 +42,30 @@ const CompletionJournalModule = (() => {
     requireWriter();
     const pending=read();
     if(pending){if(pending.id!==entry.id)throw Error('Another focus completion must be saved first.');return pending;}
-    validate(entry);
+    validate(entry);assertRecoveryOwnership(entry);GoalsModule.validateTimerGoal(entry);
     localStorage.setItem(KEY,JSON.stringify(entry)); // No award before this succeeds.
     return entry;
   }
-  function clearConsumedRecovery(entry){
+  function assertRecoveryOwnership(entry){
+    // Manual goal rewards may be committed while an unrelated, paused focus
+    // timer remains saved. They never consume timer recovery.
+    if(entry.goal?.mode==='manual')return false;
     const raw=localStorage.getItem(SESSION_KEY);
     if(raw!==null){
-      let saved;try{saved=JSON.parse(raw);}catch(_){}
-      if(saved?.sessionId&&saved.sessionId!==entry.id)throw Error('Another saved focus session exists. The completion remains pending.');
+      let saved;try{saved=JSON.parse(raw);}catch(_){throw Error('The saved focus recovery could not be matched. Download pending details and reload before awarding this completion.');}
+      if(saved?.sessionId&&saved.sessionId!==entry.id)throw Error('Another saved focus session exists. No new completion rewards were applied; keep both records and reload.');
+    }
+    return raw!==null;
+  }
+  function clearConsumedRecovery(entry){
+    if(assertRecoveryOwnership(entry)){
       localStorage.removeItem(SESSION_KEY);
       if(localStorage.getItem(SESSION_KEY)!==null)throw Error('Could not clear the consumed focus recovery.');
     }
   }
   function applyPending(){
     requireWriter();const entry=read();if(!entry)return null;
-    GoalsModule.validateTimerGoal(entry);
+    assertRecoveryOwnership(entry);GoalsModule.validateTimerGoal(entry);
     const stats=StatsModule.applyCompletionOnce(entry);requireWriter();
     const xp=XPModule.applyCompletionOnce(entry,stats);requireWriter();
     if(entry.focusedSeconds>0||entry.goal?.award)ShopModule.creditCompletionOnce(entry.id,xp.beanDelta);
