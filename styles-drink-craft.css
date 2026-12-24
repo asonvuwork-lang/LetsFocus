@@ -1,0 +1,9 @@
+/* Native SVG stagecraft is self-contained artwork, not color-filtered by theme. */
+.drink-craft-scene { width:100%; min-width:0; display:flex; align-items:center; justify-content:center; }
+.drink-craft-scene svg { display:block; width:100%!important; max-width:540px!important; height:auto!important; max-height:none!important; filter:none!important; }
+.drink-content-row.drink-craft-row { flex-direction:column; align-items:center; gap:10px; }
+.drink-content-row.drink-craft-row .drink-recipe-bill { width:100%; flex-basis:auto; min-height:0; }
+#timerPage.session-calm #drinkScene.drink-craft-scene svg { max-width:570px!important; }
+#timerPage.session-calm.expanded-timer-view #drinkScene.drink-craft-scene svg { max-width:680px!important; }
+@media(max-width:799px){ #timerPage.session-calm #drinkScene.drink-craft-scene svg { max-width:430px!important; } }
+@media(prefers-reduced-motion:reduce){ .drink-craft-scene svg * { animation:none!important; transition:none!important; } }

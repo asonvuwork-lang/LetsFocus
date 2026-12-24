@@ -1,0 +1,396 @@
+// Progress-driven native SVG café station for built-in recipes other than Latte.
+// No timers of its own, storage, media, network or reward effects.
+const DrinkCraft=(()=>{
+  'use strict';
+  const profiles=typeof DrinkCraftProfiles!=='undefined'?DrinkCraftProfiles:
+    typeof module!=='undefined'&&module.exports?(()=>{try{return require('./script-drink-craft-profiles.js');}catch{return {};}})():{};
+  const clamp=n=>Math.max(0,Math.min(1,Number.isFinite(n)?n:0));
+  const percent=value=>clamp(Number(value)/100)*100;
+  const mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
+  const fmt=n=>Number((Number.isFinite(n)?n:0).toFixed(2));
+  const phase=(p,a,b)=>clamp((p-a)/(b-a));
+  const cycle=n=>n-Math.floor(n);
+  const seconds=n=>Number.isFinite(Number(n))?Math.max(0,Number(n)):0;
+  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+  const color=(c,otherwise='#a76a42')=>/^#[0-9a-f]{6}$/i.test(c||'')?c:otherwise;
+  const ns=value=>'dc_'+String(value??'live').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40);
+  const allowedGear=new Set(['espresso_machine','steam_wand','frother','syrup_shelf','boba_cooker','ice_bucket','crushed_ice','petal_press','pour_over','cold_brew_tower','siphon','oat_dispenser','gold_flake']);
+  const liquidActions=new Set(['brew','steep','press','blend','mix','pour','layer','foam','pearls','ice']);
+  const has=id=>id!=='latte'&&Object.hasOwn(profiles,id)&&Array.isArray(profiles[id].stages)&&profiles[id].stages.length>0;
+  function createMotionClock(initial=0){
+    let value=seconds(initial),last=null;
+    return {tick(now){if(!Number.isFinite(now)||(last!==null&&now<last))return value;if(last!==null)value+=Math.min(250,now-last)/1000;last=now;return value;},
+      freeze(){last=null;return value;},reset(n=0){value=seconds(n);last=null;return value;},seconds:()=>value};
+  }
+  function effectiveTier(profile,requested,ownedEquipment){
+    const owned=new Set(Array.isArray(ownedEquipment)?ownedEquipment:[]);
+    const eligible=t=>Array.isArray(profile.gear?.[t])&&profile.gear[t].length>0&&profile.gear[t].every(id=>allowedGear.has(id)&&owned.has(id))&&Array.isArray(profile.variants?.[t]?.stages);
+    const tier=requested==='mastercraft'&&eligible('mastercraft')?'mastercraft':
+      requested!=='house'&&['signature','mastercraft'].includes(requested)&&eligible('signature')?'signature':'house';
+    return {tier,gear:new Set(tier==='house'?[]:profile.gear[tier])};
+  }
+  function resolve(id,pct,tier='house',reducedMotion=false,ownedEquipment=[]){
+    if(!has(id))return null;
+    const profile=profiles[id], p=percent(pct), eligible=effectiveTier(profile,tier,ownedEquipment);
+    const stages=eligible.tier==='house'?profile.stages:profile.variants[eligible.tier].stages;
+    const count=stages.length,index=Math.min(count-1,Math.floor(p/100*count)),start=index/count*100,end=(index+1)/count*100;
+    const step=stages[index],fraction=phase(p,start,end),done=p===100;
+    const fills=stages.map((step,i)=>clamp(Number.isFinite(step.fill)?step.fill:(i===count-1?1:liquidActions.has(step.action)?Math.min(.92,(i+1)/count):0)));
+    for(let i=1;i<fills.length;i++)fills[i]=Math.max(fills[i-1],fills[i]);
+    const fill=mix(index?fills[index-1]:0,fills[index],ease(fraction));
+    const tool=typeof step.tool==='string'&&eligible.gear.has(step.tool)?step.tool:null;
+    return {id,p,tier:eligible.tier,gear:[...eligible.gear],profile,stages,stageCount:count,index,start,end,fraction,done,
+      stage:step.id||'step-'+(index+1),action:step.action,title:done?profile.name+' is ready':step.title,description:done?'Your finished '+profile.name.toLowerCase()+' is ready to enjoy.':step.description,
+      ingredient:step.ingredient, accent:step.accent,tool,fill,fills,reduced:!!reducedMotion};
+  }
+  function defs(n,p){
+    const base=color(p.colors?.base),accent=color(p.colors?.accent,'#d3ad78'),foam=color(p.colors?.foam,'#fbebcd');
+    return `<defs>
+      <radialGradient id="${n}_wall" cx=".43" cy=".13" r=".95"><stop stop-color="#fff5e6"/><stop offset=".7" stop-color="#e9d6bd"/><stop offset="1" stop-color="#cdb292"/></radialGradient>
+      <linearGradient id="${n}_wood" x2="0" y2="1"><stop stop-color="#d6b28e"/><stop offset=".18" stop-color="#ead0aa"/><stop offset="1" stop-color="#ab7d59"/></linearGradient>
+      <linearGradient id="${n}_metal" x2="1" y2="0"><stop stop-color="#8a796b"/><stop offset=".2" stop-color="#efe6d8"/><stop offset=".44" stop-color="#a2968a"/><stop offset=".67" stop-color="#fff6e5"/><stop offset="1" stop-color="#7a6858"/></linearGradient>
+      <linearGradient id="${n}_ceramic" x2="1" y2=".3"><stop stop-color="#cab295"/><stop offset=".35" stop-color="#fffae8"/><stop offset=".7" stop-color="#e7d1b4"/><stop offset="1" stop-color="#a48365"/></linearGradient>
+      <linearGradient id="${n}_glass" x2="1" y2="0"><stop stop-color="#fff9ed" stop-opacity=".58"/><stop offset=".28" stop-color="#fff" stop-opacity=".12"/><stop offset=".7" stop-color="#fff4d8" stop-opacity=".05"/><stop offset="1" stop-color="#a27c59" stop-opacity=".4"/></linearGradient>
+      <linearGradient id="${n}_liquid" x2="0" y2="1"><stop stop-color="${accent}"/><stop offset=".35" stop-color="${base}"/><stop offset="1" stop-color="${base}"/></linearGradient>
+      <radialGradient id="${n}_foam"><stop stop-color="#fffdf3"/><stop offset=".67" stop-color="${foam}"/><stop offset="1" stop-color="${accent}"/></radialGradient>
+    </defs>`;
+  }
+  const palette=s=>({base:color(s.profile.colors?.base),accent:color(s.profile.colors?.accent,'#d3ad78'),foam:color(s.profile.colors?.foam,'#fbe7c8')});
+  const shapes={
+    cup:{path:'M-49 0 Q-46 54 -27 66 Q0 74 27 66 Q46 54 49 0 Z',height:68,width:49,handle:true,foot:false},
+    glass:{path:'M-42 0 L-32 80 Q0 88 32 80 L42 0 Z',height:84,width:42,handle:false,foot:false},
+    tall:{path:'M-41 0 L-31 119 Q0 126 31 119 L41 0Z',height:123,width:41,handle:false,foot:false},
+    bowl:{path:'M-58 0 Q-49 38 -18 45 L-18 53 H18 V45 Q49 38 58 0Z',height:52,width:58,handle:false,foot:true},
+    cake:{path:'M-52 0 L-46 82 Q0 91 46 82 L52 0Z',height:86,width:52,handle:false,foot:false},
+    mug:{path:'M-48 0 L-43 78 Q0 85 43 78 L48 0Z',height:83,width:48,handle:true,foot:false},
+    flute:{path:'M-29 0 Q-33 53 -8 74 L-3 95 H3 L8 74 Q33 53 29 0Z',height:95,width:29,handle:false,foot:true},
+    demitasse:{path:'M-37 0 Q-35 41 -19 48 Q0 56 19 48 Q35 41 37 0Z',height:52,width:37,handle:true,foot:false}
+  };
+  function vesselShape(profile){
+    const key=String(profile.vessel||'').toLowerCase();
+    if(shapes[key])return shapes[key];
+    if(/shot|small|espresso/.test(key))return shapes.demitasse;
+    if(/tall|highball|iced/.test(key))return shapes.tall;
+    if(/bowl|sundae|dessert/.test(key))return shapes.bowl;
+    if(/stem|cocktail|flute/.test(key))return shapes.flute;
+    if(/cake/.test(key))return shapes.cake;
+    if(/glass/.test(key))return shapes.glass;
+    return shapes.cup;
+  }
+  const keywords=s=>[s.id,s.profile.family,s.profile.name,...(s.profile.accents||[]),s.ingredient,s.accent].join(' ').toLowerCase();
+  function isFoam(s){return /latte|chocolate|macchiato|cappuccino|flat.white|dalgona|egg.coffee|vienna|irish|mocha|matcha|milk.tea|smoothie|cake/.test(keywords(s));}
+  function layerTone(s){
+    const colors=palette(s);
+    let last=colors.base;
+    for(let i=0;i<=s.index;i++){
+      const previous=i?s.fills[i-1]:0;
+      // Ice, pearls and garnishes are solid accents, not a new bulk liquid.
+      if(s.fills[i]>previous&&s.fill>previous&&liquidActions.has(s.stages[i].action)&&!['ice','pearls'].includes(s.stages[i].action))last=color(s.stages[i].color,last);
+    }
+    return last;
+  }
+  function embellishment(s,n,rx,y,amount){
+    const k=keywords(s),acc=palette(s).accent,foam=palette(s).foam,a=fmt(clamp(amount));
+    if(a<=0)return '';
+    // Render profile-specific finishes as geometrical motifs, never as premium equipment.
+    let art='';
+    if(/birthday|cake|confetti/.test(k)){
+      art+=`<g transform="translate(0 ${fmt(y-38*a)})"><rect x="-2" y="0" width="4" height="24" rx="1" fill="#f4d8bd"/><path d="M0 -5 Q-7 -12 0 -18 Q7 -12 0 -5Z" fill="#e8a24e"/><circle cy="-11" r="2" fill="#fff2b0"/></g>`;
+      for(let i=0;i<8;i++){const x=(i-3.5)*rx*.18,yy=y+Math.sin(i*2)*6;art+=`<path d="M${fmt(x)} ${fmt(yy)}l3 -3" stroke="${['#a85c6d','#c39250','#8b9471','#c67758'][i%4]}" stroke-width="2.3" stroke-linecap="round"/>`;}
+    }else if(s.id==='the_void'){
+      art+=`<ellipse cy="${y}" rx="${fmt(rx*.88*a)}" ry="${fmt(12*a)}" fill="#100f18" stroke="${acc}" stroke-width="1.7"/><ellipse cy="${y}" rx="${fmt(rx*.46*a)}" ry="${fmt(5*a)}" fill="#030306" stroke="#8873a6" stroke-width="1.1"/><path d="M-${fmt(rx*.85)} ${fmt(y-1)} Q0 ${fmt(y-12)} ${fmt(rx*.85)} ${fmt(y+1)}" stroke="${foam}" stroke-width="1.3" fill="none" opacity=".6"/>`;
+    }else if(s.id==='aurora_brew'){
+      art+=`<g opacity="${a}">${['#85d8ad','#7cadce','#c3a0d6'].map((ink,i)=>`<path d="M-${fmt(rx*.88)} ${fmt(y+4+i*2)} Q-${fmt(rx*.34)} ${fmt(y-15+i*3)} 0 ${fmt(y-3+i*2)} T${fmt(rx*.83)} ${fmt(y-7+i*2)}" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`).join('')}</g>`;
+    }else if(s.id==='golden_hour'){
+      art+=`<g transform="translate(0 ${y}) scale(1 .46)"><path d="M-${fmt(rx*.87)} 8A${fmt(rx*.87)} ${fmt(rx*.87)} 0 0 1 ${fmt(rx*.87)} 8Z" fill="#dd9b43" opacity=".85"/><circle cy="-4" r="${fmt(rx*.33)}" fill="#ffe0a0"/><path d="M-${fmt(rx*.82)} 7H${fmt(rx*.82)}M-${fmt(rx*.73)} 14H${fmt(rx*.73)} M-${fmt(rx*.58)} 21H${fmt(rx*.58)}" stroke="#f6e6b4" stroke-width="2.2"/></g>`;
+    }else if(s.id==='midnight_esp'){
+      art+=`<g transform="translate(0 ${y}) scale(1 .46)"><path d="M10 -23Q-26 -18 -17 8Q-8 30 15 14Q-9 13 -8 -5Q-7 -16 10 -23Z" fill="${acc}" opacity=".85"/><circle cx="16" cy="-10" r="2" fill="${foam}"/><circle cx="25" cy="3" r="1.5" fill="${foam}"/></g>`;
+    }else if(s.id==='barista_secret'){
+      art+=`<g transform="translate(0 ${y}) scale(1 .46)"><circle r="${fmt(rx*.68)}" stroke="${acc}" fill="none" stroke-width="1.7"/><path d="M0 -23L20 13H-20Z M0 23L20 -13H-20Z" fill="none" stroke="${foam}" stroke-width="1.8"/><circle r="6" fill="${acc}" opacity=".8"/></g>`;
+    }else if(s.id==='galaxy_brew'){
+      art+=`<g transform="translate(0 ${y}) scale(1 .45)"><path d="M-30 0Q-15 -27 18 -18Q39 0 17 19Q-10 29 -20 4Q-24 -12 -3 -12Q14 -13 12 3Q10 10 -3 7" fill="none" stroke="${acc}" stroke-width="3" stroke-linecap="round"/>${Array.from({length:6},(_,i)=>{const x=Math.cos(i*2.4)*rx*.75,yy=Math.sin(i*2.4)*rx*.6;return `<path d="M${fmt(x-2)} ${fmt(yy)}h4m-2 -2v4" stroke="${foam}" stroke-width="1.1"/>`;}).join('')}</g>`;
+    }else if(/lavender|cherry|rose|petal|floral|blossom/.test(k)){
+      art+=`<g transform="translate(0 ${y}) scale(1 .52)">${Array.from({length:5},(_,i)=>`<ellipse cx="0" cy="-9" rx="5" ry="12" fill="${acc}" stroke="${foam}" stroke-width=".7" transform="rotate(${i*72}) scale(${a})"/>`).join('')}<circle r="4" fill="#f2d4a1"/></g>`;
+      if(/lavender/.test(k))art+=`<path d="M${fmt(rx*.35)} ${y}l16 -20" stroke="#63825c" stroke-width="1.5"/>${Array.from({length:5},(_,i)=>`<ellipse cx="${fmt(rx*.35+4+i*2.6)}" cy="${fmt(y-5-i*3)}" rx="2.8" ry="2" fill="#a58ab8"/>`).join('')}`;
+    }else if(/orange|lemon|citrus/.test(k)){
+      art+=`<g transform="translate(${fmt(rx*.77)} ${fmt(y-9)}) rotate(-23) scale(${a})"><circle r="14" fill="${acc}" stroke="#e1a83b" stroke-width="2"/><circle r="10" fill="none" stroke="#fff3c9" stroke-width="1.6"/>${[0,60,120,180,240,300].map(d=>`<path d="M0 0v-10" transform="rotate(${d})" stroke="#fff3c9" stroke-width="1"/>`).join('')}</g>`;
+    }else if(/boba|pearl|milk.tea/.test(k)){
+      art+=`<path d="M${fmt(rx*.45)} ${fmt(y+18)}l18 -52" stroke="#9b7055" stroke-width="7" stroke-linecap="round"/><path d="M${fmt(rx*.45-1)} ${fmt(y+17)}l18 -52" stroke="#e3c0a2" stroke-width="2"/>`;
+    }else if(s.id==='affogato'){
+      art+=`<g transform="translate(0 ${fmt(y-10)}) scale(${a})"><circle cx="-8" cy="-2" r="19" fill="url(#${n}_foam)" stroke="#bc986a"/><circle cx="12" cy="-2" r="15" fill="${foam}" stroke="#c9ad82"/><path d="M-17 -15Q-9 -8 -7 3Q-3 12 4 9M10 -12Q17 -5 17 8" stroke="#805130" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+    }else if(/smoothie/.test(k)){
+      art+=`<path d="M-${fmt(rx*.75)} ${fmt(y+3)} Q0 ${fmt(y-14)} ${fmt(rx*.7)} ${fmt(y+1)}" stroke="${foam}" fill="none" stroke-width="3" stroke-linecap="round"/>${ingredientProp(s,rx*.69,y-13,.8)}`;
+    }else if(/vienna|irish|dalgona|egg.coffee/.test(k)){
+      art+=`<g transform="translate(0 ${fmt(y-2)}) scale(${a})"><path d="M-${fmt(rx*.75)} 0 Q-${fmt(rx*.77)} -12 -11 -14 Q-13 -28 4 -28 Q20 -24 17 -13 Q${fmt(rx*.79)} -9 ${fmt(rx*.76)} 0Z" fill="url(#${n}_foam)" stroke="${acc}" stroke-width="1.1"/><path d="M-22 -4 Q5 -19 20 -5 M-11 -16 Q0 -23 9 -20" stroke="${foam}" fill="none" stroke-width="2" stroke-linecap="round"/></g>`;
+    }else if(/caramel|mocha|choc|cocoa/.test(k)){
+      art+=`<g opacity="${a}"><path d="M-${fmt(rx*.72)} ${fmt(y-3)} Q-${fmt(rx*.28)} ${fmt(y-14)} 0 ${y} T${fmt(rx*.67)} ${fmt(y+3)} M-${fmt(rx*.62)} ${fmt(y+6)} Q-${fmt(rx*.2)} ${fmt(y-5)} ${fmt(rx*.45)} ${fmt(y+6)}" fill="none" stroke="${/choc|mocha/.test(k)?'#704025':acc}" stroke-width="2.2" stroke-linecap="round"/></g>`;
+    }else if(/matcha|chamomile|tea|mint|herb/.test(k)){
+      art+=`<g transform="translate(0 ${y}) scale(${a})"><path d="M0 4 Q-25 -7 -18 -12 Q-5 -14 0 4 Q12 -15 21 -10 Q22 -2 0 4Z" fill="${acc}" stroke="#68825b" stroke-width=".8"/><path d="M-14 -10L0 4 16 -9" fill="none" stroke="#cfdfaa" stroke-width="1"/></g>`;
+    }else if(isFoam(s)){
+      art+=`<g transform="translate(0 ${fmt(y-1)}) scale(${a} ${fmt(a*.42)})"><path d="M0 24 C-12 9 -29 -2 -23 -13 C-19 -25 -9 -23 0 -12 C9 -23 19 -25 23 -13 C29 -2 12 9 0 24Z" fill="${foam}"/></g>`;
+    }else{
+      art+=`<path d="M-${fmt(rx*.65)} ${fmt(y-2)} Q0 ${fmt(y-12*a)} ${fmt(rx*.65)} ${fmt(y-2)}" stroke="${acc}" stroke-width="2" fill="none" opacity=".85"/>`;
+    }
+    return `<g data-accent="${esc(s.accent||s.profile.accents?.[0]||'finish')}" opacity="${a}">${art}</g>`;
+  }
+  function vessel(s,n,x,baseY,scale=1){
+    const g=vesselShape(s.profile),r=g.width,h=g.height,colors=palette(s),liquid=clamp(s.fill),surface=fmt(h*(1-liquid*.94)),
+      topRx=fmt(mix(r*.67,r*.93,liquid)), finishStage=s.stages.findIndex(v=>['art','garnish','serve','foam'].includes(v.action)),
+      finish=finishStage<0?ease(phase(s.p,83,100)):clamp((s.index-finishStage+s.fraction)/Math.max(1,s.stageCount-finishStage));
+    const fillColor=layerTone(s),k=keywords(s),ice=/ice|iced|cold.brew|lemonade|boba|soda/.test(k),pearls=/boba|pearl/.test(k),cake=/birthday.cake/.test(k);
+    const iceStarted=s.stages.slice(0,s.index+1).some(i=>i.action==='ice'),pearlsStarted=s.stages.slice(0,s.index+1).some(i=>i.action==='pearls');
+    const artAt=s.done?1:finish;
+    let content='';
+    if(liquid>0){
+      content+=`<rect x="-65" y="${surface}" width="130" height="${fmt(h+12-surface)}" fill="url(#${n}_liquid)"/><rect x="-65" y="${surface}" width="130" height="${fmt((h-surface)*.28)}" fill="${fillColor}" opacity=".65"/>`;
+      if(s.stages.some(step=>step.action==='layer')||/macchiato|dalgona|egg.coffee|condensed|golden|aurora|affogato/.test(k)){
+        let previous=0;
+        for(let i=0;i<=s.index;i++){
+          const stop=Math.min(s.fill,s.fills[i]);
+          if(stop<=previous||['ice','pearls'].includes(s.stages[i].action)){previous=stop;continue;}
+          const top=fmt(h*(1-stop*.94)),bottom=fmt(h*(1-previous*.94)),band=color(s.stages[i].color,colors.base);
+          content+=`<path d="M-65 ${top} Q-20 ${fmt(top-3)} 0 ${fmt(top+2)} T65 ${top} V${bottom+2}H-65Z" fill="${band}" opacity=".85"/><path d="M-65 ${fmt(top+2)} Q-10 ${fmt(top+6)} 65 ${fmt(top+2)}" stroke="${colors.foam}" stroke-width="1.2" fill="none" opacity=".48"/>`;
+          previous=stop;
+        }
+      }
+      content+=`<ellipse cx="0" cy="${surface}" rx="${topRx}" ry="${fmt(r*.28)}" fill="${fillColor}" stroke="${colors.accent}" stroke-width=".9"/>`;
+      if(isFoam(s)&&liquid>.24){content+=`<ellipse cy="${fmt(surface-.5)}" rx="${topRx}" ry="${fmt(r*.27)}" fill="url(#${n}_foam)" opacity="${fmt(clamp((liquid-.24)*1.2))}"/>`;}
+      if(/soda|lemonade|sparkling|aurora/.test(k)){
+        for(let i=0;i<5;i++)content+=motion('bubble',i,{x:-r*.5+i*r*.25,y:h-5,span:Math.max(1,h-surface-7),scale:1.4+(i%2)},s,colors.foam);
+      }
+    }
+    if(ice&&iceStarted){for(let i=0;i<4;i++){const q=(i+1)/4,x=(i-1.5)*r*.39,y=mix(h-18,Math.max(8,surface+9),q);content+=`<g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${i*13-22})" opacity=".83"><rect x="-9" y="-8" width="18" height="16" rx="4" fill="#d0e0dc" fill-opacity=".67" stroke="#fff6e2" stroke-width="1.3"/><path d="M-6 3v-7h8" fill="none" stroke="#fff9eb" stroke-width="1.2"/></g>`;}}
+    if(pearls&&pearlsStarted){for(let i=0;i<8;i++){const x=(i%4-1.5)*r*.34,y=h-10-Math.floor(i/4)*10;content+=`<circle cx="${fmt(x)}" cy="${fmt(y)}" r="5.2" fill="#412b22" stroke="#8a654c" stroke-width=".7"/><circle cx="${fmt(x-1.6)}" cy="${fmt(y-1.4)}" r="1.1" fill="#c29465" opacity=".65"/>`;}}
+    if(cake&&liquid>.5)content+=`<path d="M-60 ${fmt(h*.42)} Q0 ${fmt(h*.49)} 60 ${fmt(h*.42)} M-60 ${fmt(h*.69)} Q0 ${fmt(h*.76)} 60 ${fmt(h*.69)}" stroke="${colors.foam}" stroke-width="5" fill="none"/>`;
+    return `<g data-object="serving-vessel" data-vessel="${esc(s.profile.vessel)}" transform="translate(${fmt(x)} ${fmt(baseY-h*scale)}) scale(${fmt(scale)})">
+      <defs><clipPath id="${n}_vessel"><path d="${g.path}"/></clipPath></defs>
+      <ellipse cy="${h+7}" rx="${r+18}" ry="8" fill="#73513b" opacity=".2"/>
+      <ellipse cy="${h+3}" rx="${r+17}" ry="10" fill="url(#${n}_ceramic)" stroke="#a27b58"/>
+      <ellipse cy="${h+2}" rx="${r+5}" ry="5" fill="#bd9770" opacity=".3"/>
+      ${g.handle?`<path d="M${fmt(r-2)} 8 C${r+30} 3 ${r+30} 40 ${fmt(r-7)} 44" fill="none" stroke="#987353" stroke-width="11" stroke-linecap="round"/><path d="M${fmt(r-2)} 8 C${r+30} 3 ${r+30} 40 ${fmt(r-7)} 44" fill="none" stroke="url(#${n}_ceramic)" stroke-width="8" stroke-linecap="round"/>`:''}
+      <path d="${g.path}" fill="url(#${n}_glass)" stroke="#b59573" stroke-width="1.4"/>
+      <ellipse rx="${r}" ry="${fmt(r*.3)}" fill="#b79672" opacity=".3" stroke="#fffaed" stroke-width="1.4"/>
+      <g data-layer="drink-liquid" clip-path="url(#${n}_vessel)">${content}</g>
+      <path d="${g.path}" fill="url(#${n}_glass)" stroke="#a98666" stroke-width="1.1"/>
+      <path d="M-${fmt(r*.78)} 4 Q-${fmt(r*.75)} ${fmt(h*.46)} -${fmt(r*.58)} ${fmt(h*.8)}" stroke="#fffaf0" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".74"/>
+      <ellipse rx="${r}" ry="${fmt(r*.3)}" fill="none" stroke="#fffae9" stroke-width="1.8"/>
+      ${liquid>.62?embellishment(s,n,topRx,surface,artAt):''}
+    </g>`;
+  }
+  // Each decoration uses only tiny attribute changes during a live frame.
+  function motionAttrs(kind,i,v,t,reduced){
+    const f=reduced?.38:cycle(t/(kind==='drop'?.68:kind==='steam'?2.5:kind==='bubble'?2.7:kind==='fall'?1.1:2.8)+i*.23);
+    if(kind==='drop'||kind==='fall'){
+      const y=mix(v.y,v.y+v.span,f),x=v.x+(v.dx||0)*f;
+      return {transform:`translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(kind==='fall'?f*90:0)})`,opacity:fmt(Math.sin(Math.PI*f))};
+    }
+    if(kind==='steam')return {transform:`translate(${fmt(v.x+Math.sin(f*6.283+i)*3)} ${fmt(v.y-f*14)})`,opacity:fmt(Math.sin(Math.PI*f)*.68)};
+    if(kind==='bubble')return {transform:`translate(${fmt(v.x+Math.sin(f*6.283+i)*2)} ${fmt(v.y-v.span*f)})`,opacity:fmt(Math.sin(Math.PI*f)*.52)};
+    if(kind==='whisk')return {transform:`translate(${fmt(v.x+Math.sin(f*6.283)*3)} ${fmt(v.y+Math.cos(f*6.283)*4)}) rotate(${fmt(Math.sin(f*6.283)*9)})`};
+    if(kind==='spin')return {transform:`translate(${fmt(v.x)} ${fmt(v.y)}) scale(1 .42) rotate(${fmt(f*360)})`};
+    return {};
+  }
+  function motion(kind,i,v,s,fill='#e7d3ad',shape=''){
+    const attrs=motionAttrs(kind,i,v,s.phaseSeconds,s.reduced);
+    const metadata=`data-motion="${kind}" data-i="${i}" data-x="${fmt(v.x)}" data-y="${fmt(v.y)}" data-span="${fmt(v.span||0)}" data-dx="${fmt(v.dx||0)}"`;
+    let content=shape;
+    if(kind==='drop')content=`<path d="M0 -4Q4 0 2 3Q0 5 -2 3Q-4 0 0 -4Z" fill="${fill}"/>`;
+    if(kind==='steam')content=`<path d="M0 0 C-9 -9 8 -15 0 -25 Q-4 -32 2 -39" fill="none" stroke="${fill}" stroke-width="2.5" stroke-linecap="round"/>`;
+    if(kind==='bubble')content=`<circle r="${fmt(v.scale||1.6)}" fill="none" stroke="${fill}" stroke-width="1"/>`;
+    return `<g ${metadata} ${Object.entries(attrs).map(([k,val])=>`${k}="${val}"`).join(' ')}>${content}</g>`;
+  }
+  function vapour(s,x,y){return Array.from({length:3},(_,i)=>motion('steam',i,{x:x+(i-1)*11,y,span:16},s,'#fff8e8')).join('');}
+  function droplets(s,x,y,endX,endY,fill){return Array.from({length:4},(_,i)=>motion('drop',i,{x,y,dx:endX-x,span:endY-y},s,fill)).join('');}
+  function whisk(s,x,y,metal=false){
+    return motion('whisk',0,{x,y},s,'',`<path d="M0 -48v34" stroke="${metal?'#b1a69a':'#81593a'}" stroke-width="7" stroke-linecap="round"/><path d="M0 -15v13" stroke="#cbbca8" stroke-width="3"/><path d="M0 -3Q-18 7 0 12Q18 7 0 -3 M0 -3Q-8 8 0 12Q8 8 0 -3" fill="none" stroke="#7f6c59" stroke-width="1.6"/>`);
+  }
+  function bowl(n,x,y,fill,s,swirl=false){
+    return `<g transform="translate(${fmt(x)} ${fmt(y)})"><ellipse cy="43" rx="49" ry="6" fill="#72513c" opacity=".18"/><path d="M-43 0Q-33 41 0 43Q33 41 43 0Z" fill="url(#${n}_ceramic)" stroke="#99775a" stroke-width="1.2"/><ellipse rx="43" ry="13" fill="#b68c66" stroke="#fff6e6" stroke-width="1.4"/><ellipse rx="36" ry="10" fill="${fill}" stroke="#d2ab7c" stroke-width=".8"/>${swirl?motion('spin',0,{x:0,y:0},s,'',`<path d="M-27 0Q-14 -22 17 -15Q36 0 16 15Q-15 24 -16 0Q0 -12 12 1" stroke="#fff1d2" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>`):''}<path d="M-32 6Q-27 26 -14 32" stroke="#fff8e8" stroke-width="2" fill="none" opacity=".65"/></g>`;
+  }
+  function pot(n,x,y,angle,liquid,kind='pot'){
+    const body=kind==='kettle'?'M-30 -10 Q-40 14 -29 43 Q0 55 29 43 Q40 14 30 -10Z':'M-32 -12 L-31 31Q0 44 31 31 L32 -12Z';
+    return `<g data-object="${kind}" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)})"><path d="${body}" fill="url(#${n}_metal)" stroke="#90755d" stroke-width="1.4"/><ellipse cy="-12" rx="32" ry="9.5" fill="#92765b" stroke="#fff8e8" stroke-width="1.3"/><ellipse cy="-12" rx="26" ry="6.5" fill="${liquid}"/><path d="M-32 0Q-57 -11 -53 15Q-46 29 -31 22" fill="none" stroke="#73513b" stroke-width="8" stroke-linecap="round"/><path d="M30 -9Q40 -17 46 -19L41 -6 32 9Z" fill="url(#${n}_metal)" stroke="#92765d"/><path d="M-25 5Q-24 22 -20 28" fill="none" stroke="#fff9e9" stroke-width="2.3" stroke-linecap="round" opacity=".7"/></g>`;
+  }
+  function smallGlass(n,x,y,fill,q=.7){
+    return `<g transform="translate(${x} ${y})"><path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_glass)" stroke="#a98666"/><path d="M-19 ${fmt(42*(1-q))}L19 ${fmt(42*(1-q))}L16 40Q0 45 -16 40Z" fill="${fill}" opacity=".86"/><ellipse rx="21" ry="7" fill="none" stroke="#fff9ed" stroke-width="1.4"/><path d="M-15 5l3 31" stroke="#fffaf0" stroke-width="1.7" opacity=".8"/></g>`;
+  }
+  function ingredientProp(s,x,y,size=1){
+    const k=keywords(s),c=palette(s),name=String(s.ingredient||'').toLowerCase();
+    let v='';
+    if(/orange|lemon|fruit|citrus/.test(name)){
+      v=`<circle r="14" fill="${c.accent}" stroke="#b67f39" stroke-width="1.4"/><circle r="10" fill="none" stroke="#fff3c8" stroke-width="1.3"/>${[0,60,120,180,240,300].map(a=>`<path d="M0 0V-10" transform="rotate(${a})" stroke="#fff1c6"/>`).join('')}`;
+    }else if(/flower|petal|rose|lavender|cherry|chamomile|tea leaf|matcha|mint|herb/.test(name)){
+      const petal=/flower|petal|rose|lavender|cherry|chamomile/.test(name);
+      v=petal?`<g>${Array.from({length:5},(_,i)=>`<ellipse cy="-8" rx="5" ry="10" fill="${c.accent}" stroke="${c.foam}" stroke-width=".7" transform="rotate(${i*72})"/>`).join('')}<circle r="4" fill="#f0c477"/></g>`:
+        '<path d="M0 10Q-33 -9 -13 -18Q4 -21 0 10Q25 -22 30 -7Q25 5 0 10Z" fill="#708d55" stroke="#456c3c"/><path d="M-13 -14L0 10 24 -11" fill="none" stroke="#d0e4a9"/>';
+    }else if(/bean|coffee|espresso|cacao|cocoa|chocolate/.test(name)){
+      v=`<ellipse cx="-8" cy="1" rx="7" ry="12" transform="rotate(-28)" fill="${c.base}" stroke="#683b27"/><ellipse cx="10" cy="-4" rx="7" ry="11" transform="rotate(35)" fill="#7b4c31" stroke="#543320"/><path d="M-8 -8Q-1 0 -8 9M10 -13Q5 -4 11 3" fill="none" stroke="#c48e60" stroke-width="1.2"/>`;
+    }else if(/ice/.test(name)){
+      v='<rect x="-13" y="-13" width="26" height="26" rx="6" fill="#dce5e1" fill-opacity=".82" stroke="#fffaf0" stroke-width="2"/><path d="M-7 6V-7H7" fill="none" stroke="#fffdf4" stroke-width="2"/>';
+    }else if(/pearl|boba/.test(name)){
+      v=[[-7,-5],[8,-4],[0,8]].map(([xx,yy])=>`<circle cx="${xx}" cy="${yy}" r="7" fill="#4f3021" stroke="#97704c"/><circle cx="${xx-2}" cy="${yy-2}" r="1.5" fill="#c19464"/>`).join('');
+    }else if(/egg/.test(name)){
+      v='<ellipse rx="11" ry="16" fill="#f3d8ae" stroke="#c8976b" transform="rotate(-13)"/><path d="M-7 -5Q-6 -12 0 -12" stroke="#fff3de" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    }else if(/berry|smoothie/.test(k)){
+      v='<circle cx="-8" cy="3" r="9" fill="#9b445d"/><circle cx="8" cy="0" r="10" fill="#6b5689"/><path d="M0 -7Q-6 -20 -13 -12Q-12 -4 0 -7 M0 -7Q9 -21 15 -12Q12 -5 0 -7Z" fill="#658653"/>';
+    }else{
+      v=`<ellipse rx="12" ry="9" fill="${c.accent}" stroke="#b78c62"/><path d="M-8 -1Q0 -7 8 -1" stroke="${c.foam}" fill="none" stroke-width="1.3"/>`;
+    }
+    return `<g data-object="ingredient" transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(size)})">${v}</g>`;
+  }
+  // Premium tools are only rendered through resolve().tool, which checks
+  // both effective recipe tier and the actual owned inventory snapshot.
+  function gearTool(s,n){
+    if(!s.tool)return '';
+    const c=palette(s),t=s.tool,q=ease(s.fraction),metal='url(#'+n+'_metal)',ceramic='url(#'+n+'_ceramic)';
+    let v='';
+    if(t==='espresso_machine'){
+      v=`<ellipse cx="111" cy="220" rx="82" ry="8" fill="#6e4b36" opacity=".2"/><rect x="30" y="58" width="162" height="154" rx="12" fill="${ceramic}" stroke="#977657" stroke-width="1.5"/><rect x="43" y="109" width="136" height="86" rx="4" fill="#655144"/><path d="M49 120H174M49 139H174M49 158H174M49 177H174" stroke="#b38a63" opacity=".3"/><rect x="30" y="58" width="162" height="53" rx="10" fill="${ceramic}" stroke="#9e7e62"/><circle cx="57" cy="84" r="14" fill="#eee1c7" stroke="#785a40" stroke-width="1.5"/><path d="M57 84l6 -9" stroke="#664731" stroke-width="2"/><rect x="91" y="73" width="38" height="19" rx="4" fill="#584238"/><path d="M96 83h28" stroke="#d0ab72" stroke-width="2"/><circle cx="163" cy="83" r="8" fill="${c.accent}" stroke="#9b775a"/><ellipse cx="110" cy="115" rx="26" ry="6" fill="#3e3028"/><path d="M89 115l-30 15" stroke="#8b6d55" stroke-width="9" stroke-linecap="round"/><path d="M105 120v9m12-9v9" stroke="${metal}" stroke-width="5"/><rect x="25" y="205" width="172" height="14" rx="5" fill="${metal}" stroke="#8f755f"/>${smallGlass(n,111,163,c.base,q)}${droplets(s,105,130,108,187,c.base)}${droplets(s,117,130,116,188,c.base)}`;
+    }else if(t==='steam_wand'){
+      v=`<rect x="40" y="56" width="113" height="88" rx="12" fill="${ceramic}" stroke="#a28566"/><circle cx="66" cy="80" r="11" fill="#795742" stroke="#d8b68e"/><path d="M140 86Q170 88 158 119L134 160" stroke="#8a7866" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M140 86Q170 88 158 119L134 160" stroke="#f3e6d0" stroke-width="2" fill="none"/>${pot(n,119,169,0,c.foam,'pitcher')}${vapour(s,132,159)}`;
+    }else if(t==='frother'){
+      v=`${bowl(n,111,166,c.foam,s,true)}<rect x="101" y="78" width="19" height="54" rx="8" fill="${metal}" stroke="#8b7764"/><circle cx="110" cy="92" r="3" fill="#73513b"/>${whisk(s,111,162,true)}`;
+    }else if(t==='syrup_shelf'){
+      v=`<path d="M39 150H180" stroke="#8f6545" stroke-width="8" stroke-linecap="round"/>${[0,1,2].map(i=>`<g transform="translate(${62+i*47} 88)"><rect x="-16" y="8" width="32" height="51" rx="7" fill="${[c.base,c.accent,'#b57b4e'][i]}" stroke="#8c684b"/><rect x="-13" y="24" width="26" height="14" rx="2" fill="#efdbc1"/><path d="M-5 32h10" stroke="#8c6544"/><rect x="-7" y="-3" width="14" height="14" rx="3" fill="${metal}"/><path d="M0 -3v-10h13" stroke="#87735f" stroke-width="4" fill="none" stroke-linecap="round"/></g>`).join('')}${smallGlass(n,112,173,c.accent,q)}${droplets(s,121,145,112,177,c.accent)}`;
+    }else if(t==='boba_cooker'){
+      v=`<rect x="49" y="105" width="127" height="102" rx="17" fill="${ceramic}" stroke="#9d7b5a"/><ellipse cx="112" cy="109" rx="59" ry="18" fill="#6b4931" stroke="#dec19b" stroke-width="2"/><rect x="74" y="177" width="76" height="18" rx="6" fill="#5c4333"/><circle cx="112" cy="186" r="4" fill="#dca363"/>${Array.from({length:12},(_,i)=>`<circle cx="${fmt(111+Math.cos(i*2.2)*(10+i*3.1))}" cy="${fmt(110+Math.sin(i*2.2)*8)}" r="5" fill="#513222" stroke="#b08355"/>`).join('')}${vapour(s,112,98)}`;
+    }else if(t==='ice_bucket'||t==='crushed_ice'){
+      if(t==='ice_bucket')v=`<path d="M58 131L68 207Q112 219 158 207L168 131Z" fill="${metal}" stroke="#9a8166" stroke-width="1.6"/><ellipse cx="113" cy="131" rx="55" ry="15" fill="#c7c4b0" stroke="#fff4e2"/><path d="M59 147Q20 95 114 88Q205 99 167 147" fill="none" stroke="#9b816a" stroke-width="4"/>`;
+      else v=`<rect x="60" y="66" width="103" height="111" rx="12" fill="${ceramic}" stroke="#988065"/><rect x="75" y="92" width="73" height="45" rx="5" fill="#a8bdbe" stroke="#dddcd0"/><path d="M94 137v16h34v-16" fill="${metal}" stroke="#827666"/><path d="M61 178h102v38H61Z" fill="#a7bbc0" stroke="#857969"/>`;
+      v+=Array.from({length:6},(_,i)=>`<rect x="${77+i%3*24}" y="${t==='ice_bucket'?115+Math.floor(i/3)*9:181+Math.floor(i/3)*10}" width="19" height="18" rx="4" fill="#d7e5e1" stroke="#fff8e8" transform="rotate(${i*9-17} ${85+i%3*24} 130)"/>`).join('');
+    }else if(t==='petal_press'){
+      v=`<path d="M49 207h125M67 207V78h86v129" stroke="#946a45" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M112 49v73" stroke="#8d7c6c" stroke-width="9"/><path d="M82 55h60" stroke="#77563c" stroke-width="7" stroke-linecap="round"/><ellipse cx="112" cy="${fmt(103+q*35)}" rx="37" ry="8" fill="${metal}" stroke="#806e5b"/>${bowl(n,112,151,c.accent,s,false)}${ingredientProp(s,79,145,.55)}${ingredientProp(s,137,145,.55)}`;
+    }else if(t==='pour_over'){
+      v=`<path d="M52 212h120M70 211V82h105" stroke="#7d5a3e" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M79 96h70l-26 39h-18Z" fill="#c69b70" stroke="#8b6949"/><ellipse cx="114" cy="96" rx="35" ry="10" fill="#6b4228" stroke="#f3dcbb"/>${smallGlass(n,114,165,c.base,q)}${droplets(s,114,136,114,186,c.base)}${pot(n,159,66,38,'#f8e6c7','kettle')}`;
+    }else if(t==='cold_brew_tower'){
+      v=`<path d="M59 214H166M70 214V48H155V214" stroke="#866346" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M84 54Q68 75 84 94Q111 111 140 94Q154 76 140 54Z" fill="url(#${n}_glass)" stroke="#a48768"/><ellipse cx="112" cy="84" rx="27" ry="8" fill="#b5d4d0" opacity=".8"/><path d="M108 101v20h8v-20" fill="${metal}"/><path d="M90 124h44l-7 27H97Z" fill="${c.base}" stroke="#9e7452"/>${smallGlass(n,112,171,c.base,q)}${droplets(s,112,150,112,194,c.base)}`;
+    }else if(t==='siphon'){
+      v=`<path d="M48 219h134M65 217V76Q65 54 88 54H133" stroke="#866147" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="117" cy="172" r="36" fill="url(#${n}_glass)" stroke="#af8d6b" stroke-width="1.5"/><ellipse cx="117" cy="182" rx="30" ry="12" fill="${c.base}"/><path d="M114 136V100h6v38" fill="${metal}"/><path d="M84 61H150L143 111Q117 128 91 111Z" fill="url(#${n}_glass)" stroke="#a88b68"/><ellipse cx="117" cy="104" rx="25" ry="9" fill="${c.accent}" opacity=".75"/><path d="M117 215q-12 -11 0 -22q11 11 0 22Z" fill="#ed9b4d"/>${motion('bubble',0,{x:111,y:180,span:18,scale:3},s,'#fff0d5')}${motion('bubble',1,{x:123,y:184,span:22,scale:2},s,'#fff0d5')}`;
+    }else if(t==='oat_dispenser'){
+      v=`<rect x="67" y="64" width="90" height="102" rx="13" fill="${ceramic}" stroke="#9c7b5d"/><rect x="78" y="76" width="68" height="53" rx="8" fill="#ead9b9" stroke="#b9946d"/><path d="M112 107v21h19v16" stroke="${metal}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M93 89Q111 101 131 89" stroke="#9b875b" stroke-width="2" fill="none"/>${smallGlass(n,130,167,c.foam,q)}${droplets(s,130,145,130,188,c.foam)}`;
+    }else if(t==='gold_flake'){
+      v=`<g transform="translate(110 141)"><rect x="-36" y="-28" width="72" height="66" rx="12" fill="url(#${n}_glass)" stroke="#ba9565"/><rect x="-38" y="-36" width="76" height="15" rx="6" fill="#cfaa58" stroke="#977638"/><rect x="-26" y="-8" width="52" height="24" rx="4" fill="#f2db9c"/><path d="M-13 4H13" stroke="#95763b"/>${Array.from({length:7},(_,i)=>`<path d="M${i*7-23} 23l3 -5 5 4 -3 4Z" fill="#d6a840" stroke="#eecb72" stroke-width=".7"/>`).join('')}</g><path d="M142 115l41 -18" stroke="${metal}" stroke-width="4" stroke-linecap="round"/>`;
+    }
+    return `<g data-tool="${esc(t)}" data-object="equipment">${v}</g>`;
+  }
+  function manualTool(s,n,cupX,cupTop){
+    const c=palette(s),q=ease(s.fraction),action=s.action,liquid=color(s.stages[s.index]?.color,c.base);
+    const x=108,y=157;
+    if(action==='serve')return '';
+    if(action==='pour'||action==='layer'){
+      // Source spout pivots to the cup rim. Its stream connects to the changing
+      // liquid surface, rather than drawing unrelated falling decorations.
+      const pivotX=cupX-73,pivotY=cupTop-35,angle=36;
+      const rad=angle*Math.PI/180,spoutX=pivotX+46*Math.cos(rad)+19*Math.sin(rad),spoutY=pivotY+46*Math.sin(rad)-19*Math.cos(rad);
+      const targetY=cupTop+vesselShape(s.profile).height*(1-s.fill*.94);
+      const alpha=fmt(Math.min(1,q*6)*(1-ease(phase(s.fraction,.92,1))*.7));
+      return `<g data-method="hand-pour">${pot(n,pivotX,pivotY,angle,liquid,'pouring-pitcher')}<path d="M${fmt(spoutX)} ${fmt(spoutY)} Q${fmt(mix(spoutX,cupX,.35))} ${fmt(mix(spoutY,targetY,.45))} ${fmt(cupX)} ${fmt(targetY)}" fill="none" stroke="${liquid}" stroke-width="${action==='layer'?2.8:4.5}" stroke-linecap="round" opacity="${alpha}"/><path d="M${fmt(spoutX+.6)} ${fmt(spoutY)} Q${fmt(mix(spoutX,cupX,.35)+.6)} ${fmt(mix(spoutY,targetY,.45))} ${fmt(cupX+.6)} ${fmt(targetY)}" fill="none" stroke="${c.foam}" stroke-width="1" opacity="${fmt(.62*alpha)}"/>${droplets(s,spoutX,spoutY,cupX,targetY,liquid)}</g>`;
+    }
+    if(action==='warm'){
+      return `<g data-method="warm-vessel">${pot(n,110,155,-9,'#ebd5a7','kettle')}${vapour(s,122,132)}${vapour(s,cupX,cupTop-7)}<path d="M180 220h32" stroke="#8d6548" stroke-width="2" stroke-dasharray="2 5"/></g>`;
+    }
+    if(action==='grind'){
+      return `<g data-method="manual-grind">${bowl(n,x,y,c.base,s,false)}${ingredientProp(s,78,150,.65)}${ingredientProp(s,127,151,.75)}${motion('whisk',0,{x:109,y:145},s,'','<path d="M-12 -51L7 -4" stroke="#98704d" stroke-width="15" stroke-linecap="round"/><path d="M-15 -47L3 -9" stroke="#e3bf95" stroke-width="3" stroke-linecap="round"/>') }</g>`;
+    }
+    if(action==='brew'){
+      const targetFill=q*.92;
+      return `<g data-method="manual-brew">${pot(n,x,y-19,-15,liquid,'coffee-pot')}${vapour(s,112,126)}${smallGlass(n,173,172,liquid,targetFill)}<path d="M151 140Q165 157 173 179" stroke="${liquid}" stroke-width="2.4" opacity=".65" fill="none"/>${droplets(s,151,140,173,179,liquid)}</g>`;
+    }
+    if(action==='steep'){
+      return `<g data-method="infuse"><g transform="translate(110 153)"><path d="M-43 -18Q-62 10 -33 45Q0 59 33 45Q62 10 43 -18Z" fill="url(#${n}_glass)" stroke="#a68262" stroke-width="1.5"/><path d="M-43 7Q0 -6 43 7Q53 24 33 44Q0 57 -33 44Q-53 24 -43 7Z" fill="${liquid}" opacity="${fmt(.35+.48*q)}"/><path d="M43 -7Q70 -17 72 -31L61 0 43 17Z" fill="url(#${n}_glass)" stroke="#a68262"/><path d="M-43 -3Q-82 -13 -70 18Q-60 31 -43 23" stroke="#b39878" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cy="-19" rx="43" ry="9" fill="url(#${n}_ceramic)" stroke="#b59470"/><circle cy="-32" r="5" fill="#a98665"/>${ingredientProp(s,0,19,.85)}${motion('spin',0,{x:0,y:20},s,'',`<path d="M-24 0Q0 -18 24 0Q0 18 -24 0" fill="none" stroke="${c.accent}" stroke-width="1.6" opacity=".7"/>`)}</g>${vapour(s,111,123)}</g>`;
+    }
+    if(action==='press'){
+      return `<g data-method="hand-press">${bowl(n,x,y,c.accent,s,false)}<path d="M87 153Q108 113 132 153Z" fill="#d7bc98" stroke="#9a7858"/><path d="M98 149l11 -22 11 22" stroke="#b69a78" stroke-width="1.5" fill="none"/>${motion('whisk',0,{x:110,y:118},s,'',ingredientProp(s,0,0,1).replace('data-object="ingredient"',''))}${droplets(s,110,140,110,157,c.accent)}</g>`;
+    }
+    if(action==='blend'||action==='mix'||action==='foam'){
+      if(s.profile.vessel==='bowl'&&s.fill>0)return `<g data-method="whisk-in-bowl">${ingredientProp(s,x,198,.8)}${ingredientProp(s,x+44,198,.7)}${whisk(s,cupX,cupTop+5,false)}${motion('spin',0,{x:cupX,y:cupTop+7},s,'',`<path d="M-32 0Q-17 -24 16 -15Q36 0 16 16Q-16 24 -16 0" stroke="${c.foam}" stroke-width="2.6" fill="none"/>`)}</g>`;
+      return `<g data-method="${action==='blend'?'blend-ingredients':action==='foam'?'hand-whisk':'hand-mix'}">${bowl(n,x,y,liquid,s,true)}${whisk(s,x,y-3,false)}${ingredientProp(s,51,198,.65)}${ingredientProp(s,162,198,.57)}${action==='foam'?vapour(s,133,146):''}</g>`;
+    }
+    if(action==='ice'||action==='pearls'){
+      const ice=action==='ice',piece=ice?'<rect x="-7" y="-7" width="14" height="14" rx="3" fill="#cddedc" stroke="#fff9ea" stroke-width="1.2"/>':'<circle r="5" fill="#503322" stroke="#b18a62" stroke-width=".8"/>';
+      return `<g data-method="${ice?'add-ice':'cook-pearls'}">${bowl(n,x,y,ice?'#cbdedb':'#67442d',s,!ice)}${Array.from({length:5},(_,i)=>`<g transform="translate(${86+i%3*22} ${151+Math.floor(i/3)*9})">${piece}</g>`).join('')}${ice?'':vapour(s,113,140)}${Array.from({length:3},(_,i)=>motion('fall',i,{x:cupX+(i-1)*9,y:cupTop-50,span:55},s,'',piece)).join('')}</g>`;
+    }
+    if(action==='art'||action==='garnish'){
+      return `<g data-method="${action==='art'?'hand-finish':'garnish'}">${ingredientProp(s,x-28,197,.9)}${ingredientProp(s,x+25,191,.8)}<path d="M171 178L234 150" stroke="#96826c" stroke-width="5" stroke-linecap="round"/><ellipse cx="170" cy="178" rx="13" ry="6" transform="rotate(-24 170 178)" fill="url(#${n}_metal)" stroke="#a18b73"/>${Array.from({length:s.profile.rarity==='legendary'||s.profile.rarity==='epic'?4:2},(_,i)=>motion('fall',i,{x:cupX-13+i*9,y:cupTop-46,span:49},s,'',`<circle r="${i%2?2.5:1.7}" fill="${c.accent}"/>`)).join('')}</g>`;
+    }
+    return `<g data-method="prepare-ingredients">${bowl(n,x,y,liquid,s,false)}${ingredientProp(s,x-30,y-4,.8)}${ingredientProp(s,x+19,y-7,.9)}</g>`;
+  }
+  function render(id,pct,tier='house',namespace='live',options={}){
+    const actual=resolve(id,pct,tier,options.reducedMotion,options.ownedEquipment);
+    if(!actual)return '';
+    const reduced=actual.reduced,
+      snapshot=reduced&&actual.p>0&&!actual.done?mix(actual.start,actual.end,.68):actual.p;
+    const s=resolve(id,snapshot,actual.tier,reduced,options.ownedEquipment),n=ns(namespace),c=palette(s),k=keywords(s);
+    s.phaseSeconds=reduced?0:seconds(options.phaseSeconds??actual.p*.45);
+    if(s.done){s.action='serve';s.tool=null;}
+    const present=s.action==='serve'?ease(s.fraction):0;
+    const scale=mix(1,1.25,present),cupX=mix(294,222,present),baseY=mix(229,234,present),v=vesselShape(s.profile),cupTop=baseY-v.height*scale;
+    const rarity=String(s.profile.rarity||'common'),rare=['rare','epic','legendary'].includes(rarity),higher=['epic','legendary'].includes(rarity);
+    const family=String(s.profile.family||'coffee');
+    // A different physical setting, not simply changing the liquid color.
+    const stationArt=family==='tea'?'<path d="M273 45q-14 -15 -22 -6q6 13 22 6q15 -14 23 -5q-7 13 -23 5" fill="#8a9c6e" opacity=".75"/>':
+      /juice|smoothie|soda/.test(family)?'<circle cx="274" cy="46" r="13" fill="#d8aa5d" stroke="#f8e4b8" stroke-width="2"/><path d="M274 37v18M265 46h18" stroke="#f8e4b8" stroke-width="1.3"/>':
+      family==='dessert'?'<path d="M264 50h25l-4 -16h-16Z" fill="#c9957f" stroke="#e6c7a8"/><path d="M268 34q7 -11 15 0" stroke="#fff1d4" stroke-width="3" fill="none"/>':
+      '<path d="M260 40q-3 15 12 15q15 0 12-15Z" fill="#d1ab83" stroke="#edd4ad"/><path d="M284 41q13 -3 10 5q-2 5-10 5" fill="none" stroke="#dfbc92" stroke-width="2"/>';
+    const gear=gearTool(s,n);
+    // A physical premium prep method may accompany a separate pour or a
+    // garnish; display corresponding handheld action when that applies.
+    const hasPour=['pour','layer','art','garnish'].includes(s.action);
+    const action=gear&&hasPour?`<g opacity=".78">${gear}</g>${manualTool(s,n,cupX,cupTop)}`:gear||manualTool(s,n,cupX,cupTop);
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="280" viewBox="0 0 420 280" role="img" aria-labelledby="${n}_title ${n}_desc" data-drink-craft="true" data-drink-id="${esc(id)}" data-family="${esc(family)}" data-rarity="${esc(rarity)}" data-tier="${esc(s.tier)}" data-stage="${esc(actual.stage)}" data-action="${esc(actual.action)}" data-progress="${actual.p}" data-reduced-motion="${reduced}">
+      <title id="${n}_title">${esc(s.profile.name)} · ${esc(actual.title)}</title><desc id="${n}_desc">${esc(actual.description)}</desc>
+      ${defs(n,s.profile)}
+      <rect x="1" y="1" width="418" height="278" rx="15" fill="url(#${n}_wall)" stroke="#ad8d69"/>
+      <path d="M1 190H419V264Q419 279 405 279H15Q1 279 1 264Z" fill="url(#${n}_wood)" stroke="#ad8862" stroke-width=".8"/>
+      <path d="M8 253Q213 235 411 252M49 269Q212 251 359 270" stroke="#9e7652" opacity=".28" fill="none" stroke-width=".8"/>
+      <path d="M16 192H404" stroke="#fff0d0" opacity=".55"/>
+      <g opacity="${fmt(.85-present*.5)}"><rect x="243" y="25" width="139" height="61" rx="5" fill="#9f805d" stroke="#74583f"/><rect x="248" y="30" width="129" height="51" rx="2" fill="#5c4d40"/>${stationArt}<path d="M303 43h58M303 54h49M263 68h100" stroke="#d0b38c" opacity=".72" stroke-linecap="round" stroke-width="1.3"/>${higher?'<path d="M252 34h121v43H252Z" fill="none" stroke="#b99a72" stroke-width=".7"/>':''}</g>
+      ${rare?`<g opacity="${fmt(.48*(1-present*.4))}"><rect x="19" y="29" width="27" height="47" rx="3" fill="#b8966d" stroke="#886a4d"/><path d="M24 39h17m-17 8h17m-17 8h13m-13 8h17" stroke="#faf0d4" stroke-width="1"/></g>`:''}
+      ${higher?`<g opacity=".58"><path d="M395 18v67" stroke="#ad8c66" stroke-width=".8"/><path d="M388 26q14 8 0 16q14 8 0 16q14 8 0 16" stroke="#c8a57a" fill="none" stroke-width="1.2"/></g>`:''}
+      ${action}
+      ${vessel(s,n,cupX,baseY,scale)}
+      ${s.action==='serve'?`<g opacity="${fmt(present)}" transform="translate(${fmt(cupX+100)} 246) rotate(-17)"><ellipse cx="-9" rx="15" ry="5" fill="url(#${n}_metal)" stroke="#9e8267"/><path d="M6 0H45" stroke="url(#${n}_metal)" stroke-width="4" stroke-linecap="round"/></g>`:' '}
+      ${s.action==='serve'&&s.done&&!/ice|cold|juice|smoothie|lemonade|boba|cake|soda/.test(k)?`<g opacity=".55">${vapour({...s,reduced:true},cupX,cupTop-13)}</g>`:''}
+    </svg>`;
+  }
+  function geometryKey(id,pct,tier,reduced,owned){
+    const s=resolve(id,pct,tier,reduced,owned);
+    if(!s)return null;
+    return [id,s.tier,s.index,s.done,!!reduced,s.p===0?'zero':reduced?'still':Math.floor(s.p*10+1e-8)].join(':');
+  }
+  function bindMotion(root){
+    if(!root||typeof root.querySelectorAll!=='function')return null;
+    const nodes=[...root.querySelectorAll('[data-motion]')].map(el=>{
+      const field=k=>Number(el.getAttribute('data-'+k));
+      return {el,kind:el.getAttribute('data-motion'),i:field('i'),v:{x:field('x'),y:field('y'),span:field('span'),dx:field('dx')}};
+    });
+    return function update(t,reduced=false){
+      for(const {el,kind,i,v} of nodes){
+        const attrs=motionAttrs(kind,i,v,seconds(t),reduced);
+        for(const [key,value] of Object.entries(attrs)){const next=String(value);if(el.getAttribute(key)!==next)el.setAttribute(key,next);}
+      }
+    };
+  }
+  function updateMotion(binding,state,t){binding?.(t,state?.reduced);}
+  function createPainter(scene,paint,namespace='live'){
+    let key=null,root=null,motionBinding=null;
+    const stats={geometry:0,motion:0};
+    function draw(id,pct,tier,options={}){
+      const keyNext=geometryKey(id,pct,tier,options.reducedMotion,options.ownedEquipment);
+      if(keyNext===null)return false;
+      if(keyNext!==key||root!==scene.firstElementChild||!motionBinding){
+        const state=resolve(id,pct,tier,options.reducedMotion,options.ownedEquipment);
+        const geometricP=state.done||state.p===0||state.reduced?state.p:Math.max(state.start,Math.floor(state.p*10+1e-8)/10);
+        paint(scene,render(id,geometricP,tier,namespace,options));stats.geometry++;key=keyNext;
+        root=scene.firstElementChild;
+        motionBinding=bindMotion(root);
+      }else if(!options.reducedMotion&&Number(pct)>0&&Number(pct)<100){
+        motionBinding(seconds(options.phaseSeconds));stats.motion++;
+      }
+      return true;
+    }
+    return {draw,stats};
+  }
+  return Object.freeze({has,resolve,render,bindMotion,updateMotion,geometryKey,createPainter,createMotionClock});
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=DrinkCraft;
