@@ -1,0 +1,16 @@
+/* Stagecraft Latte only. The other cup, shop and collection renderers retain their existing styles. */
+.drink-content-row.latte-craft-row { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+#drinkProgressBox .latte-craft-row .latte-craft-scene { width:100%; min-height:0; align-items:center; justify-content:center; order:-1; }
+#drinkProgressBox #drinkScene.latte-craft-scene { animation:none!important; opacity:1; transform:none; }
+#drinkProgressBox #drinkScene.latte-craft-scene::after { display:none; }
+#drinkProgressBox #drinkScene.latte-craft-scene svg { display:block; width:100%!important; height:auto!important; max-width:560px!important; max-height:none!important; filter:none; }
+.drink-content-row.latte-craft-row .drink-recipe-bill { width:100%; max-width:none; display:flex; justify-content:flex-start; align-items:center; gap:5px 11px; flex-wrap:wrap; padding:8px 12px; }
+.drink-content-row.latte-craft-row .bill-rule { display:none; }
+.drink-content-row.latte-craft-row .bill-drink-name { margin:0; white-space:nowrap; }
+.drink-content-row.latte-craft-row .bill-section-label { margin:0; }
+.drink-content-row.latte-craft-row .bill-items { display:flex; flex-wrap:wrap; gap:3px 10px; margin:0; padding-left:14px; }
+.drink-content-row.latte-craft-row .bill-tier { margin:0; }
+.drink-content-row.latte-craft-row ~ .drink-progress-label { color:#63442e; font-size:.9rem; font-weight:600; }
+.completion-drink .latte-craft-scene { width:min(100%,300px); height:100%; }
+.completion-drink .latte-craft-scene svg { width:100%!important; max-width:300px!important; height:auto!important; max-height:100%!important; filter:none; }
+@media(prefers-reduced-motion:reduce){#drinkProgressBox .latte-craft-scene *{animation:none!important;transition:none!important}}

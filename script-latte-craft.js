@@ -1,0 +1,261 @@
+// A hand-drawn, progress-only café scene. No timers, network, storage or reward logic.
+// Shared by the live Latte and the isolated motion studio.
+const LatteCraft = (() => {
+  'use strict';
+  const STAGES = Object.freeze([
+    Object.freeze({id:'warm',start:0,end:14,title:'Warm the cup',description:'A warm glass preserves the temperature of freshly brewed espresso.'}),
+    Object.freeze({id:'extract',start:14,end:42,title:'Pull the espresso',description:'A double shot drips through the portafilter; caramel crema gathers above the dark coffee.'}),
+    Object.freeze({id:'steam',start:42,end:62,title:'Steam the milk',description:'A separate steel pitcher swirls as the steam wand develops silky microfoam.'}),
+    Object.freeze({id:'pour',start:62,end:80,title:'Combine coffee & milk',description:'Tilt the pitcher and pour steamed milk into the espresso; watch the caramel blend rise.'}),
+    Object.freeze({id:'art',start:80,end:94,title:'Draw the latte art',description:'Bring the pitcher close to the surface and use the last microfoam to shape the design.'}),
+    Object.freeze({id:'serve',start:94,end:100,title:'Finish and serve',description:'The pitcher moves away, the crema settles, and your finished latte takes centre stage.'})
+  ]);
+  const clamp = n => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
+  const number = value => { const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.min(100,n)):0; };
+  const phase = (p,a,b) => clamp((p-a)/(b-a));
+  const eased = t => t*t*(3-2*t);
+  const mix = (a,b,t) => a+(b-a)*t;
+  const fmt = v => Number(v.toFixed(2));
+  const cycle = v => v-Math.floor(v);
+  const colour = (a,b,t) => '#' + [0,2,4].map(i=>Math.round(mix(parseInt(a.slice(i,i+2),16),parseInt(b.slice(i,i+2),16),t)).toString(16).padStart(2,'0')).join('');
+  const xml = value => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const safeNs = value => 'lc_'+String(value??'live').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40);
+  function resolve(progress,tier='house',reduce=false) {
+    const p=number(progress);
+    const found=STAGES.findIndex(s=>p>=s.start&&p<s.end);
+    const current=found<0?STAGES.length-1:found;
+    const stage=STAGES[current],fraction=phase(p,stage.start,stage.end), done=p===100;
+    const level=['house','signature','mastercraft'].includes(tier)?tier:'house';
+    // The shot finishes before milk reaches the cup. The coffee level stays still during steaming.
+    const espresso=eased(phase(p,18,41));
+    const steamed=eased(phase(p,44,61));
+    const milk=eased(phase(p,64,81))*.9+eased(phase(p,81,91))*.1;
+    const art=eased(phase(p,80,93));
+    const serve=eased(phase(p,94,100));
+    return {p,tier:level,stage:stage.id,index:current,title:done?'Your latte is ready':stage.title,
+      description:done?'Golden crema, silky milk and a hand-poured finish. Enjoy the cup you earned.':stage.description,
+      fraction,done,espresso,steamed,milk,art,serve,reduced:!!reduce};
+  }
+  // Reusable definitions are scoped per instance because completion views, previews
+  // and the live timer can appear next to one another.
+  function defs(n) {
+    return `<defs>
+      <radialGradient id="${n}_room" cx="45%" cy="10%" r="90%"><stop stop-color="#fff8eb"/><stop offset=".66" stop-color="#efe0c9"/><stop offset="1" stop-color="#d7bc99"/></radialGradient>
+      <linearGradient id="${n}_counter" x2="0" y2="1"><stop stop-color="#bb9470"/><stop offset=".12" stop-color="#e0c4a0"/><stop offset="1" stop-color="#c49b71"/></linearGradient>
+      <linearGradient id="${n}_machine" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#fff5e5"/><stop offset=".38" stop-color="#e2ceb1"/><stop offset=".68" stop-color="#bda185"/><stop offset="1" stop-color="#94735a"/></linearGradient>
+      <linearGradient id="${n}_metal" x2="1" y2="0"><stop stop-color="#8b8177"/><stop offset=".18" stop-color="#f2e7d8"/><stop offset=".38" stop-color="#bcafa2"/><stop offset=".59" stop-color="#faf3e6"/><stop offset=".82" stop-color="#9c8876"/><stop offset="1" stop-color="#6e5d4f"/></linearGradient>
+      <linearGradient id="${n}_recess" x2="0" y2="1"><stop stop-color="#3f3028"/><stop offset="1" stop-color="#897057"/></linearGradient>
+      <linearGradient id="${n}_glass" x2="1" y2=".1"><stop stop-color="#fff9eb" stop-opacity=".73"/><stop offset=".16" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#eecfa5" stop-opacity=".04"/><stop offset=".84" stop-color="#fff1d6" stop-opacity=".24"/><stop offset="1" stop-color="#b2845e" stop-opacity=".58"/></linearGradient>
+      <linearGradient id="${n}_saucer" x2="0" y2="1"><stop stop-color="#fff9ec"/><stop offset=".6" stop-color="#eee1ca"/><stop offset="1" stop-color="#b89c7b"/></linearGradient>
+      <radialGradient id="${n}_crema" cx="49%" cy="40%" r="66%"><stop stop-color="#d49b55"/><stop offset=".58" stop-color="#b8753b"/><stop offset=".87" stop-color="#955329"/><stop offset="1" stop-color="#593019"/></radialGradient>
+      <radialGradient id="${n}_foam" cx="40%" cy="26%" r="70%"><stop stop-color="#fffcf2"/><stop offset=".72" stop-color="#f6e6ca"/><stop offset="1" stop-color="#d9c09d"/></radialGradient>
+      <clipPath id="${n}_cup"><path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0 Z"/></clipPath>
+      <clipPath id="${n}_surface"><ellipse rx="42" ry="17"/></clipPath>
+      <clipPath id="${n}_milkSurface"><ellipse cx="-2" cy="-25" rx="34" ry="10"/></clipPath>
+    </defs>`;
+  }
+  function steam(s,x,y,scale=1,amount=1) {
+    if(amount<=0)return '';
+    const progress=s.reduced?.35:s.p*.46;
+    return `<g data-action="steam" transform="translate(${fmt(x)} ${fmt(y)}) scale(${scale})" fill="none" stroke="#fff9eb" stroke-linecap="round">${[0,1,2].map((_,i)=>{
+      const f=s.reduced?.35:cycle(progress+i*.29), a=amount*(s.reduced?.65:Math.sin(Math.PI*f))*.67;
+      const dx=(i-1)*12+Math.sin(f*Math.PI*2+i)*4,dy=-f*9;
+      return `<path d="M${fmt(dx)} ${fmt(dy)} c-9 -10 11 -15 3 -25 c-4 -5 -6 -9 1 -17" stroke-width="${2.4-i*.26}" opacity="${fmt(a)}"/>`;
+    }).join('')}</g>`;
+  }
+  function artPattern(s,n) {
+    // Normalized round cup surface, compressed vertically to match the perspective.
+    // Each tier's design builds from milk deposits into a visible pull-through.
+    const a=s.art;
+    const scale=t=>fmt(Math.max(.001,t));
+    const opacity=fmt(clamp(a*5));
+    let shape='';
+    if(s.tier==='mastercraft'){
+      // Six feathered paired leaves, progressively placed bottom-to-top, then drawn through.
+      for(let i=0;i<6;i++){
+        const q=eased(phase(a,i*.105,i*.105+.25));
+        const y=17-i*7.6,w=24-i*2.6;
+        shape+=`<g opacity="${fmt(clamp(q*4))}" transform="translate(0 ${fmt(y)}) scale(${scale(q)} ${scale(q)})"><path d="M0 7 C-8 -7 -${fmt(w)} -11 -${fmt(w)} -3 Q-${fmt(w*.86)} 7 0 10 Q${fmt(w*.86)} 7 ${fmt(w)} -3 C${fmt(w)} -11 8 -7 0 7Z" fill="#fbecd2"/><path d="M-${fmt(w*.76)} -3 Q-4 1 0 9 Q4 1 ${fmt(w*.76)} -3" stroke="#a76632" stroke-width="1.5" fill="none" opacity=".8"/></g>`;
+      }
+      const q=phase(a,.74,1);
+      shape+=`<path d="M0 -28 Q-5 -36 -9 -30 Q-7 -24 0 -18 Q7 -24 9 -30 Q5 -36 0 -28Z" fill="#fff4dc" opacity="${fmt(q)}"/><path d="M0 -27 C-1 -16 3 2 0 30" fill="none" stroke="#fff6df" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="60" stroke-dashoffset="${fmt(60*(1-q))}"/>`;
+    }else if(s.tier==='signature'){
+      // Two nested tulip hearts.
+      const lower=eased(phase(a,0,.57)),upper=eased(phase(a,.28,.88));
+      shape+=`<g transform="translate(0 7) scale(${scale(lower)})"><path d="M0 23 C-11 10 -30 -1 -25 -13 C-21 -25 -9 -24 0 -13 C9 -24 21 -25 25 -13 C30 -1 11 10 0 23Z" fill="#f8e5c9"/><path d="M0 18 C-11 4 -24 -4 -19 -13" stroke="#b87945" stroke-width="1.4" fill="none"/></g><g transform="translate(0 -14) scale(${scale(upper*.8)})"><path d="M0 19 C-9 8 -25 -3 -20 -13 C-16 -22 -5 -21 0 -11 C5 -21 16 -22 20 -13 C25 -3 9 8 0 19Z" fill="#fff5df"/><path d="M0 -14 Q-8 -2 0 12" stroke="#b87945" stroke-width="1.4" fill="none"/></g><path d="M0 -25 Q-4 2 0 28" fill="none" stroke="#fff3da" stroke-width="2" stroke-dasharray="56" stroke-dashoffset="${fmt(56*(1-phase(a,.78,1)))}"/>`;
+    }else{
+      const spread=eased(phase(a,0,.66)),pull=phase(a,.38,1);
+      shape+=`<g transform="scale(${scale(spread)})"><path d="M0 ${fmt(mix(8,26,pull))} C-10 10 -27 -2 -23 -14 C-20 -25 -8 -24 0 -12 C8 -24 20 -25 23 -14 C27 -2 10 10 0 ${fmt(mix(8,26,pull))}Z" fill="#fff1d6"/><path d="M0 20 C-7 13 -23 -3 -18 -13 C-16 -18 -9 -20 -5 -15" stroke="#bd824e" stroke-width="1.6" fill="none" opacity="${fmt(pull*.85)}"/></g>`;
+    }
+    return `<g data-finish="${s.tier==='mastercraft'?'rosetta':s.tier==='signature'?'tulip':'heart'}" clip-path="url(#${n}_surface)" opacity="${opacity}"><g transform="scale(1 .45)">${shape}</g></g>`;
+  }
+  function cup(s,n,x,y,zoom) {
+    const total=.29*s.espresso+.69*s.milk;
+    const level=fmt(54-54*total), rx=fmt(mix(28,42,clamp(total)));
+    const drinkColor=colour('321a10','ac7344',s.milk);
+    const surfaceColor=colour('6e3619','b7783d',s.milk);
+    const yBlend=fmt(level+4);
+    // The glass silhouette stays identical from preheat through final serve.
+    return `<g data-object="latte-cup" transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(zoom)})">
+      <ellipse cx="0" cy="65" rx="67" ry="9" fill="#694b36" opacity=".21"/>
+      <ellipse cx="0" cy="61" rx="65" ry="14" fill="url(#${n}_saucer)" stroke="#aa8b69" stroke-width="1"/>
+      <ellipse cx="0" cy="59" rx="49" ry="8" fill="#ecd9b9" stroke="#bda582" opacity=".8"/>
+      <path d="M41 4 C70 -3 77 13 67 27 Q62 35 43 40" fill="none" stroke="#b59876" stroke-width="12" stroke-linecap="round"/>
+      <path d="M42 4 C70 -3 77 13 67 27 Q62 35 43 40" fill="none" stroke="url(#${n}_glass)" stroke-width="9" stroke-linecap="round"/>
+      <path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="#f7ebd7" fill-opacity=".48" stroke="#bc9673" stroke-width="1.2"/>
+      <ellipse cx="0" cy="0" rx="46" ry="18" fill="#a77f58" fill-opacity=".26" stroke="#fff4df" stroke-width="1.4"/>
+      <ellipse cx="0" cy="0" rx="42" ry="15.7" fill="#715139" fill-opacity=".23"/>
+      <g data-layer="espresso-milk" clip-path="url(#${n}_cup)" opacity="${fmt(clamp(total*10))}">
+        <rect x="-48" y="${level}" width="96" height="${fmt(65-level)}" fill="${drinkColor}"/>
+        <path d="M-52 ${fmt(level+15)} Q-15 ${fmt(level+2)} 5 ${fmt(level+14)} T52 ${fmt(level+11)} V66H-52Z" fill="${colour('20110a','80502e',s.milk)}" opacity=".34"/>
+        <ellipse cx="0" cy="${level}" rx="${rx}" ry="${fmt(mix(8,16,total))}" fill="${surfaceColor}"/>
+        <path d="M-44 ${yBlend} Q0 ${fmt(level+16)} 44 ${yBlend}" fill="none" stroke="#f3c583" stroke-width="${fmt(mix(1.6,4,s.milk))}" opacity=".78"/>
+        <path d="M-26 ${fmt(level+8)} C-12 ${fmt(level+19)} 13 ${fmt(level+15)} 32 ${fmt(level+25)} S-12 ${fmt(level+37)} -14 ${fmt(level+48)}" fill="none" stroke="#f1cb96" stroke-width="3.4" opacity="${fmt(.38*s.milk*(1-s.art*.4))}"/>
+      </g>
+      <path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="url(#${n}_glass)" stroke="#a98b70" stroke-width=".8"/>
+      <path d="M-38 6 Q-35 33 -26 49" fill="none" stroke="#fffdfa" stroke-width="3.4" stroke-linecap="round" opacity=".67"/>
+      <path d="M37 7 Q36 27 28 45" fill="none" stroke="#fff4e1" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+      <ellipse cx="0" cy="0" rx="47" ry="18" fill="none" stroke="#fff9eb" stroke-width="2.1"/>
+      <path d="M-45 1 A45 17 0 0 0 45 1" fill="none" stroke="#b89b79" stroke-width="1.1" opacity=".8"/>
+      <g data-layer="finished-surface" opacity="${fmt(eased(phase(s.p,74,80)))}">
+        <ellipse rx="42.4" ry="16.6" fill="url(#${n}_crema)" stroke="#f2c888" stroke-width=".8"/>
+        <ellipse rx="36" ry="12.5" fill="none" stroke="#eed0a2" stroke-width=".8" opacity=".62"/>
+        <path d="M-35 -3 C-22 -15 18 -14 36 -3 M-36 4 C-17 15 18 15 34 4" fill="none" stroke="#e9bc80" stroke-width=".75" opacity=".57"/>
+        ${artPattern(s,n)}
+      </g>
+    </g>`;
+  }
+  function machine(s,n,opacity) {
+    const active=s.stage==='extract',hot=s.stage==='steam';
+    return `<g data-object="espresso-machine" opacity="${fmt(opacity)}">
+      <ellipse cx="126" cy="208" rx="107" ry="9" fill="#785238" opacity=".23"/>
+      <rect x="31" y="27" width="188" height="173" rx="15" fill="url(#${n}_machine)" stroke="#9f7f61" stroke-width="1.4"/>
+      <path d="M35 72 H214 V188 Q214 198 203 198 H46Q36 198 35 188Z" fill="url(#${n}_recess)" stroke="#76604d"/>
+      <rect x="47" y="78" width="153" height="111" rx="7" fill="#927b63" opacity=".43"/>
+      <path d="M48 86 H199 M49 105 H199 M49 124 H199 M49 143 H199 M49 162 H199" stroke="#c8ab86" stroke-width=".55" opacity=".22"/>
+      <rect x="31" y="27" width="188" height="54" rx="12" fill="url(#${n}_machine)" stroke="#9b7d60"/>
+      <path d="M42 32 H207" stroke="#fff8e8" stroke-width="2" stroke-linecap="round" opacity=".91"/>
+      <rect x="43" y="39" width="44" height="30" rx="7" fill="#655347" stroke="#b09679"/>
+      <circle cx="64" cy="54" r="12" fill="#e8d7be" stroke="#6c5140" stroke-width="1.6"/>
+      <path d="M55 59 A10 10 0 0 1 73 59" stroke="#9d7955" stroke-width="1" fill="none"/>
+      <path d="M64 55 L${active?70:58} ${active?47:51}" stroke="#67402a" stroke-width="1.65" stroke-linecap="round"/>
+      <circle cx="64" cy="55" r="1.7" fill="#69432e"/>
+      <rect x="102" y="42" width="43" height="24" rx="5" fill="#564438" stroke="#9e8267"/>
+      <rect x="107" y="47" width="32" height="14" rx="2" fill="#e5bc81" opacity="${active?.95:.38}"/>
+      <path d="M111 55 H133" stroke="#68462c" stroke-width="1.3" stroke-dasharray="${active?'11 3 6':'4 4'}" opacity=".82"/>
+      <circle cx="172" cy="54" r="9" fill="#745949" stroke="#b89b77" stroke-width="2"/>
+      <circle cx="172" cy="54" r="5" fill="${active?'#df9c51':'#c3ad8b'}"/>
+      <circle cx="198" cy="54" r="9" fill="#745949" stroke="#b89b77" stroke-width="2"/>
+      <circle cx="198" cy="54" r="5" fill="${hot?'#f5d5a0':'#c3ad8b'}"/>
+      <rect x="95" y="78" width="62" height="14" rx="4" fill="url(#${n}_metal)" stroke="#776655"/>
+      <ellipse cx="126" cy="92" rx="30" ry="7.5" fill="#54453b" stroke="#bca890" stroke-width="1.5"/>
+      <path d="M103 92 L82 105" stroke="#b7a084" stroke-width="8" stroke-linecap="round"/>
+      <path d="M84 104 L58 114" stroke="#52392b" stroke-width="11" stroke-linecap="round"/>
+      <path d="M81 103 L60 111" stroke="#947053" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <path d="M117 98 Q119 104 119 108 M137 98 Q135 104 135 108" stroke="url(#${n}_metal)" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <rect x="26" y="194" width="199" height="14" rx="5" fill="url(#${n}_metal)" stroke="#8e7058"/>
+      <path d="M37 195 H214" stroke="#e8d7bf" stroke-width="1.4"/>
+      ${Array.from({length:13},(_,i)=>`<path d="M${38+i*13} 198 v6" stroke="#806850" stroke-width="1" opacity=".64"/>`).join('')}
+      <path d="M204 83 Q211 95 215 111" stroke="#776557" stroke-width="6" fill="none" stroke-linecap="round"/>
+    </g>`;
+  }
+  function espressoStreams(s,targetX,targetY) {
+    const p=s.p,opacity=eased(phase(p,14,18))*(1-eased(phase(p,39,42)));
+    if(opacity<=0)return '';
+    const extracted=phase(p,14,42),continuous=eased(phase(p,21,27))*(1-eased(phase(p,35,41)));
+    return `<g data-action="espresso-extraction" opacity="${fmt(opacity)}" fill="#693619" stroke-linecap="round">${[119,135].map((x,i)=>{
+      const endX=targetX+(i?7:-7);
+      const stream=`<path d="M${x} 109 Q${fmt(mix(x,endX,.3))} ${fmt(mix(109,targetY,.5))} ${fmt(endX)} ${fmt(targetY)}" stroke="#633116" stroke-width="${fmt(1+continuous*2)}" fill="none" opacity="${fmt(continuous*.9)}"/><path d="M${x+.65} 111 Q${fmt(mix(x,endX,.4)+.65)} ${fmt(mix(111,targetY,.55))} ${fmt(endX+.65)} ${fmt(targetY-1)}" stroke="#c38346" stroke-width=".8" fill="none" opacity="${fmt(continuous*.86)}"/>`;
+      const drops=Array.from({length:4},(_,j)=>{
+        const t=s.reduced?(.15+j*.22):cycle(extracted*43+j/4+i*.12);
+        const a=Math.sin(Math.PI*t),dx=mix(x,endX,t),dy=mix(110,targetY,t);
+        return `<ellipse cx="${fmt(dx)}" cy="${fmt(dy)}" rx="${fmt(1.4+a*.66)}" ry="${fmt(1.7+a*2.2)}" opacity="${fmt(a*(1-continuous*.64))}"/><ellipse cx="${fmt(dx-.35)}" cy="${fmt(dy-.6)}" rx=".45" ry=".8" fill="#e4ab70" opacity="${fmt(a*.66)}"/>`;
+      }).join('');
+      return stream+drops;
+    }).join('')}</g>`;
+  }
+  function pitcher(s,n,pose,opacity) {
+    const swirl=s.reduced?0:s.p*17;
+    const milkLeft=1-s.milk*.98;
+    const surfaceY=fmt(-25+(1-milkLeft)*7);
+    const spinOpacity=fmt(s.steamed*(.45+milkLeft*.4));
+    return `<g data-object="milk-pitcher" transform="translate(${fmt(pose.x)} ${fmt(pose.y)}) rotate(${fmt(pose.angle)})" opacity="${fmt(opacity)}">
+      <ellipse cx="0" cy="52" rx="40" ry="6" fill="#533e2b" opacity=".13"/>
+      <path d="M30 -12 C62 -17 66 18 37 29" fill="none" stroke="#8a7561" stroke-width="11" stroke-linecap="round"/>
+      <path d="M31 -12 C61 -16 65 18 37 29" fill="none" stroke="url(#${n}_metal)" stroke-width="7" stroke-linecap="round"/>
+      <path d="M-40 -24 L-48 -34 Q-39 -29 -30 -30 Q2 -39 35 -27 L32 -17 Q37 18 28 45 Q-3 57 -31 45 Q-40 28 -40 -24Z" fill="url(#${n}_metal)" stroke="#7c6a59" stroke-width="1.1"/>
+      <ellipse cx="-2" cy="-26" rx="34" ry="10" fill="#716257" stroke="#fff3de" stroke-width="1.5"/>
+      <g clip-path="url(#${n}_milkSurface)">
+        <ellipse cx="-2" cy="${surfaceY}" rx="31" ry="8" fill="url(#${n}_foam)" opacity="${fmt(clamp(milkLeft*6))}"/>
+        <g transform="translate(-2 ${surfaceY}) scale(1 .29) rotate(${fmt(swirl)})" fill="none" stroke="#cbb08e" opacity="${spinOpacity}">
+          <path d="M-26 0 C-16 -15 20 -17 22 0 C22 12 -10 13 -13 0 C-14 -7 8 -9 9 0" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M23 8 C14 20 -17 20 -25 9" stroke-width="1.4" stroke-linecap="round"/>
+        </g>
+        ${Array.from({length:8},(_,i)=>{const a=i*.9,rr=9+i*2.4;return `<ellipse cx="${fmt(-2+Math.cos(a)*rr)}" cy="${fmt(surfaceY+Math.sin(a)*rr*.22)}" rx="${fmt(1.1+(i%3)*.22)}" ry=".65" fill="#fff9ed" opacity="${fmt(s.steamed*.7*milkLeft)}"/>`;}).join('')}
+      </g>
+      <path d="M-47 -34 Q-37 -24 -26 -26" fill="none" stroke="#e9ddca" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M-31 -15 Q-34 19 -25 41" fill="none" stroke="#fff7eb" stroke-width="2.3" stroke-linecap="round" opacity=".75"/>
+      <path d="M25 -12 Q29 15 21 40" fill="none" stroke="#716255" stroke-width="1.5" stroke-linecap="round" opacity=".46"/>
+    </g>`;
+  }
+  function render(progress,tier='house',namespace='live',options={}) {
+    const n=safeNs(namespace),actual=resolve(progress,tier,options.reducedMotion===true);
+    // Reduced motion presents six stable, meaningful stills (plus exact start/end).
+    const bounds=STAGES[actual.index];
+    const snapshot=actual.reduced&&actual.p>0&&!actual.done?mix(bounds.start,bounds.end,.64):actual.p;
+    const s=resolve(snapshot,actual.tier,actual.reduced),p=s.p;
+    const shift=eased(phase(p,55,67)),present=s.serve;
+    const cupX=mix(126,178,shift)+mix(0,3,present),cupY=mix(148,146,shift)-present*10,cupScale=1+present*.36;
+    const surfaceY=cupY+(54-54*(.29*s.espresso+.69*s.milk))*cupScale;
+    const pitcherArrival=eased(phase(p,38,45)),pitcherLeave=eased(phase(p,92,100));
+    const pitcherOpacity=pitcherArrival*(1-pitcherLeave);
+    const approach=eased(phase(p,60,69)),near=eased(phase(p,78,83));
+    const pose={x:mix(304,260,pitcherArrival)-approach*22+pitcherLeave*58,
+      y:mix(156,151,pitcherArrival)-approach*41+near*26-pitcherLeave*16,
+      angle:-30*approach-14*near+pitcherLeave*44};
+    // The spout position uses the exact same transform as the pitcher.
+    const rad=pose.angle*Math.PI/180,spout={x:pose.x-48*Math.cos(rad)+34*Math.sin(rad),y:pose.y-48*Math.sin(rad)-34*Math.cos(rad)};
+    const pourAlpha=eased(phase(p,63,66))*(1-eased(phase(p,91,94)));
+    const artPull=phase(p,80,93);
+    const wiggle=s.reduced?0:Math.sin(artPull*Math.PI*8)*(1-artPull)*5;
+    const landingX=cupX+(p>=80?mix(5,-13,artPull)+wiggle:0);
+    const landingY=surfaceY-1;
+    const streamWidth=fmt(mix(3.2,1.35,phase(p,85,94)));
+    const warmAlpha=eased(phase(p,0,4))*(1-eased(phase(p,12,16)));
+    const wandAlpha=eased(phase(p,41,45))*(1-eased(phase(p,60,63)));
+    const machineOpacity=1-present*.75;
+    const spoonAlpha=present;
+    // Statically composed SVG; geometry reflects focus progress, not wall-clock time.
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250" role="img" aria-labelledby="${n}_title ${n}_desc" data-latte-craft="true" data-stage="${s.stage}" data-progress="${fmt(actual.p)}" data-tier="${s.tier}" data-reduced-motion="${s.reduced}">
+      <title id="${n}_title">Latte · ${xml(s.title)}</title><desc id="${n}_desc">${xml(s.description)}</desc>
+      ${defs(n)}
+      <rect x="1" y="1" width="358" height="248" rx="14" fill="url(#${n}_room)" stroke="#ad8d6a"/>
+      <path d="M15 174 H345 Q359 174 359 187 V233Q359 249 344 249H16Q1 249 1 233V187Q1 174 15 174Z" fill="url(#${n}_counter)"/>
+      <path d="M2 177 H358" stroke="#9f7653" stroke-width="1.2" opacity=".55"/>
+      <path d="M17 225 Q176 214 343 225 M38 239 Q180 229 319 236" fill="none" stroke="#9b744d" stroke-width=".7" opacity=".2"/>
+      <g opacity="${fmt(.74*(1-present*.6))}"><rect x="241" y="33" rx="4" width="91" height="55" fill="#c2a989" stroke="#8f7356"/><rect x="246" y="38" width="81" height="45" rx="1" fill="#5c5144"/><path d="M257 49 H316 M257 59 H306 M257 69 H314" stroke="#bea27d" stroke-width="1.3" stroke-linecap="round" opacity=".78"/><path d="M281 27 v6" stroke="#80664f" stroke-width="1.4"/></g>
+      ${machine(s,n,machineOpacity)}
+      <g data-action="steam-wand" opacity="${fmt(wandAlpha)}">
+        <path d="M204 84 C224 94 224 111 246 117 L258 131" stroke="#9b8975" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M204 83 C224 93 224 110 246 116 L258 130" stroke="#f1e5d4" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      </g>
+      ${cup(s,n,cupX,cupY,cupScale)}
+      ${steam(s,cupX,cupY-10,.78,warmAlpha)}
+      ${espressoStreams(s,cupX,surfaceY-2)}
+      <g opacity="${fmt(wandAlpha)}">${steam(s,pose.x,pose.y-31,.85,.88)}</g>
+      ${pitcher(s,n,pose,pitcherOpacity)}
+      <g data-action="milk-pour" opacity="${fmt(pourAlpha)}">
+        <path d="M${fmt(spout.x)} ${fmt(spout.y)} Q${fmt(mix(spout.x,landingX,.42))} ${fmt(mix(spout.y,landingY,.24)+8)} ${fmt(landingX)} ${fmt(landingY)}" stroke="#ead7b9" stroke-width="${fmt(streamWidth+1.2)}" stroke-linecap="round" fill="none"/>
+        <path d="M${fmt(spout.x-.4)} ${fmt(spout.y)} Q${fmt(mix(spout.x,landingX,.42)-.35)} ${fmt(mix(spout.y,landingY,.24)+7)} ${fmt(landingX-.4)} ${fmt(landingY)}" stroke="#fff9e9" stroke-width="${streamWidth}" stroke-linecap="round" fill="none"/>
+        <ellipse cx="${fmt(landingX)}" cy="${fmt(landingY+1)}" rx="${fmt(mix(4.5,2.3,artPull))}" ry="1.5" fill="#ffefd0" opacity=".92"/>
+      </g>
+      <g data-action="serve" opacity="${fmt(spoonAlpha)}" transform="translate(270 220) rotate(-22)">
+        <ellipse cx="-8" cy="0" rx="14" ry="5" fill="url(#${n}_metal)" stroke="#a38c73"/>
+        <path d="M6 0 H39" stroke="url(#${n}_metal)" stroke-width="4.2" stroke-linecap="round"/>
+      </g>
+      ${steam(s,cupX,cupY-17,.66,present*.52)}
+    </svg>`;
+  }
+  return Object.freeze({STAGES,resolve,render});
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=LatteCraft;

@@ -538,9 +538,24 @@ const DrinkModule = (function () {
     }
   }
 
+  function isCraftLatte() {
+    return currentDrinkId==='latte' && !currentWorkshopRecipe && typeof LatteCraft!=='undefined';
+  }
+  function reducedLatteMotion() {
+    return typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
   function updateLabel(pct) {
     const el = document.getElementById('drinkProgressLabel');
     if (!el) return;
+    if (isCraftLatte()) {
+      const cfg=getCurrentTierConfig('latte');
+      const next=LatteCraft.resolve(pct,cfg?.tier,reducedLatteMotion());
+      const label=next.done?next.title:`Stage ${next.index+1} of ${LatteCraft.STAGES.length} · ${next.title}`;
+      el.setAttribute?.('role','status');
+      if(el.textContent!==label)el.textContent=label;
+      return;
+    }
+    el.removeAttribute?.('role');
 
     if (currentWorkshopRecipe) {
       el.textContent = pct <= 0 ? 'Start focusing to brew your signature recipe' : pct < 65 ? 'Your flavors are blending as you focus' : pct < 85 ? 'Building the finishing layers' : pct < 100 ? 'Adding your finishing touches' : 'Your signature drink is ready!';
@@ -1957,6 +1972,17 @@ const DrinkModule = (function () {
   function renderCup(pct) {
     const scene = document.getElementById('drinkScene');
     if (!scene || !currentDrink) return;
+    const craft=isCraftLatte();
+    if(craft) {
+      scene.classList.add('latte-craft-scene');
+      scene.parentElement?.classList.add('latte-craft-row');
+      scene.style.filter='';
+      const tier=getCurrentTierConfig('latte')?.tier || 'house';
+      paintScene(scene,LatteCraft.render(pct,tier,'live',{reducedMotion:reducedLatteMotion()}));
+      return;
+    }
+    scene.classList.remove('latte-craft-scene');
+    scene.parentElement?.classList.remove('latte-craft-row');
     if (currentWorkshopRecipe && typeof WorkshopModule !== 'undefined') {
       paintScene(scene, WorkshopModule.renderPreview(currentWorkshopRecipe, pct, 'brewing'));
       return;
@@ -2173,6 +2199,7 @@ const DrinkModule = (function () {
   }
 
   function finishDrinkAnimation() {
+    if(isCraftLatte())return;
     const scene = document.getElementById('drinkScene');
     if (!scene) return;
     if (_finishAnimationTimeout !== null) clearTimeout(_finishAnimationTimeout);
