@@ -2076,27 +2076,31 @@ const DrinkModule = (function () {
     if (!scene || !currentDrink) return;
     const craft=isCraftLatte();
     if(craft) {
-      scene.classList.remove('drink-craft-scene');
-      scene.parentElement?.classList.remove('drink-craft-row');
-      scene.classList.add('latte-craft-scene');
-      scene.parentElement?.classList.add('latte-craft-row');
-      scene.style.filter='';
-      if(!lattePainter)lattePainter=LatteCraft.createPainter(scene,paintScene,'live');
+      if(!lattePainter){
+        scene.classList.remove('drink-craft-scene');
+        scene.parentElement?.classList.remove('drink-craft-row');
+        scene.classList.add('latte-craft-scene');
+        scene.parentElement?.classList.add('latte-craft-row');
+        scene.style.filter='';
+        lattePainter=LatteCraft.createPainter(scene,paintScene,'live');
+      }
       lattePainter.draw(pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0});
       return;
     }
-    scene.classList.remove('latte-craft-scene');
-    scene.parentElement?.classList.remove('latte-craft-row');
     if(isOtherCraft()){
-      scene.classList.add('drink-craft-scene');
-      scene.parentElement?.classList.add('drink-craft-row');
-      scene.style.filter='';
-      if(!lattePainter)lattePainter=DrinkCraft.createPainter(scene,paintScene,'live');
+      if(!lattePainter){
+        scene.classList.remove('latte-craft-scene');
+        scene.parentElement?.classList.remove('latte-craft-row');
+        scene.classList.add('drink-craft-scene');
+        scene.parentElement?.classList.add('drink-craft-row');
+        scene.style.filter='';
+        lattePainter=DrinkCraft.createPainter(scene,paintScene,'live');
+      }
       lattePainter.draw(currentDrinkId,pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0,ownedEquipment:craftOwnedEquipment});
       return;
     }
-    scene.classList.remove('drink-craft-scene');
-    scene.parentElement?.classList.remove('drink-craft-row');
+    scene.classList.remove('latte-craft-scene','drink-craft-scene');
+    scene.parentElement?.classList.remove('latte-craft-row','drink-craft-row');
     if (currentWorkshopRecipe && typeof WorkshopModule !== 'undefined') {
       paintScene(scene, WorkshopModule.renderPreview(currentWorkshopRecipe, pct, 'brewing'));
       return;
