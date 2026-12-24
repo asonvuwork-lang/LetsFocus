@@ -143,7 +143,7 @@ const DrinkRarityEffects=(()=>{
         const ribbon3=`<path d="M-157 -20Q-113 -57 -59 -35T54 -30T162 -45L162 -23Q110 -12 55 -8T-59 -15T-157 4Z" fill="${fill('ribbon3')}"/><path d="M-157 -20Q-113 -57 -59 -35T54 -30T162 -45" fill="none" stroke="#e7c2fa" stroke-width="1.9" opacity=".82"/>`;
         const cy=84;
         back=`<ellipse cx="210" cy="94" rx="199" ry="115" fill="${fill('polar')}"/><ellipse cx="${x}" cy="${fmt(y+33)}" rx="94" ry="78" fill="${fill('polar-glow')}"/>${sw('fx-drift',0,210,cy,4,6,ribbon3)}${sw('fx-drift',1,210,cy,5,7,ribbon2)}${sw('fx-drift',2,210,cy,5,4,ribbon1)}${[[33,38],[68,27],[111,45],[181,24],[272,30],[333,48],[383,29]].map(([xx,yy],i)=>cross(xx,yy,i%3===0?3.7:2.3,'#e9fff3',.86)).join('')}`;
-        front=sw('fx-drift',3,x,baseY-24,3,3,`<path d="M-58 -4Q-26 -19 0 -8T58 -11" stroke="#9beadd" stroke-width="3" fill="none" stroke-linecap="round" opacity=".63"/><path d="M-55 5Q-21 -6 0 0T55 -2" stroke="#c9a5ec" stroke-width="2" fill="none" stroke-linecap="round" opacity=".61"/>`)+`<path d="M${x-69} ${baseY+9}Q${x} ${baseY+25} ${x+69} ${baseY+9}" stroke="#a8e2cf" stroke-width="3" fill="none" opacity=".78"/>`;
+        front=`<path d="M${x-60} ${baseY+11}Q${x} ${baseY+22} ${x+60} ${baseY+11}" stroke="#a8e2cf" stroke-width="1.8" fill="none" opacity=".62"/>`;
         break;
       }
       case 'the_void':{
@@ -153,7 +153,7 @@ const DrinkRarityEffects=(()=>{
         const cy=Math.max(87,y+1),orbit1=`<g transform="rotate(-19)"><ellipse rx="127" ry="30" stroke="${fill('lensing')}" stroke-width="7" fill="none"/><ellipse rx="121" ry="24" stroke="${inner}" stroke-width="1.4" fill="none" opacity=".82"/></g>`;
         const orbit2=`<g transform="rotate(21)"><ellipse rx="113" ry="35" fill="none" stroke="${rim}" stroke-width="2.7" stroke-dasharray="104 29 82 18" opacity=".8"/></g>`;
         back=`<ellipse cx="${x}" cy="${cy}" rx="158" ry="110" fill="${fill('void')}"/><circle cx="${x}" cy="${cy}" r="51" fill="#07060c" stroke="${rim}" stroke-width="2.6"/><circle cx="${x}" cy="${cy}" r="57" stroke="${inner}" fill="none" stroke-width=".9" stroke-dasharray="2 4" opacity=".9"/>${sw('fx-orbit',0,x,cy,0,10,orbit1)}${sw('fx-orbit',1,x,cy,0,12,orbit2)}${cross(x-106,cy-44,3.8,inner)}${cross(x+98,cy+43,3.4,inner)}`;
-        front=sw('fx-orbit',2,x,baseY-18,0,8,`<path d="M-79 -4Q-29 28 79 -6" stroke="${rim}" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M-67 2Q-22 20 65 -2" stroke="${inner}" stroke-width="1.2" fill="none"/>`)+`<ellipse cx="${x}" cy="${baseY+8}" rx="78" ry="14" fill="none" stroke="${rim}" stroke-width="1.8" opacity=".68"/>`;
+        front=`<ellipse cx="${x}" cy="${baseY+10}" rx="72" ry="11" fill="none" stroke="${rim}" stroke-width="1.5" opacity=".64"/>`;
         break;
       }
       case 'birthday_cake':{
@@ -171,53 +171,33 @@ const DrinkRarityEffects=(()=>{
     const clip=`<clipPath id="${fx}_clip"><rect x="3" y="3" width="414" height="274" rx="13"/></clipPath>`;
     return {defs:`<defs>${clip}${defs}</defs>`,back:`<g aria-hidden="true" pointer-events="none" data-rarity-effect="${esc(s.id)}" data-effect-id="${marker}" data-effect-phase="${phaseName}" clip-path="url(#${fx}_clip)" opacity="${intensity}">${back}</g>`,front:`<g aria-hidden="true" pointer-events="none" data-effect-foreground="${marker}" clip-path="url(#${fx}_clip)" opacity="${fmt(intensity*.93)}">${front}</g>`};
   }
-  // Intrinsic ingredient/magic ribbons inside the existing vessel clip,
-  // separate from the scene-level spectacle. Never modify liquid volume.
+  // The glass is the quiet focal point. Only Aurora/Galaxy retain sparse,
+  // static white stars; two real mixed drinks briefly show a single fine
+  // ingredient curl as their liquids mix, which settles away at completion.
   function liquid(s,n,{h,r,surface}){
     if(!ids.has(s.id)||s.fill<.13||h-surface<10)return '';
-    const top=surface+4,depth=Math.max(8,h-top-3),width=r*.76,q=ease(clamp((s.p-8)/75));
-    const trail=(c,w,opacity,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${opacity}"/>`;
-    const wave=(y,amplitude,shift=0)=>`M-${fmt(width)} ${fmt(y)}Q-${fmt(width*.42)} ${fmt(y-amplitude)} 0 ${fmt(y+shift)}T${fmt(width)} ${fmt(y-amplitude*.36)}`;
-    const longWave=(x)=>`M${fmt(x)} ${fmt(top)}C${fmt(x+r*.45)} ${fmt(top+depth*.18)} ${fmt(x-r*.45)} ${fmt(top+depth*.4)} ${fmt(x+r*.15)} ${fmt(top+depth*.59)}S${fmt(x-r*.25)} ${fmt(top+depth*.86)} ${fmt(x+r*.23)} ${fmt(top+depth)}`;
     let v='';
-    switch(s.id){
-      case 'ca_phe_sua_da':
-        v=trail('#fff0c9',4.4,.77,longWave(-r*.34))+trail('#dcba83',3.1,.65,longWave(r*.2))+trail('#b98554',1.5,.67,wave(top+depth*.73,depth*.16));break;
-      case 'lavender_latte':
-        v=trail('#efbadc',3.3,.73,longWave(-r*.42))+trail('#f5d08b',2.2,.72,longWave(r*.29));break;
-      case 'dalgona':
-        v=trail('#f5d0a0',5.4,.78,wave(top+depth*.23,depth*.22))+trail('#b47c47',2.9,.64,wave(top+depth*.43,depth*.17));break;
-      case 'iced_matcha':
-        v=trail('#bddda6',5.2,.8,longWave(-r*.34))+trail('#327d56',4.4,.75,longWave(r*.18))+trail('#e8f3d5',1.7,.7,longWave(r*.38));break;
-      case 'mocha':
-        v=trail('#6e3d29',4.8,.74,longWave(-r*.22))+trail('#d7a67b',2.1,.6,longWave(r*.24));break;
-      case 'irish_coffee':
-        v=trail('#fff1cb',4.4,.89,wave(top+depth*.1,Math.max(4,depth*.09)))+trail('#e5ad61',1.7,.66,wave(top+depth*.62,depth*.13));break;
-      case 'vienna_coffee':
-        v=trail('#f3d6a8',3.1,.82,wave(top+depth*.13,depth*.13))+trail('#b57f52',2.2,.64,wave(top+depth*.44,depth*.18));break;
-      case 'affogato':
-        v=trail('#4f2d20',3.2,.77,longWave(-r*.26))+trail('#f5d8a4',3.4,.66,longWave(r*.2));break;
-      case 'rose_gold':
-        v=trail('#f5c3b1',5.2,.72,longWave(-r*.28))+trail('#cb7393',3.4,.74,longWave(r*.27));break;
-      case 'cherry_blossom':
-        v=trail('#f3c0d4',4.8,.78,wave(top+depth*.39,depth*.2))+trail('#fdefdc',2.3,.77,longWave(r*.22));break;
-      case 'galaxy_brew':{
-        const mid=top+depth*.48;
-        v=trail('#b7a5f3',4.4,.86,`M-${fmt(width)} ${fmt(mid)}C-${fmt(width)} ${fmt(top-5)} ${fmt(width)} ${fmt(top+7)} ${fmt(width)} ${fmt(mid)}S-${fmt(width)} ${fmt(mid+depth*.39)} -${fmt(width*.55)} ${fmt(mid)}Q0 ${fmt(mid-15)} ${fmt(width*.45)} ${fmt(mid+5)}`)+trail('#84b1ea',2.7,.86,longWave(-r*.26))+`<circle cx="${fmt(r*.24)}" cy="${fmt(top+depth*.67)}" r="1.8" fill="#f5d9fb"/><circle cx="${fmt(-r*.26)}" cy="${fmt(top+depth*.2)}" r="1.2" fill="#f4e1f8"/>`;break;
-      }
-      case 'midnight_esp':
-        v=trail('#937eb6',2.8,.75,wave(top+depth*.15,depth*.11))+trail('#666597',1.4,.57,wave(top+depth*.59,depth*.13));break;
-      case 'barista_secret':
-        v=trail('#9ee2c1',4.0,.89,longWave(-r*.27))+trail('#2e867c',3.2,.76,longWave(r*.3))+trail('#d2edd0',1.4,.7,wave(top+depth*.56,depth*.16));break;
-      case 'golden_hour':
-        v=trail('#ffe3a5',5.1,.86,wave(top+depth*.26,depth*.12))+trail('#f5ac55',3.2,.84,wave(top+depth*.56,depth*.14))+trail('#ffe2a5',1.5,.73,wave(top+depth*.78,depth*.11));break;
-      case 'aurora_brew':
-        v=trail('#a0efd0',6.3,.84,longWave(-r*.42))+trail('#8ec6ec',5.7,.84,longWave(r*.07))+trail('#d5b0ee',3.8,.83,longWave(r*.36))+trail('#e8f4cf',1.4,.8,longWave(-r*.2));break;
-      case 'the_void':
-        v=trail('#8873bb',3.4,.79,`M-${fmt(width)} ${fmt(top+depth*.19)}Q-${fmt(width*.25)} ${fmt(top+depth*.62)} 0 ${fmt(top+depth*.35)}T${fmt(width)} ${fmt(top+depth*.13)}`)+trail('#b9a4d6',1.3,.66,wave(top+depth*.68,depth*.14));break;
-      default:return '';
+    if(s.id==='aurora_brew'||s.id==='galaxy_brew'){
+      // Absolute positions in vessel space, not a rising animated trail.
+      // A dot appears only after a real liquid surface covers it.
+      const points=s.id==='aurora_brew'?
+        [[-.26,.88,1.45],[.24,.72,1.3],[-.18,.55,1.75],[.27,.36,1.25],[-.27,.21,1.4]]:
+        [[-.29,.79,1.35],[.25,.62,1.65],[-.12,.45,1.25],[.28,.24,1.5]];
+      v=points.map(([x,yy,size],i)=>{
+        const cy=h*yy;
+        return cy>surface+9&&cy<h-6?`<circle data-liquid-star="${i+1}" cx="${fmt(x*r)}" cy="${fmt(cy)}" r="${size}" fill="#fffdf5" opacity="${i%2?.82:.94}"/>`:'';
+      }).join('');
+    }else if(!s.done&&['pour','layer','mix'].includes(s.action)&&['ca_phe_sua_da','iced_matcha'].includes(s.id)){
+      const begin=s.id==='ca_phe_sua_da'?.17:.59;
+      if(s.fill<=begin+.035)return '';
+      const boundary=h*(1-begin*.94),length=Math.min(12,(h-surface)*.2),x=-r*.12,ink=s.id==='ca_phe_sua_da'?'#f2d19c':'#d4e6ae';
+      const q=ease(clamp(s.fraction*2))*(1-ease(clamp((s.fraction-.72)/.28)));
+      if(q<=.015)return '';
+      // Just a small curl at the ingredient boundary during mixing, not a
+      // repeated vertical stripe throughout the finished drink.
+      v=`<path d="M${fmt(x-13)} ${fmt(boundary)}q10 ${fmt(-length)} 18 -${fmt(length*.5)}t13 -${fmt(length*.45)}" stroke="${ink}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="${fmt(.62*q)}"/>`;
     }
-    return `<g data-effect-liquid="${esc(motifs[s.id])}" opacity="${fmt(.4+.6*q)}">${mover(s,'fx-drift',7,0,0,1.5,2,v)}</g>`;
+    return v?`<g data-effect-liquid="${esc(motifs[s.id])}">${v}</g>`:'';
   }
   return Object.freeze({has:id=>ids.has(id),render,liquid,motionAttrs,motifs:Object.freeze(motifs)});
 })();
