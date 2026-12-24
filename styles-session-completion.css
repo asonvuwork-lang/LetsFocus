@@ -24,6 +24,8 @@
 .session-completion.completion-showcase::backdrop { backdrop-filter:none; }
 .session-completion.completion-showcase .completion-drink {
   display:flex; align-items:center; justify-content:center;
+  width:min(100%,525px,60dvh);
+  margin-inline:auto!important;
   height:auto;
   min-height:0;
   aspect-ratio:3/2;
