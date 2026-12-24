@@ -63,6 +63,13 @@
   .session-completion.completion-showcase .completion-drink { max-height:32dvh; }
   .session-completion.completion-showcase .completion-drink .drink-scene { transform:none; }
 }
+/* One composited entrance for the finished art, never a repeating effect.
+   Native actions remain immediately available. Partial or hidden completions
+   are stable; reduced-motion explicitly disables the reveal. */
+.session-completion.completion-showcase[data-showcase-reveal="true"][open] .completion-drink {
+  animation:showcase-arrive .52s cubic-bezier(.2,.7,.25,1) both;
+}
+@keyframes showcase-arrive { from { opacity:.55; transform:translateY(7px) scale(.965); } to { opacity:1; transform:none; } }
 @media(prefers-reduced-motion:reduce) {
-  .session-completion.completion-showcase,.session-completion.completion-showcase .completion-drink { animation:none!important; }
+  .session-completion.completion-showcase,.session-completion.completion-showcase[data-showcase-reveal][open] .completion-drink { animation:none!important; }
 }

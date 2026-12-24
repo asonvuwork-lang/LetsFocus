@@ -3,6 +3,9 @@ const SessionCompletionModule = (() => {
   let active = null;
   const canPresent=()=>typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();
   document.addEventListener?.('letsfocus:writerlost',()=>active?.close(false));
+  // Finish the one-shot purely visual reveal if the tab goes into the
+  // background. Returning never replays it or changes the session state.
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)active?.settleReveal?.();});
   function formatDuration(seconds) {
     const value = Math.max(0, Math.floor(Number(seconds) || 0));
     const hours = Math.floor(value / 3600), minutes = Math.floor(value % 3600 / 60), remainder = value % 60;
@@ -88,7 +91,7 @@ const SessionCompletionModule = (() => {
     dialog.querySelector('[data-action="finish"]').addEventListener('click', () => choose(options.onFinish));
     dialog.addEventListener('cancel', event => { event.preventDefault(); choose(options.onFinish); });
     dialog.addEventListener('keydown', event => event.stopPropagation());
-    document.body.append(dialog); active = {close};
+    document.body.append(dialog); active = {close,settleReveal:()=>dialog.removeAttribute?.('data-showcase-reveal')};
     function reveal() {
       if (closed) return;
       if (!canPresent()) { close(false); return; }
@@ -96,6 +99,7 @@ const SessionCompletionModule = (() => {
       if (typeof XPModule !== 'undefined' && XPModule.isCelebrating?.()) {
         revealTimer = setTimeout(reveal,200); return;
       }
+      if(!document.hidden&&dialog.getAttribute?.('data-brew-finished')==='true')dialog.setAttribute('data-showcase-reveal','true');
       dialog.showModal();
       dialog.querySelector('[data-action="break"]').focus();
     }

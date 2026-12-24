@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-let dialog,source,queued=0,intervals=0,finished=0;
+let dialog,source,queued=0,intervals=0,finished=0;const docEvents={};
 function node(initial={}){
   const attrs={...initial},classes=new Set();
   return {textContent:'',hidden:false,isConnected:true,children:{},listeners:{},appended:[],
     get id(){return attrs.id||'';},set id(v){attrs.id=v;},
     get attributes(){return Object.entries(attrs).map(([name,value])=>({name,value}));},
     classList:{add(name){classes.add(name);},contains:name=>classes.has(name)},
-    setAttribute(k,v){attrs[k]=String(v);},getAttribute:k=>attrs[k]??null,
+    setAttribute(k,v){attrs[k]=String(v);},removeAttribute(k){delete attrs[k];},getAttribute:k=>attrs[k]??null,
     append(n){this.appended.push(n);},focus(){},close(){this.open=false;},remove(){this.isConnected=false;},showModal(){this.open=true;},
     addEventListener(name,fn){this.listeners[name]=fn;},querySelector(name){return this.children[name] ||= node();}
   };
@@ -26,7 +26,7 @@ function artworkSource(rarity,progress,craft=true){
   return root;
 }
 const context=vm.createContext({
-  document:{activeElement:node(),createElement(){return dialog=node();},querySelector:()=>source,getElementById:()=>node(),body:{append(){}}},
+  document:{hidden:false,addEventListener:(k,fn)=>docEvents[k]=fn,activeElement:node(),createElement(){return dialog=node();},querySelector:()=>source,getElementById:()=>node(),body:{append(){}}},
   DrinkCraftProfiles:{aurora_brew:{name:'Aurora Brew'}},
   Date:{now:()=>0},setTimeout(){queued++;return 1;},clearTimeout(){},setInterval(){intervals++;return 1;},clearInterval(){},
   localStorage:{getItem(){throw Error('completion must be purely presentational');},setItem(){throw Error('completion must not write storage');}}
@@ -38,6 +38,9 @@ for(const rarity of ['rare','epic','legendary']){
   assert(dialog.open);assert(dialog.classList.contains('completion-showcase'));
   assert.equal(dialog.getAttribute('data-rarity'),rarity);
   assert.equal(dialog.getAttribute('data-brew-finished'),'true');
+  assert.equal(dialog.getAttribute('data-showcase-reveal'),'true');
+  context.document.hidden=true;docEvents.visibilitychange();assert.equal(dialog.getAttribute('data-showcase-reveal'),null);
+  context.document.hidden=false;docEvents.visibilitychange();assert.equal(dialog.getAttribute('data-showcase-reveal'),null,'return never replays the artwork entrance');
   assert.equal(dialog.querySelector('.completion-rarity').textContent,rarity[0].toUpperCase()+rarity.slice(1)+' · Aurora Brew');
   assert.equal(dialog.querySelector('.completion-rarity').hidden,false);
   assert.equal(dialog.querySelector('.completion-eyebrow').textContent,'Your finished creation');
@@ -52,7 +55,7 @@ for(const rarity of ['rare','epic','legendary']){
   dialog.querySelector('[data-action="finish"]').listeners.click();
 }
 source=artworkSource('legendary',52);api.show({focusedSeconds:8,goalComplete:true});
-assert(dialog.classList.contains('completion-showcase'));assert.equal(dialog.getAttribute('data-brew-finished'),'false');
+assert(dialog.classList.contains('completion-showcase'));assert.equal(dialog.getAttribute('data-brew-finished'),'false');assert.equal(dialog.getAttribute('data-showcase-reveal'),null);
 assert.notEqual(dialog.querySelector('.completion-eyebrow').textContent,'Your finished creation','partial goal never fabricates a completed drink');
 for(const config of [['base',100,true],['common',100,true],['uncommon',100,true],['legendary',100,false]]){
   source=artworkSource(...config);api.show({});
@@ -64,4 +67,5 @@ const css=fs.readFileSync('styles-session-completion.css','utf8');
 assert.match(css,/session-completion\.completion-showcase[^}]*width:min\(680px/);
 assert.match(css,/completion-showcase \.completion-drink svg \* \{[^}]*animation:none!important/);
 assert.match(css,/prefers-reduced-motion:reduce/);
+assert.match(css,/animation:showcase-arrive \.52s/);
 console.log('Rarity completion: full vs partial, badge, accessible cloned namespaced SVG references, unchanged low/custom, no new timers or reward writes.');
