@@ -418,7 +418,7 @@ const DrinkModule = (function () {
   function pickDrinkForGoal(goalCategoryName) {
     if (goalCategoryName && typeof CategoriesModule !== 'undefined') {
       const drink = CategoriesModule.getDrink(goalCategoryName);
-      if (drink && (DRINKS[drink] || SHOP_ID_TO_VISUAL[drink])) return drink;
+      if (typeof drink==='string'&&(Object.hasOwn(DRINKS,drink)||Object.hasOwn(SHOP_ID_TO_VISUAL,drink))) return drink;
     }
     // No category or no mapping — pick a truly random drink
     return DRINK_KEYS[Math.floor(Math.random() * DRINK_KEYS.length)];
@@ -432,7 +432,7 @@ const DrinkModule = (function () {
     // Normalize old visual aliases and Random to an actual catalog recipe. A
     // malformed legacy selection gets a free house recipe, never a locked ID.
     if(typeof drinkKey==='string'&&drinkKey.startsWith('_'))drinkKey=Object.keys(SHOP_ID_TO_VISUAL).find(id=>SHOP_ID_TO_VISUAL[id]===drinkKey)||'☕ Coffee';
-    if(drinkKey==='🎲 Random'||(!DRINKS[drinkKey]&&!SHOP_ID_TO_VISUAL[drinkKey]))drinkKey=DRINK_KEYS[Math.floor(Math.random()*DRINK_KEYS.length)];
+    if(typeof drinkKey!=='string'||drinkKey==='🎲 Random'||(!Object.hasOwn(DRINKS,drinkKey)&&!Object.hasOwn(SHOP_ID_TO_VISUAL,drinkKey)))drinkKey=DRINK_KEYS[Math.floor(Math.random()*DRINK_KEYS.length)];
     currentDrinkId = drinkKey;
     // If key is a shop ID rather than an emoji key, map to the visual DRINKS entry
     const visualKey = DRINKS[drinkKey] ? drinkKey : (SHOP_ID_TO_VISUAL[drinkKey] || DRINK_KEYS[Math.floor(Math.random() * DRINK_KEYS.length)]);
