@@ -111,3 +111,48 @@ a.equal(JSON.parse(storage.getItem('letsfocus_shop')).bean_balance,210);
 a.equal(storage.getItem('letsfocus_beans'),'210');
 rejectValue('letsfocus_shop',{bean_balance:-1});rejectValue('letsfocus_shop',{bean_balance:null});rejectValue('letsfocus_shop',{bean_balance:'210'});
 console.log('Wallet backups: canonical balance, stale legacy mirror, legacy partial backups and explicit beans import remain compatible.');
+
+// Regression: malformed prior data + failed persistent rollback can leave
+// syntactically valid but mixed live values. The durable raw marker must gate reboot.
+function interruptedFixture(){
+  const raw=new Map([['goals','not-json'],['letsfocus_stats','{"totalSeconds":100}']]);
+  let armed=false,blocked=false;
+  const storage={
+    getItem:key=>raw.get(key)??null,
+    setItem(key,value){
+      if(armed&&key==='letsfocus_stats')blocked=true;
+      if(blocked)throw Error('persistent quota');
+      raw.set(key,String(value));
+    },
+    removeItem:key=>raw.delete(key),
+    get length(){return raw.size;},key:i=>[...raw.keys()][i]
+  };
+  function reboot(){const ctx={localStorage:storage,TextEncoder};vm.createContext(ctx);vm.runInContext(fs.readFileSync('script-cloud.js','utf8')+';this.api=CloudSaveModule;',ctx);return ctx.api;}
+  return {raw,reboot,arm(){armed=true;},unblock(){armed=blocked=false;}};
+}
+const interrupted=interruptedFixture();let repair=interrupted.reboot();
+const chosenBackup='{"goals":[{"text":"new goal"}],"stats":{"totalSeconds":200}}';
+interrupted.arm();a.throws(()=>repair.importBackupText(chosenBackup),/Recovery data is saved/);
+a.equal(JSON.parse(interrupted.raw.get('goals'))[0].text,'new goal');
+a.equal(JSON.parse(interrupted.raw.get('letsfocus_stats')).totalSeconds,100);
+const marker=JSON.parse(interrupted.raw.get('letsfocus_restore_pending_v1'));
+a.equal(marker.rawRecovery,true);a(marker.repairKeys.includes('goals'));a(marker.repairKeys.includes('letsfocus_stats'));
+a.equal(JSON.parse(interrupted.raw.get(marker.quarantineKey)).data.goals,'not-json');
+repair=interrupted.reboot();a.equal(repair.invalidKeys().length,0,'partial live values can all parse');a.equal(repair.requiresRecovery(),true,'reboot remains recovery-only');a.equal(repair.hasRecoveryCopy(),false,'invalid pending marker is not a valid previous backup');
+a.equal(JSON.parse(repair.rawRecoveryArchive().recovery[marker.quarantineKey]).data.goals,'not-json');
+interrupted.unblock();
+a.throws(()=>repair.importBackupText('{"goals":[{"text":"new goal"}]}'),/all data affected/);
+a.equal(repair.requiresRecovery(),true);
+repair.importBackupText(chosenBackup);
+a.equal(JSON.parse(interrupted.raw.get('letsfocus_stats')).totalSeconds,200);
+a.equal(repair.requiresRecovery(),false);a.equal(repair.hasRecoveryCopy(),false,'mixed data was not promoted as a good copy');
+a.equal(JSON.parse(interrupted.raw.get(marker.quarantineKey)).data.goals,'not-json');
+
+// The same failure while recovering a prior valid copy keeps that copy intact.
+const direct=interruptedFixture();let directApi=direct.reboot();
+direct.raw.set('goals','[{"text":"good old goal"}]');const good=JSON.stringify(directApi.capture());direct.raw.set('letsfocus_cloud_recovery',good);
+direct.raw.set('goals','not-json');direct.raw.set('letsfocus_stats','{"totalSeconds":300}');
+direct.arm();a.throws(()=>directApi.recoverPrevious(),/Recovery data is saved/);
+directApi=direct.reboot();a.equal(directApi.requiresRecovery(),true);a.equal(directApi.hasRecoveryCopy(),true);a.equal(direct.raw.get('letsfocus_cloud_recovery'),good);
+direct.unblock();directApi.recoverPrevious();a.equal(directApi.requiresRecovery(),false);a.equal(direct.raw.get('letsfocus_cloud_recovery'),good);a.equal(JSON.parse(direct.raw.get('goals'))[0].text,'good old goal');a.equal(JSON.parse(direct.raw.get('letsfocus_stats')).totalSeconds,100);
+console.log('Interrupted corrupt restore: persistent rollback failure gates reboot, raw bytes stay available, incomplete retry rejected, successful repair clears gate and prior recovery survives.');

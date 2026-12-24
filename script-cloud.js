@@ -125,13 +125,13 @@ const CloudSaveModule = (() => {
   function preserveRaw(prefix,raw){
     let key=prefix,index=0;
     while(localStorage.getItem(key)!==null){
-      if(localStorage.getItem(key)===raw)return;
+      if(localStorage.getItem(key)===raw)return key;
       key=prefix+'_'+Date.now()+'_'+(++index);
     }
-    localStorage.setItem(key,raw);
+    localStorage.setItem(key,raw);return key;
   }
   function quarantine(snapshot){
-    try{preserveRaw(quarantinePrefix,JSON.stringify(snapshot));}
+    try{return preserveRaw(quarantinePrefix,JSON.stringify(snapshot));}
     catch(_){throw new Error('Could not preserve the damaged browser data. Download raw recovery data and free browser storage before trying again.');}
   }
   function finalizePendingRecovery(){
@@ -158,7 +158,7 @@ const CloudSaveModule = (() => {
   }
   function requiresRecovery(){return localStorage.getItem(pendingRecoveryKey)!==null;}
   function hasRecoveryCopy(){
-    try{return [pendingRecoveryKey,recoveryKey].some(key=>localStorage.getItem(key)!==null);}catch(_){return false;}
+    try{readRecovery();return true;}catch(_){return false;}
   }
   function rawRecoveryArchive(){
     const saved={};
@@ -171,44 +171,66 @@ const CloudSaveModule = (() => {
     }
     return {version:1,current:rawSnapshot(),recovery:saved};
   }
-  function restore(payload,keepRecovery){
+  function isUsablePending(raw){
+    if(raw===null)return false;
+    try{validate(JSON.parse(raw));return true;}catch(_){return false;}
+  }
+  function interruptedRepairKeys(raw){
+    if(raw===null||isUsablePending(raw))return [];
+    try{
+      const marker=JSON.parse(raw);
+      if(marker.rawRecovery===true&&Array.isArray(marker.repairKeys)&&marker.repairKeys.every(key=>Object.hasOwn(types,key)))return marker.repairKeys;
+    }catch(_){}
+    // Unknown older/damaged markers require a complete repair, not a partial import.
+    return Object.keys(types);
+  }
+  function restore(payload,keepRecovery,providedKeys=Object.keys(types)){
     const target=validate(normalizeWallet(validate(payload)));
-    const previous=rawSnapshot();
+    const previous=rawSnapshot(),pending=localStorage.getItem(pendingRecoveryKey);
+    const pendingUsable=isUsablePending(pending),rawPending=pending!==null&&!pendingUsable;
+    if(!keepRecovery&&pendingUsable)throw new Error('A previous restore did not finish. Recover the previous browser copy before importing another backup.');
+    if(!keepRecovery&&rawPending&&interruptedRepairKeys(pending).some(key=>!providedKeys.includes(key)))throw new Error('This backup does not replace all data affected by the interrupted restore. Choose the complete backup used earlier or recover the previous browser copy.');
     let validPrevious=null;
-    try{validPrevious=validate(canonicalSnapshot(previous));}catch(_){}
-    if(!validPrevious)quarantine(previous);
-    // A second, temporary key protects the older recovery copy while applying
-    // a different backup. A failed restore must not replace that older copy.
-    let pendingWritten=false;
-    if(!keepRecovery&&validPrevious){
-      const raw=JSON.stringify(validPrevious),pending=localStorage.getItem(pendingRecoveryKey);
-      if(pending!==null){
-        let usable=true;try{validate(JSON.parse(pending));}catch(_){usable=false;}
-        if(usable)throw new Error('A previous restore did not finish. Recover the previous browser copy before importing another backup.');
-        preserveRaw(quarantinePrefix,pending);localStorage.removeItem(pendingRecoveryKey);
-      }
-      localStorage.setItem(pendingRecoveryKey,raw);pendingWritten=true;
+    // Structurally valid values may still be previous partial writes; do not
+    // promote them into a good recovery copy while a raw marker is unresolved.
+    if(!rawPending)try{validPrevious=validate(canonicalSnapshot(previous));}catch(_){}
+    const promote=!keepRecovery&&!!validPrevious;
+    let newMarker=false;
+    if(promote){
+      localStorage.setItem(pendingRecoveryKey,JSON.stringify(validPrevious));newMarker=true;
+    }else if(!pendingUsable){
+      // Even malformed current data (and recover-previous retries) needs a
+      // durable pre-mutation marker. Otherwise failed rollback could leave a
+      // syntactically valid mixture of old/new keys that boots as healthy.
+      const quarantineKey=quarantine(previous);
+      const repairKeys=[...new Set([...interruptedRepairKeys(pending),...Object.keys(types).filter(key=>previous.data[key]!==target.data[key])])];
+      localStorage.setItem(pendingRecoveryKey,JSON.stringify({version:1,rawRecovery:true,quarantineKey,repairKeys}));
+      newMarker=pending===null;
+    }else if(!validPrevious){
+      quarantine(previous);
     }
     try{
       restoreBytes(target);
-      if(pendingWritten)localStorage.setItem(recoveryKey,JSON.stringify(validPrevious));
+      if(promote)localStorage.setItem(recoveryKey,JSON.stringify(validPrevious));
     }catch(error){
       const restored=rollback(previous);
-      if(restored&&pendingWritten)try{localStorage.removeItem(pendingRecoveryKey);}catch(_){}
+      // An earlier interrupted transaction remains unresolved, even if this
+      // attempt returned exactly to its pre-attempt (potentially mixed) state.
+      if(restored&&newMarker)try{localStorage.removeItem(pendingRecoveryKey);}catch(_){}
       throw new Error(restored?'Restore failed. Your previous data was retained.':'Restore failed. Recovery data is saved on this device. Free storage and use Recover previous browser copy or download raw recovery data.');
     }
-    if(pendingWritten)try{localStorage.removeItem(pendingRecoveryKey);}catch(_){}
-    else if(!keepRecovery)finalizePendingRecovery();
+    if(promote)try{localStorage.removeItem(pendingRecoveryKey);}catch(_){}
+    else finalizePendingRecovery();
   }
   function apply(payload){restore(payload,false);}
-  function recoverPrevious(){restore(readRecovery(),true);finalizePendingRecovery();}
+  function recoverPrevious(){restore(readRecovery(),true);}
   function importBackupText(text){
     if(typeof text!=='string'||new TextEncoder().encode(text).length>maxBytes)throw new Error('This backup is too large.');
     const backup=JSON.parse(text);bounded(backup);if(!object(backup))invalid();
     const names={goals:'goals',categories:'letsfocus_categories_v2',stats:'letsfocus_stats',xp:'letsfocus_xp',volumes:'letsfocus_volumes',shop:'letsfocus_shop',shelf:'letsfocus_shelf',beans:'letsfocus_beans',notes:'letsfocus_session_notes'};
-    const next=canonicalSnapshot(rawSnapshot());let found=false;
-    for(const [name,key] of Object.entries(names))if(Object.hasOwn(backup,name)){validateValue(key,backup[name]);next.data[key]=JSON.stringify(backup[name]);found=true;}
-    if(!found)throw new Error('This file contains no supported backup data.');
+    const next=canonicalSnapshot(rawSnapshot()),providedKeys=[];
+    for(const [name,key] of Object.entries(names))if(Object.hasOwn(backup,name)){validateValue(key,backup[name]);next.data[key]=JSON.stringify(backup[name]);providedKeys.push(key);}
+    if(!providedKeys.length)throw new Error('This file contains no supported backup data.');
     // Partial old backups retain all untouched fields; refuse to silently discard
     // a damaged field that the selected backup does not actually replace.
     const remaining=Object.keys(types).filter(key=>{
@@ -216,7 +238,7 @@ const CloudSaveModule = (() => {
       try{validateValue(key,JSON.parse(next.data[key]));return false;}catch(_){return true;}
     });
     if(remaining.length)throw new Error('This backup does not replace all damaged data. Choose a complete backup or recover the previous browser copy.');
-    apply(next);
+    restore(next,false,providedKeys);
   }
   function assertCurrent(id,stamp){if(SupabaseModule.uid()!==id||generation!==stamp)throw new Error('Your account changed. Reopen Account to continue.');}
   function mount(parent){

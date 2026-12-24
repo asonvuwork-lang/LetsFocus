@@ -406,11 +406,18 @@ document.addEventListener('letsfocus:ready', function() {
   function refreshAfterRestore(message){
     showCustomAlert(message+' Refreshing…');setTimeout(()=>location.reload(),1200);
   }
+  async function showBackupError(err,fallback){
+    await showCustomAlert('❌ '+(err.message||fallback));
+    // Block the normal feature modules immediately if a failed rollback left
+    // a pending restore. The recovery-only startup must own all subsequent writes.
+    try{if(CloudSaveModule.requiresRecovery()&&!recoveryMode)location.reload();}
+    catch(_){if(!recoveryMode)location.reload();}
+  }
   async function recoverBrowser(){
     if(sessionBlocksRestore()){showCustomAlert('Finish or discard your saved focus session before recovering.');return;}
     if(!await showConfirm('Recover the previous browser copy? This replaces included study data. The saved recovery copy is kept. Close other LetsFocus tabs first.'))return;
     try { CloudSaveModule.recoverPrevious(); refreshAfterRestore('Previous browser copy recovered.'); }
-    catch(err){showCustomAlert('❌ '+(err.message||'Could not recover browser data.'));}
+    catch(err){await showBackupError(err,'Could not recover browser data.');}
   }
   recoverButton?.addEventListener('click',recoverBrowser);
   document.getElementById('importBtn')?.addEventListener('click', () => importInput?.click());
@@ -425,7 +432,7 @@ document.addEventListener('letsfocus:ready', function() {
       CloudSaveModule.importBackupText(text);
       refreshAfterRestore('✅ Import successful!');
     } catch(err) {
-      showCustomAlert('❌ '+(err.message||'Invalid backup file. Please check the file and try again.'));
+      await showBackupError(err,'Invalid backup file. Please check the file and try again.');
     } finally {e.target.value = '';}
   });
 
