@@ -53,16 +53,39 @@ assert.equal(staticGeometry(craft.render(45,'house','same',{reducedMotion:true})
              staticGeometry(craft.render(60,'house','same',{reducedMotion:true})),'reduced-motion stage still remains static within the stage');
 assert.notEqual(craft.render(45,'house','same'),craft.render(60,'house','same'),'standard mode advances geometry during steam');
 assert(!/Date\.now|requestAnimationFrame|setTimeout|localStorage|sessionStorage|fetch\(/.test(read('script-latte-craft.js')),'renderer has no independent clock or storage/network effects');
+// Decorative phases are natural active seconds, not a function of session duration.
+const streamBlock=svg=>svg.match(/<g data-action="espresso-extraction"[\s\S]*?<\/g>/)?.[0];
+const steamBlock=svg=>svg.match(/<g data-action="steam"[^>]*>[\s\S]*?<\/g>/)?.[0];
+const swirlAngle=svg=>svg.match(/scale\(1 \.29\) rotate\(([^)]+)\)/)?.[1];
+const frameAt=(p,t,reducedMotion=false)=>craft.render(p,'mastercraft','cadence',{phaseSeconds:t,reducedMotion});
+assert.notEqual(streamBlock(frameAt(25,0)),streamBlock(frameAt(25,.34)),'espresso droplets move across a .68-second transit even at fixed study progress');
+assert.equal(streamBlock(frameAt(25,0)),streamBlock(frameAt(25,.68)),'one natural espresso droplet cycle');
+assert.notEqual(steamBlock(frameAt(52,0)),steamBlock(frameAt(52,1.25)),'steam rises during a 2.5-second cycle at fixed progress');
+assert.equal(steamBlock(frameAt(52,0)),steamBlock(frameAt(52,2.5)),'vapour completes a cycle in 2.5 seconds');
+assert.equal(swirlAngle(frameAt(52,0)),'0');assert.equal(swirlAngle(frameAt(52,.7)),'90');assert.equal(swirlAngle(frameAt(52,2.8)),'0');
+assert.equal(frameAt(52,0,true),frameAt(52,10,true),'reduced-motion rendering ignores decorative phase completely');
+const liquidLayer=svg=>svg.match(/<g data-layer="espresso-milk"[\s\S]*?<\/g>/)?.[0];
+const cupTransform=svg=>svg.match(/data-object="latte-cup" transform="([^"]+)"/)?.[1];
+assert.equal(liquidLayer(frameAt(25,0)),liquidLayer(frameAt(25,600)),'coffee volume does not advance with 600 decorative seconds');
+assert.equal(liquidLayer(frameAt(71,0)),liquidLayer(frameAt(71,600)),'milk volume does not advance with 600 decorative seconds');
+assert.equal(cupTransform(frameAt(87,0)),cupTransform(frameAt(87,600)),'cup position and art phase remain authoritative progress geometry');
+const visualClock=craft.createMotionClock();
+visualClock.tick(0);visualClock.tick(100);visualClock.tick(200);
+assert(Math.abs(visualClock.seconds()-.2)<1e-9);
+visualClock.freeze();visualClock.tick(900000);assert(Math.abs(visualClock.seconds()-.2)<1e-9,'tab hidden time not credited to visual phase');
+visualClock.tick(900050);assert(Math.abs(visualClock.seconds()-.25)<1e-9);
+visualClock.reset();assert.equal(visualClock.seconds(),0);
+
 
 // Demo clock supports pause/resume and authoritative seek/reset without drift.
 const demo=createLattePreviewClock(10000);
 demo.play();demo.tick(100);demo.tick(2600);assert.equal(demo.state().progress,25);
-demo.pause();demo.tick(8000);assert.equal(demo.state().progress,25);
-demo.play();demo.tick(10000);assert.equal(demo.state().progress,25,'resume holds first frame');demo.tick(11000);assert.equal(demo.state().progress,35);
+demo.pause();demo.tick(8000);assert.equal(demo.state().progress,25);assert.equal(demo.state().phaseSeconds,2.5);
+demo.play();demo.tick(10000);assert.equal(demo.state().progress,25,'resume holds first frame');assert.equal(demo.state().phaseSeconds,2.5);demo.tick(11000);assert.equal(demo.state().progress,35);
 demo.seek(12);assert.equal(demo.state().progress,12);assert(!demo.state().playing);
 demo.play();demo.tick(15000);demo.tick(26000);assert.equal(demo.state().progress,100);assert(!demo.state().playing);
 demo.restart();assert.equal(demo.state().progress,0);assert(!demo.state().playing);
-demo.seek(92);demo.seek(8);assert.equal(demo.state().progress,8);
+demo.seek(92);demo.seek(8);assert.equal(demo.state().progress,8);assert.equal(demo.state().phaseSeconds,.8);
 const html=read('latte-studio.html');
 assert(html.includes("connect-src 'none'"));
 assert(!/src="https?:|href="https?:|script-timer\.js|script-shop\.js|script-main\.js/.test(html));
@@ -71,31 +94,49 @@ assert(!/\b(?:localStorage|sessionStorage)\s*\.\s*(?:getItem|setItem|removeItem|
 
 // The normal DrinkModule should select staged rendering ONLY for the real Latte ID;
 // other drinks and compact shop card still use their existing rendering paths.
-let frameId=0,now=0;const frames=new Map(),nodes=new Map();
+let frameId=0,now=0;const frames=new Map(),nodes=new Map(),events={};
 const make=()=>{const classes=new Set();return {innerHTML:'',textContent:'',style:{},dataset:{},offsetWidth:1,
  classList:{add(...cs){cs.forEach(v=>classes.add(v));},remove(...cs){cs.forEach(v=>classes.delete(v));},contains:k=>classes.has(k)},remove(){nodes.delete(this.id);},setAttribute(){},removeAttribute(){}};};
-const scene=make();scene.parentElement=make();nodes.set('drinkScene',scene);nodes.set('drinkProgressLabel',make());
-const ctx=vm.createContext({Date,Math,console,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),matchMedia:()=>({matches:false}),
- document:{getElementById:id=>nodes.get(id),createElement:make,head:{appendChild:e=>nodes.set(e.id,e)}},
+const scene=make();scene.parentElement=make();nodes.set('drinkScene',scene);nodes.set('drinkProgressLabel',make());nodes.set('timerPage',make());
+const document={hidden:false,getElementById:id=>nodes.get(id),createElement:make,head:{appendChild:e=>nodes.set(e.id,e)},querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn};
+const motionQuery={matches:false,addEventListener:(_k,fn)=>events.motion=fn};
+const ctx=vm.createContext({Date,Math,console,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),matchMedia:()=>motionQuery,document,window:{addEventListener:(k,fn)=>events[k]=fn},
  ShopModule:{getOwned:()=>({equipment:['espresso_machine','steam_wand']})}});
 vm.runInContext(read('script-drink-recipes.js'),ctx);vm.runInContext(read('script-latte-craft.js'),ctx);
-vm.runInContext(read('script-drink.js').replace('return { init, onSessionStart','return { audit:{setDrink,getProgress:()=>({currentPct,visualPct})},init,onSessionStart'),ctx);
-const api=vm.runInContext('DrinkModule',ctx),a=api.audit;
-function frame(){const callbacks=[...frames.values()];frames.clear();now+=16;callbacks.forEach(fn=>fn(now));}
-function settle(){let i=0;while(frames.size&&i++<500)frame();assert.equal(frames.size,0);}
+vm.runInContext(read('script-drink.js').replace('return { init, onSessionStart','return { audit:{setDrink,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),ctx);
+const api=vm.runInContext('DrinkModule',ctx),a=api.audit;api.init();
+function frame(ms=16){const callbacks=[...frames.values()];frames.clear();now+=ms;callbacks.forEach(fn=>fn(now));}
+function advance(ms){for(let i=0;i<Math.ceil(ms/16);i++)frame();}
+function settleTarget(){let i=0;while(Math.abs(a.getProgress().visualPct-a.getProgress().currentPct)>.001&&i++<500)frame();assert(Math.abs(a.getProgress().visualPct-a.getProgress().currentPct)<=.001);assert.equal(frames.size,1,'one live Latte visual loop remains at settled progress');}
 a.setDrink('latte');const initial=scene.innerHTML;
 assert(initial.includes('data-latte-craft="true"'));assert(scene.classList.contains('latte-craft-scene'));assert(scene.parentElement.classList.contains('latte-craft-row'));assert(initial.includes('data-tier="mastercraft"'));
-api.onProgressUpdate(28);assert.equal(frames.size,1);frame();frame();
-const paused=scene.innerHTML;api.setPlaybackState({running:false,brewing:true});assert.equal(frames.size,0);
-api.onProgressUpdate(51);assert.equal(scene.innerHTML,paused,'paused brew receives new target without moving');
-api.setPlaybackState({running:true,brewing:true});assert.equal(scene.innerHTML,paused,'resume preserves visible frame until next animation frame');settle();
+api.onProgressUpdate(28);assert.equal(frames.size,1);advance(150);
+const paused=scene.innerHTML,pausePhase=a.getProgress().phase;api.setPlaybackState({running:false,brewing:true});assert.equal(frames.size,0);
+advance(1200);api.onProgressUpdate(51);assert.equal(scene.innerHTML,paused,'paused brew receives new target without moving');assert.equal(a.getProgress().phase,pausePhase);
+api.setPlaybackState({running:true,brewing:true});assert.equal(scene.innerHTML,paused,'resume preserves visible frame until next animation frame');
+frame();assert.equal(a.getProgress().phase,pausePhase,'first resumed frame has no elapsed-time jump');settleTarget();
 assert(scene.innerHTML.includes('data-stage="steam"'));
-api.setPlaybackState({running:true,brewing:false});const breakFrame=scene.innerHTML;api.onProgressUpdate(64);assert.equal(scene.innerHTML,breakFrame);assert.equal(frames.size,0);
-api.setPlaybackState({running:true,brewing:true});settle();assert(scene.innerHTML.includes('data-stage="pour"'));
-api.onProgressUpdate(0);assert.equal(scene.innerHTML,initial,'reset returns deterministic initial scene immediately');assert.equal(frames.size,0);
+const beforeSteam=scene.innerHTML, beforePhase=a.getProgress().phase;advance(720);assert(a.getProgress().phase>beforePhase+.55);assert.notEqual(scene.innerHTML,beforeSteam,'active microfoam moves without a new focus-progress tick');
+api.setPlaybackState({running:true,brewing:false});const breakFrame=scene.innerHTML;const breakPhase=a.getProgress().phase;
+api.onProgressUpdate(64);advance(1000);assert.equal(scene.innerHTML,breakFrame);assert.equal(a.getProgress().phase,breakPhase);assert.equal(frames.size,0);
+api.setPlaybackState({running:true,brewing:true});settleTarget();assert(scene.innerHTML.includes('data-stage="pour"'));
+
+// Simulate hidden document, long background wait, and timer-page switch.
+document.hidden=true;events.visibilitychange();const hidden=scene.innerHTML,hiddenPhase=a.getProgress().phase;
+assert.equal(frames.size,0);api.onProgressUpdate(74);now+=60000;assert.equal(scene.innerHTML,hidden);assert.equal(a.getProgress().phase,hiddenPhase);
+document.hidden=false;events.visibilitychange();frame();assert.equal(a.getProgress().phase,hiddenPhase);settleTarget();
+nodes.get('timerPage').classList.add('hidden');frame();assert.equal(frames.size,0);const hiddenPage=scene.innerHTML,hiddenPagePhase=a.getProgress().phase;
+api.onProgressUpdate(78);advance(300);assert.equal(scene.innerHTML,hiddenPage);assert.equal(a.getProgress().phase,hiddenPagePhase);
+nodes.get('timerPage').classList.remove('hidden');api.setPlaybackState({running:true,brewing:true});settleTarget();
+
+// Reduced motion cancels the decorative clock, preserving meaningful stage stills.
+motionQuery.matches=true;events.motion();assert.equal(frames.size,0);const stillPhase=a.getProgress().phase;
+api.onProgressUpdate(79);advance(1000);assert.equal(a.getProgress().phase,stillPhase);assert(scene.innerHTML.includes('data-reduced-motion="true"'));
+motionQuery.matches=false;events.motion();assert.equal(frames.size,1);settleTarget();
+api.onProgressUpdate(0);assert.equal(scene.innerHTML,initial,'reset returns deterministic initial scene immediately');assert.equal(a.getProgress().phase,0);assert.equal(frames.size,0);
 api.onProgressUpdate(100);assert(scene.innerHTML.includes('data-progress="100"'));assert.equal(frames.size,0);
 assert.equal(api.getCurrentDrinkInfo().drinkKey,'latte');assert.equal(api.getCurrentDrinkInfo().tier,'mastercraft');
 assert(!api.generateShopCupSVG('latte',100,'shop').includes('data-latte-craft'),'shop card remains existing still-life');
 a.setDrink('latte');api.onProgressUpdate(31);assert.equal(frames.size,1);a.setDrink('boba');assert.equal(frames.size,0);assert(!scene.innerHTML.includes('data-latte-craft'));assert(!scene.classList.contains('latte-craft-scene'));assert(!scene.parentElement.classList.contains('latte-craft-row'));
 a.setDrink('matcha_latte');assert(!scene.innerHTML.includes('data-latte-craft'),'other latte-named recipes retain their current renderer');
-console.log(`Latte stagecraft passed: ${renders} deterministic namespaced SVGs, boundaries, reduced-motion, demo clock, live timer facade pause/resume/break/reset/swap, equipment tier and shop isolation.`);
+console.log(`Latte stagecraft passed: ${renders} deterministic namespaced SVGs, boundaries, natural .68s/2.5s/2.8s active motion, reduced-motion, demo clock, live timer facade pause/resume/Pomodoro-break/hidden/reset/swap, equipment tier and shop isolation.`);

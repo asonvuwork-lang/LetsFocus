@@ -17,6 +17,19 @@ const LatteCraft = (() => {
   const mix = (a,b,t) => a+(b-a)*t;
   const fmt = v => Number(v.toFixed(2));
   const cycle = v => v-Math.floor(v);
+  const cleanSeconds = value => Number.isFinite(Number(value)) ? Math.max(0,Number(value)) : 0;
+  // A visual clock never advances itself. Only a displayed, active frame may tick it.
+  function createMotionClock(initialSeconds=0){
+    let seconds=cleanSeconds(initialSeconds),last=null;
+    function tick(now){
+      if(!Number.isFinite(now)||(last!==null&&now<last))return seconds;
+      if(last!==null)seconds+=Math.min(250,now-last)/1000;
+      last=now;return seconds;
+    }
+    function freeze(){last=null;return seconds;}
+    function reset(value=0){seconds=cleanSeconds(value);last=null;return seconds;}
+    return {tick,freeze,reset,seconds:()=>seconds};
+  }
   const colour = (a,b,t) => '#' + [0,2,4].map(i=>Math.round(mix(parseInt(a.slice(i,i+2),16),parseInt(b.slice(i,i+2),16),t)).toString(16).padStart(2,'0')).join('');
   const xml = value => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const safeNs = value => 'lc_'+String(value??'live').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40);
@@ -56,7 +69,7 @@ const LatteCraft = (() => {
   }
   function steam(s,x,y,scale=1,amount=1) {
     if(amount<=0)return '';
-    const progress=s.reduced?.35:s.p*.46;
+    const progress=s.reduced?.35:s.phaseSeconds/2.5;
     return `<g data-action="steam" transform="translate(${fmt(x)} ${fmt(y)}) scale(${scale})" fill="none" stroke="#fff9eb" stroke-linecap="round">${[0,1,2].map((_,i)=>{
       const f=s.reduced?.35:cycle(progress+i*.29), a=amount*(s.reduced?.65:Math.sin(Math.PI*f))*.67;
       const dx=(i-1)*12+Math.sin(f*Math.PI*2+i)*4,dy=-f*9;
@@ -162,12 +175,12 @@ const LatteCraft = (() => {
   function espressoStreams(s,targetX,targetY) {
     const p=s.p,opacity=eased(phase(p,14,18))*(1-eased(phase(p,39,42)));
     if(opacity<=0)return '';
-    const extracted=phase(p,14,42),continuous=eased(phase(p,21,27))*(1-eased(phase(p,35,41)));
+    const continuous=eased(phase(p,21,27))*(1-eased(phase(p,35,41)));
     return `<g data-action="espresso-extraction" opacity="${fmt(opacity)}" fill="#693619" stroke-linecap="round">${[119,135].map((x,i)=>{
       const endX=targetX+(i?7:-7);
       const stream=`<path d="M${x} 109 Q${fmt(mix(x,endX,.3))} ${fmt(mix(109,targetY,.5))} ${fmt(endX)} ${fmt(targetY)}" stroke="#633116" stroke-width="${fmt(1+continuous*2)}" fill="none" opacity="${fmt(continuous*.9)}"/><path d="M${x+.65} 111 Q${fmt(mix(x,endX,.4)+.65)} ${fmt(mix(111,targetY,.55))} ${fmt(endX+.65)} ${fmt(targetY-1)}" stroke="#c38346" stroke-width=".8" fill="none" opacity="${fmt(continuous*.86)}"/>`;
       const drops=Array.from({length:4},(_,j)=>{
-        const t=s.reduced?(.15+j*.22):cycle(extracted*43+j/4+i*.12);
+        const t=s.reduced?(.15+j*.22):cycle(s.phaseSeconds/.68+j/4+i*.12);
         const a=Math.sin(Math.PI*t),dx=mix(x,endX,t),dy=mix(110,targetY,t);
         return `<ellipse cx="${fmt(dx)}" cy="${fmt(dy)}" rx="${fmt(1.4+a*.66)}" ry="${fmt(1.7+a*2.2)}" opacity="${fmt(a*(1-continuous*.64))}"/><ellipse cx="${fmt(dx-.35)}" cy="${fmt(dy-.6)}" rx=".45" ry=".8" fill="#e4ab70" opacity="${fmt(a*.66)}"/>`;
       }).join('');
@@ -175,7 +188,7 @@ const LatteCraft = (() => {
     }).join('')}</g>`;
   }
   function pitcher(s,n,pose,opacity) {
-    const swirl=s.reduced?0:s.p*17;
+    const swirl=s.reduced?0:cycle(s.phaseSeconds/2.8)*360;
     const milkLeft=1-s.milk*.98;
     const surfaceY=fmt(-25+(1-milkLeft)*7);
     const spinOpacity=fmt(s.steamed*(.45+milkLeft*.4));
@@ -204,6 +217,9 @@ const LatteCraft = (() => {
     const bounds=STAGES[actual.index];
     const snapshot=actual.reduced&&actual.p>0&&!actual.done?mix(bounds.start,bounds.end,.64):actual.p;
     const s=resolve(snapshot,actual.tier,actual.reduced),p=s.p;
+    // Progress determines geometry/volume/art. A separate caller-supplied active
+    // visual phase controls only droplets, vapour, and pitcher swirl. No wall clock.
+    s.phaseSeconds=actual.reduced?0:cleanSeconds(options.phaseSeconds??(actual.p*.45));
     const shift=eased(phase(p,55,67)),present=s.serve;
     const cupX=mix(126,178,shift)+mix(0,3,present),cupY=mix(148,146,shift)-present*10,cupScale=1+present*.36;
     const surfaceY=cupY+(54-54*(.29*s.espresso+.69*s.milk))*cupScale;
@@ -226,7 +242,7 @@ const LatteCraft = (() => {
     const machineOpacity=1-present*.75;
     const spoonAlpha=present;
     // Statically composed SVG; geometry reflects focus progress, not wall-clock time.
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250" role="img" aria-labelledby="${n}_title ${n}_desc" data-latte-craft="true" data-stage="${s.stage}" data-progress="${fmt(actual.p)}" data-tier="${s.tier}" data-reduced-motion="${s.reduced}">
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250" role="img" aria-labelledby="${n}_title ${n}_desc" data-latte-craft="true" data-stage="${s.stage}" data-progress="${actual.p}" data-tier="${s.tier}" data-reduced-motion="${s.reduced}">
       <title id="${n}_title">Latte · ${xml(s.title)}</title><desc id="${n}_desc">${xml(s.description)}</desc>
       ${defs(n)}
       <rect x="1" y="1" width="358" height="248" rx="14" fill="url(#${n}_room)" stroke="#ad8d6a"/>
@@ -256,6 +272,6 @@ const LatteCraft = (() => {
       ${steam(s,cupX,cupY-17,.66,present*.52)}
     </svg>`;
   }
-  return Object.freeze({STAGES,resolve,render});
+  return Object.freeze({STAGES,resolve,render,createMotionClock});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=LatteCraft;

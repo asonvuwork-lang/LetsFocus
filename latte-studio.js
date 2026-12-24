@@ -5,13 +5,14 @@ function createLattePreviewClock(durationMs=45000){
   let progress=0,playing=false,last=null;
   const length=Number.isFinite(durationMs)&&durationMs>0?durationMs:45000;
   const safe=n=>Math.max(0,Math.min(100,Number.isFinite(Number(n))?Number(n):0));
-  const state=()=>({progress,playing});
+  const state=()=>({progress,playing,phaseSeconds:progress*length/100000});
   function play(){if(!playing){if(progress>=100)progress=0;playing=true;last=null;}return state();}
   function pause(){playing=false;last=null;return state();}
   function seek(value){pause();progress=safe(value);return state();}
   function tick(now){
     if(!playing||!Number.isFinite(now))return state();
-    if(last!==null&&now>=last)progress=safe(progress+(now-last)*100/length);
+    if(last!==null&&now<last)return state();
+    if(last!==null)progress=safe(progress+(now-last)*100/length);
     last=now;if(progress>=100)pause();
     return state();
   }
@@ -54,9 +55,9 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
   });
   const labels={house:'House · Heart',signature:'Signature · Tulip',mastercraft:'Mastercraft · Rosetta'};
   function draw(force=false){
-    const {progress:p,playing}=clock.state(),stage=LatteCraft.resolve(p,tier.value,reduced.checked);
+    const {progress:p,playing,phaseSeconds}=clock.state(),stage=LatteCraft.resolve(p,tier.value,reduced.checked);
     const key=[Math.round(p*1000),tier.value,reduced.checked].join(':');
-    if(key!==lastValue||force){paint(LatteCraft.render(p,tier.value,'studio',{reducedMotion:reduced.checked}));lastValue=key;}
+    if(key!==lastValue||force){paint(LatteCraft.render(p,tier.value,'studio',{reducedMotion:reduced.checked,phaseSeconds}));lastValue=key;}
     range.value=p;byId('progressValue').textContent=Math.round(p)+'%';
     range.setAttribute('aria-valuetext',Math.round(p)+' percent, '+stage.title);
     byId('tierBadge').textContent=labels[tier.value];byId('statusText').textContent=stage.done?'Ready':playing?'Brewing':'Paused';
@@ -75,8 +76,8 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
   function stopFrame(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
   function pause(){stopFrame();clock.pause();draw(true);}
   function run(t){
-    frame=null;clock.tick(t);
-    if(t-lastPaint>=33||!clock.state().playing){draw();lastPaint=t;}
+    frame=null;
+    if(t-lastPaint>=33){clock.tick(t);draw();lastPaint=t;}
     if(clock.state().playing)frame=requestAnimationFrame(run);
   }
   function start(){stopFrame();clock.play();lastPaint=-Infinity;draw(true);frame=requestAnimationFrame(run);}

@@ -344,6 +344,9 @@ const DrinkModule = (function () {
   let currentPct    = 0;
   let visualPct = 0;
   let progressFrame = null;
+  let lattePhaseClock = null;
+  let latteVisualTier = 'house';
+  let latteMotionQuery = null;
   let playback = { running: true, brewing: true };
   let isFinished    = false;
   let _currentCategoryName = null;  // passed from onSessionStart, used for category pill
@@ -429,8 +432,10 @@ const DrinkModule = (function () {
     const visualKey = DRINKS[drinkKey] ? drinkKey : (SHOP_ID_TO_VISUAL[drinkKey] || DRINK_KEYS[Math.floor(Math.random() * DRINK_KEYS.length)]);
     currentDrink = DRINKS[visualKey] || DRINKS[DRINK_KEYS[Math.floor(Math.random() * DRINK_KEYS.length)]];
     currentPct = Math.max(0, Math.min(100, Number(initialPct) || 0));
-    if (progressFrame !== null) cancelAnimationFrame(progressFrame);
-    progressFrame = null;
+    stopProgressFrame();
+    lattePhaseClock = isCraftLatte() ? LatteCraft.createMotionClock() : null;
+    // Resolve the equipment appearance once per latte selection, not at 24Hz.
+    latteVisualTier = isCraftLatte()?(getCurrentTierConfig('latte')?.tier||'house'):'house';
     visualPct = currentPct;
     isFinished = currentPct >= 100;
     _lastRippleMilestone = Math.floor(currentPct / 25) * 25;
@@ -478,6 +483,7 @@ const DrinkModule = (function () {
 
     // Render recipe bill beside the cup
     renderRecipeBill(drinkKey, currentDrink, tierCfg);
+    if(isCraftLatte()&&currentPct>0&&currentPct<100&&playback.running&&playback.brewing)driveVisualProgress();
   }
 
   function updateProgress(pct) {
@@ -507,14 +513,65 @@ const DrinkModule = (function () {
       scene.dataset.brewing = String(playback.brewing);
     }
     if (!playback.running || !playback.brewing) {
-      if (progressFrame !== null) cancelAnimationFrame(progressFrame);
-      progressFrame = null;
-    } else if (currentDrink && visualPct !== currentPct) {
+      stopProgressFrame();
+    } else if (currentDrink && (isCraftLatte() || visualPct !== currentPct)) {
       driveVisualProgress();
     }
   }
 
+  function stopProgressFrame() {
+    if (progressFrame !== null && typeof cancelAnimationFrame==='function') cancelAnimationFrame(progressFrame);
+    progressFrame=null;
+    lattePhaseClock?.freeze();
+  }
+  function latteVisible() {
+    if(document.hidden)return false;
+    const scene=document.getElementById('drinkScene'),page=document.getElementById('timerPage');
+    return !!scene && scene.isConnected!==false && !page?.classList?.contains('hidden') &&
+      (typeof scene.getClientRects!=='function'||scene.getClientRects().length>0);
+  }
+  function canAnimateLatte() {
+    return isCraftLatte()&&currentPct>0&&currentPct<100&&playback.running&&playback.brewing&&
+      !reducedLatteMotion()&&latteVisible()&&typeof requestAnimationFrame==='function';
+  }
+  function driveLatteProgress() {
+    if(currentPct===0||currentPct===100) {
+      stopProgressFrame();
+      if(currentPct===0)lattePhaseClock?.reset();
+      visualPct=currentPct;renderCup(visualPct);return;
+    }
+    if(!playback.running||!playback.brewing||!latteVisible()) {stopProgressFrame();return;}
+    if(reducedLatteMotion()||typeof requestAnimationFrame!=='function') {
+      stopProgressFrame();visualPct=currentPct;renderCup(visualPct);return;
+    }
+    if(progressFrame!==null)return;
+    // The Latte uses the existing single rAF slot, with a bounded ~24-fps
+    // repaint cadence. A paused/hidden frame never advances its visual phase.
+    let lastPaint=null;
+    const tick=time=>{
+      progressFrame=null;
+      if(!canAnimateLatte()){
+        lattePhaseClock?.freeze();
+        if(isCraftLatte()&&playback.running&&playback.brewing&&latteVisible()&&reducedLatteMotion()){
+          visualPct=currentPct;renderCup(visualPct);
+        }
+        return;
+      }
+      if(lastPaint===null){
+        lastPaint=time;lattePhaseClock?.tick(time);
+      }else if(time-lastPaint>=1000/24){
+        const dt=Math.min(64,time-lastPaint);
+        lastPaint=time;lattePhaseClock?.tick(time);
+        visualPct+=(currentPct-visualPct)*(1-Math.exp(-dt/95));
+        if(Math.abs(currentPct-visualPct)<.005)visualPct=currentPct;
+        renderCup(visualPct);
+      }
+      progressFrame=requestAnimationFrame(tick);
+    };
+    progressFrame=requestAnimationFrame(tick);
+  }
   function driveVisualProgress() {
+    if(isCraftLatte()){driveLatteProgress();return;}
     // Reset and completion are authoritative even when a session is paused.
     const endpoint = currentPct === 0 || currentPct === 100;
     if ((!playback.running || !playback.brewing) && !endpoint) return;
@@ -542,14 +599,13 @@ const DrinkModule = (function () {
     return currentDrinkId==='latte' && !currentWorkshopRecipe && typeof LatteCraft!=='undefined';
   }
   function reducedLatteMotion() {
-    return typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return latteMotionQuery?.matches ?? (typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
   function updateLabel(pct) {
     const el = document.getElementById('drinkProgressLabel');
     if (!el) return;
     if (isCraftLatte()) {
-      const cfg=getCurrentTierConfig('latte');
-      const next=LatteCraft.resolve(pct,cfg?.tier,reducedLatteMotion());
+      const next=LatteCraft.resolve(pct,latteVisualTier,reducedLatteMotion());
       const label=next.done?next.title:`Stage ${next.index+1} of ${LatteCraft.STAGES.length} · ${next.title}`;
       el.setAttribute?.('role','status');
       if(el.textContent!==label)el.textContent=label;
@@ -1977,8 +2033,7 @@ const DrinkModule = (function () {
       scene.classList.add('latte-craft-scene');
       scene.parentElement?.classList.add('latte-craft-row');
       scene.style.filter='';
-      const tier=getCurrentTierConfig('latte')?.tier || 'house';
-      paintScene(scene,LatteCraft.render(pct,tier,'live',{reducedMotion:reducedLatteMotion()}));
+      paintScene(scene,LatteCraft.render(pct,latteVisualTier,'live',{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0}));
       return;
     }
     scene.classList.remove('latte-craft-scene');
@@ -2509,6 +2564,25 @@ const DrinkModule = (function () {
 
   // ---- Init ----
   function init() {
+    // Visibility events reset the visual frame baseline, so a background tab's
+    // elapsed wall-clock time is never counted as decorative motion.
+    document.addEventListener?.('visibilitychange',()=>{
+      if(!isCraftLatte())return;
+      if(document.hidden)stopProgressFrame();
+      else if(playback.running&&playback.brewing)driveVisualProgress();
+    });
+    if(typeof window!=='undefined')window.addEventListener?.('pagehide',()=>{
+      if(isCraftLatte())stopProgressFrame();
+    });
+    if(typeof matchMedia==='function'){
+      latteMotionQuery=matchMedia('(prefers-reduced-motion: reduce)');
+      latteMotionQuery.addEventListener?.('change',()=>{
+        if(!isCraftLatte())return;
+        stopProgressFrame();
+        if(reducedLatteMotion()){visualPct=currentPct;renderCup(visualPct);}
+        else {renderCup(visualPct);if(playback.running&&playback.brewing)driveVisualProgress();}
+      });
+    }
     // Drink swap button
     document.getElementById('drinkSwapBtn')?.addEventListener('click', showDrinkPicker);
 
