@@ -93,7 +93,7 @@ const TourModule = (function () {
       page: 'timer', target: '#sessionMenuBtn', fallback: ['#drinkProgressBox .drink-progress-header', '#timerLayoutPreset', '#startPauseBtn'],
       title: '🥤 Make Each Session Your Own',
       text: 'In Calm view, Session menu keeps the extra controls together. In Full controls, use the toolbar and panels directly.',
-      bullets: ['Pin goal, ambient sounds, quote or recipe details under Show on main display', 'Choose Full controls or Edit layout to customize your saved arrangement', 'Pop Out floats the timer in a separate window where supported'], position: 'left',
+      bullets: ['Choose Change drink, or pin goal, sounds, quote or recipe under Show on main display', 'Choose Full controls or Edit layout to customize your saved arrangement', 'Pop Out floats the timer in a separate window where supported'], position: 'left',
     },
     {
       page: 'timer', menuPreview: true, target: '#drinkSwapBtn', fallback: ['#sessionMenuDialog #sessionFullViewBtn','#timerLayoutPreset','#startPauseBtn'],

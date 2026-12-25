@@ -27,6 +27,7 @@ const sessionStep=STEPS.find(step=>step.page==='timer'&&step.target==='#sessionM
 assert(sessionStep,'Calm tour highlights the visible Session menu');
 assert(sessionStep.text.includes('Full controls'));
 assert(sessionStep.bullets.join(' ').includes('Change drink'));
+assert(sessionStep.bullets.join(' ').includes('Show on main display'));
 const make=visible=>({getClientRects:()=>visible?[1]:[],getBoundingClientRect:()=>({width:visible?120:0})});
 let targets={ '#sessionMenuBtn':make(true),'#drinkProgressBox .drink-progress-header':make(true),'#timerLayoutPreset':make(true),'#startPauseBtn':make(true)};
 context.document={querySelector:s=>targets[s]};
