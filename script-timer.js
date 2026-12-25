@@ -206,6 +206,8 @@ const TimerModule = (function() {
   function syncPomoBreakView(page) {
     const activeBreak=drinkSessionActive&&pomodoroMode&&!pomoIsWork&&!page.classList.contains('hidden');
     page.classList.toggle('timer-break',activeBreak);
+    const heading=page.querySelector?.('.timer-title');
+    if(heading){const title=activeBreak?'Café break':'Focus Session';if(heading.textContent!==title)heading.textContent=title;}
     const host=document.getElementById('pomoBreakWindow'), controls=document.getElementById('pomoBreakWindowControls');
     const swap=document.getElementById('drinkSwapBtn');
     if(swap)swap.disabled=activeBreak;

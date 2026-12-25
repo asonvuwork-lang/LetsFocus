@@ -40,3 +40,12 @@
 .session-completion.completion-scenic .completion-drink svg:not([data-drink-craft]):not([data-latte-craft]) { width:min(45%,185px)!important;height:auto!important;align-self:end; }
 .completion-break-window-controls { text-align:left; }
 .completion-break-window-controls .break-window-control { justify-content:center; }
+
+/* During the rest, the view outside takes precedence over the brewing
+   spectacle. Cup colors, layering and interior details remain unchanged. */
+#timerPage.timer-break #drinkScene [data-rarity-effect],
+#timerPage.timer-break #drinkScene [data-effect-foreground],
+.session-completion.completion-scenic .completion-drink [data-rarity-effect],
+.session-completion.completion-scenic .completion-drink [data-effect-foreground] {
+  display:none!important;
+}
