@@ -131,7 +131,8 @@ const DailyOrdersModule = (() => {
     const stats=dialog.querySelector('.completion-stats');if(!stats)return;
     const note=document.createElement('p');note.className='completion-order-bonus';
     note.textContent=`✓ Customer order served · includes +${bonus} bonus beans`;
-    stats.after(note);
+    const next=dialog.querySelector('.completion-next');
+    if(next)next.prepend(note);else stats.after(note);
   }
   document.addEventListener('letsfocus:interactive',init);
   return {localDay,validDay,assertState,generate,ensureDay,claim,render,presentBonus};
