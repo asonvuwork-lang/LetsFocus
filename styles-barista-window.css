@@ -1,0 +1,62 @@
+/* A small walnut service window around the *existing* live scene, with a
+   shallow counter ledge. Keep the SVG, timer, recipe and motion untouched. */
+:root {
+  --barista-wood-light:#8c6041;
+  --barista-wood:#69432e;
+  --barista-wood-deep:#4e2e20;
+  --barista-wood-grain:#d2a77522;
+  --barista-niche-light:#f6e5cd;
+  --barista-niche:#d9b991;
+  --barista-niche-shade:#7e533e23;
+  --barista-frame-shadow:#5a382b30;
+}
+:root[data-appearance="dark"] {
+  --barista-wood-light:#80553b;
+  --barista-wood:#533322;
+  --barista-wood-deep:#382217;
+  --barista-wood-grain:#dfaa7820;
+  --barista-niche-light:#76503a;
+  --barista-niche:#463027;
+  --barista-niche-shade:#23171035;
+  --barista-frame-shadow:#160a0750;
+}
+/* Paint the stable surrounding row (rather than the moving cup element).
+   The complete existing scene remains visible; nothing is overlaid on art.
+   The gradient in the thicker bottom rail reads as the bar's counter edge. */
+:root[data-appearance] #timerPage #drinkProgressBox .drink-content-row {
+  --barista-rail:clamp(5px,.67vw,9px);
+  --barista-ledge:clamp(12px,1.5vw,20px);
+  --barista-breath:clamp(3px,.6vw,7px);
+  box-sizing:border-box;
+  position:relative;
+  min-width:0;
+  border:var(--barista-rail) solid transparent;
+  border-bottom-width:var(--barista-ledge);
+  border-radius:clamp(12px,1.7vw,21px);
+  padding:var(--barista-breath);
+  background:
+    radial-gradient(ellipse at 50% 34%,var(--barista-niche-light),transparent 76%) padding-box,
+    linear-gradient(180deg,var(--barista-niche-light),var(--barista-niche)) padding-box,
+    repeating-linear-gradient(2deg,var(--barista-wood-grain) 0 1px,transparent 1px 5px,transparent 5px 13px) border-box,
+    linear-gradient(180deg,var(--barista-wood-light) 0%,var(--barista-wood) 12%,var(--barista-wood) 86%,var(--barista-wood-light) 90%,var(--barista-wood-deep) 100%) border-box;
+  box-shadow:
+    inset 0 2px 8px var(--barista-niche-shade),
+    0 3px 0 var(--barista-wood-deep),
+    0 10px 22px var(--barista-frame-shadow);
+  overflow:visible;
+}
+@media(max-width:799px) {
+  :root[data-appearance] #timerPage #drinkProgressBox .drink-content-row {
+    --barista-rail:5px;
+    --barista-ledge:11px;
+    --barista-breath:2px;
+  }
+}
+/* At the narrowest sizes preserve the native artwork as much as possible. */
+@media(max-width:359px) {
+  :root[data-appearance] #timerPage #drinkProgressBox .drink-content-row {
+    --barista-rail:4px;
+    --barista-breath:0px;
+    border-radius:12px;
+  }
+}
