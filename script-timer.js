@@ -190,18 +190,35 @@ const TimerModule = (function() {
   }
 
   function getDrinkProgressPct(phasePct) {
-    if (!pomodoroMode) return phasePct;
-    const completedWorkCycles = pomoIsWork ? pomoCurrentCycle - 1 : pomoCurrentCycle;
-    const activeWorkFraction = pomoIsWork ? phasePct / 100 : 0;
-    return Math.max(0, Math.min(100,
-      ((completedWorkCycles + activeWorkFraction) / POMO_CYCLES) * 100
-    ));
+    // Each work interval has its own visual cup. Session accounting still
+    // totals four work cycles and records only the existing final reward.
+    return pomodoroMode && !pomoIsWork ? 100 : Math.max(0,Math.min(100,phasePct));
   }
 
   function clearTimerCompletionVisuals() {
     if (completionVisualTimeout !== null) clearTimeout(completionVisualTimeout);
     completionVisualTimeout = null;
     document.getElementById('timerPage')?.classList.remove('timer-complete');
+  }
+
+  let pomoWindow = null;
+  let pomoWindowVisible = false;
+  function syncPomoBreakView(page) {
+    const activeBreak=drinkSessionActive&&pomodoroMode&&!pomoIsWork&&!page.classList.contains('hidden');
+    page.classList.toggle('timer-break',activeBreak);
+    const host=document.getElementById('pomoBreakWindow'), controls=document.getElementById('pomoBreakWindowControls');
+    const swap=document.getElementById('drinkSwapBtn');
+    if(swap)swap.disabled=activeBreak;
+    if(activeBreak&&!pomoWindowVisible){
+      document.getElementById('drinkPickCancel')?.click?.();
+      if(host&&controls&&typeof BreakWindowModule!=='undefined'){
+        if(!pomoWindow)pomoWindow=BreakWindowModule.mount(host,{controlsHost:controls});
+        else pomoWindow.refresh({newBreak:true});
+      }
+    }
+    if(host)host.hidden=!activeBreak;
+    if(controls)controls.hidden=!activeBreak;
+    pomoWindowVisible=activeBreak;
   }
 
   function syncTimerVisualState() {
@@ -215,7 +232,7 @@ const TimerModule = (function() {
     if (!timerPage) return;
     timerPage.classList.toggle('timer-running', timerRunning);
     timerPage.classList.toggle('timer-paused', !timerRunning && remainingMs > 0);
-    timerPage.classList.toggle('timer-break', pomodoroMode && !pomoIsWork);
+    syncPomoBreakView(timerPage);
   }
 
   function playTimerCompletionVisuals() {
@@ -549,6 +566,11 @@ const TimerModule = (function() {
       fill.style.width = '0%';
       if (pctEl) pctEl.textContent = '0%';
       if (typeof DrinkModule !== 'undefined') DrinkModule.onProgressUpdate(0);
+    }
+    if (pomodoroMode && !pomoIsWork) {
+      const label=document.getElementById('drinkProgressLabel');
+      const text='Enjoy your cup · Focus rewards are saved after all four cycles.';
+      if(label&&label.textContent!==text)label.textContent=text;
     }
     if (elapsed) {
       const e = syncElapsedSeconds();
@@ -1147,7 +1169,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <script src="script-drink-craft-profiles.js?v=2"><\/script>
 <script src="script-drink-rarity-effects.js?v=3"><\/script>
 <script src="script-drink-craft.js?v=rarity-3"><\/script>
-<script src="script-timer.js?v=rarity-1"><\/script>
+<script src="script-timer.js?v=pomo-break-1"><\/script>
 <script src="script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
 
@@ -1498,7 +1520,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
         timerHours = 0; timerMinutes = 5; timerSeconds = 0;
         updateTimerDisplay(); updateTimerProgress(); updatePomoIndicator();
         syncTimerVisualState();
-        showPomoBanner('☕ Break time! 5 minutes to recharge.', false);
+        // The break scene and phase indicator are already visible.
         // auto-start break
         schedulePomoAutoStart();
       } else {

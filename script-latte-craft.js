@@ -279,11 +279,11 @@ const LatteCraft = (() => {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250" role="img" aria-labelledby="${n}_title ${n}_desc" data-latte-craft="true" data-stage="${s.stage}" data-progress="${actual.p}" data-tier="${s.tier}" data-reduced-motion="${s.reduced}">
       <title id="${n}_title">Latte · ${xml(s.title)}</title><desc id="${n}_desc">${xml(s.description)}</desc>
       ${defs(n)}
-      <rect x="1" y="1" width="358" height="248" rx="14" fill="url(#${n}_room)" stroke="#ad8d6a"/>
+      <rect data-brew-room="true" x="1" y="1" width="358" height="248" rx="14" fill="url(#${n}_room)" stroke="#ad8d6a"/>
       <path d="M15 174 H345 Q359 174 359 187 V233Q359 249 344 249H16Q1 249 1 233V187Q1 174 15 174Z" fill="url(#${n}_counter)"/>
       <path d="M2 177 H358" stroke="#9f7653" stroke-width="1.2" opacity=".55"/>
       <path d="M17 225 Q176 214 343 225 M38 239 Q180 229 319 236" fill="none" stroke="#9b744d" stroke-width=".7" opacity=".2"/>
-      <g opacity="${fmt(.74*(1-present*.6))}"><rect x="241" y="33" rx="4" width="91" height="55" fill="#c2a989" stroke="#8f7356"/><rect x="246" y="38" width="81" height="45" rx="1" fill="#5c5144"/><path d="M257 49 H316 M257 59 H306 M257 69 H314" stroke="#bea27d" stroke-width="1.3" stroke-linecap="round" opacity=".78"/><path d="M281 27 v6" stroke="#80664f" stroke-width="1.4"/></g>
+      <g data-brew-room="true" opacity="${fmt(.74*(1-present*.6))}"><rect x="241" y="33" rx="4" width="91" height="55" fill="#c2a989" stroke="#8f7356"/><rect x="246" y="38" width="81" height="45" rx="1" fill="#5c5144"/><path d="M257 49 H316 M257 59 H306 M257 69 H314" stroke="#bea27d" stroke-width="1.3" stroke-linecap="round" opacity=".78"/><path d="M281 27 v6" stroke="#80664f" stroke-width="1.4"/></g>
       ${s.gear.machine?machine(s,n,machineOpacity):manualPot(s,n,machineOpacity)}
       ${s.gear.wand?`<g data-action="steam-wand" opacity="${fmt(wandAlpha)}">
         <path d="M204 84 C224 94 224 111 246 117 L258 131" stroke="#9b8975" stroke-width="6" stroke-linecap="round" fill="none"/>

@@ -346,3 +346,6 @@ One main LetsFocus tab edits browser data at a time. If another tab holds editin
 - Stats → Daily order streak shows today’s served count, current and best tracked streak, and total served. Serving all three in one local day extends the streak; a partially complete today keeps yesterday’s streak until midnight.
 - The three choices freeze for the local calendar day; the actual timer deadline determines the serving day, even when the tab is throttled. Orders and balance credit commit atomically in the existing wallet and are included in validated backup/import. Each order can be served once.
 - Vietnamese Coffee is the existing Cà Phê Sữa Đá recipe (condensed milk and ice); its inventory ID, equipment requirements and artwork are unchanged. Vienna Coffee remains a distinct whipped-cream recipe.
+
+### Pomodoro café break
+Each of the four 25-minute work intervals now brews one complete visual cup. The five-minute break holds that cup in front of a selectable static café window, with the existing timer and pause/resume controls. Next work starts a fresh visual cup. Focus time, the completed session reward, shelf cup, and Pomodoro bonus are still accounted once, at the existing final-cycle boundary. A recovered break resumes paused with the finished visual cup.

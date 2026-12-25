@@ -1,0 +1,24 @@
+/* The real Pomodoro timer is still in control; the completed per-cycle
+   artwork sits on its counter, in front of the optional scene. */
+#pomoBreakWindow[hidden], #pomoBreakWindowControls[hidden] { display:none!important; }
+:root[data-appearance] #timerPage.timer-break #drinkProgressBox .drink-content-row {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"view"; gap:0; align-items:end; isolation:isolate;
+  overflow:visible;
+}
+#timerPage.timer-break #drinkProgressBox .drink-content-row #drinkRecipeBill { display:none!important; }
+#timerPage.timer-break #pomoBreakWindow { grid-area:view; align-self:stretch; min-width:0; width:100%; position:relative; z-index:0; }
+#timerPage.timer-break #pomoBreakWindow .break-window-art { height:100%; aspect-ratio:3/2; }
+#timerPage.timer-break #pomoBreakWindow .break-window-caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#timerPage.timer-break #drinkScene {
+  grid-area:view; align-self:end; position:relative; z-index:1; width:100%; min-width:0; min-height:0; padding:0; opacity:1;
+  pointer-events:none; animation:none!important; transform:none!important;
+}
+#timerPage.timer-break #drinkScene svg { max-width:100%!important; height:auto!important; }
+#timerPage.timer-break #drinkScene svg[data-drink-craft], #timerPage.timer-break #drinkScene svg[data-latte-craft] { width:100%!important; max-height:none!important; }
+#timerPage.timer-break #drinkScene svg:not([data-drink-craft]):not([data-latte-craft]) { width:min(45%,185px)!important; margin:0 auto; }
+#timerPage.timer-break #drinkScene [data-brew-room] { display:none!important; }
+#timerPage.timer-break #drinkScene::after { display:none!important; }
+#timerPage.timer-break #drinkScene svg * { animation:none!important; transition:none!important; }
+#pomoBreakWindowControls { margin:12px auto 0; min-width:0; width:100%; }
+#timerPage.timer-break #drinkProgressLabel { text-wrap:balance; }
+#drinkSwapBtn:disabled { opacity:.55; cursor:not-allowed; transform:none; }
