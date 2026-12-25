@@ -35,7 +35,7 @@ assert.equal(f.host.dataset.breakWindowScene,undefined);
 const source=fs.readFileSync('script-break-window.js','utf8'),css=fs.readFileSync('styles-break-window.css','utf8'),html=fs.readFileSync('index.html','utf8');
 assert.doesNotMatch(source,/setTimeout|setInterval|requestAnimationFrame|fetch\(|Audio\(/);
 assert.doesNotMatch(css,/animation:|@keyframes|transition:|filter:/);
-assert(html.includes('script-break-window.js?v=1')&&html.includes('styles-break-window.css?v=1'));
+assert(html.includes('script-break-window.js?v=1')&&html.includes('styles-break-window.css?v=2'));
 assert(!fs.readFileSync('script-cloud.js','utf8').includes(KEY));
 assert(fs.readFileSync('script-tab-guard.js','utf8').includes(KEY));
 for(const scene of ['rainy','morning','moonlit','snowy','christmas']){

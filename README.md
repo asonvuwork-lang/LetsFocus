@@ -349,3 +349,8 @@ One main LetsFocus tab edits browser data at a time. If another tab holds editin
 
 ### Pomodoro café break
 Each of the four 25-minute work intervals now brews one complete visual cup. The five-minute break holds that cup in front of a selectable static café window, with the existing timer and pause/resume controls. Next work starts a fresh visual cup. Focus time, the completed session reward, shelf cup, and Pomodoro bonus are still accounted once, at the existing final-cycle boundary. A recovered break resumes paused with the finished visual cup.
+
+### Scenic Pomodoro breaks and Café Journal
+- Pomodoro keeps its existing four 25-minute work / 5-minute break cycles and session-level accounting. Each work interval prepares a visual cup; during a rest the actual finished recipe sits against a scenic café window. It does not add a separate reward or shelf cup per interval. The final completed-session break also offers a window view.
+- Window view offers Auto seasonal, Surprise me, Rainy street, Morning garden, Moonlit city, Snowy forest and Christmas cottage. Auto uses local calendar season, Christmas dates and time of day, not live weather or location. Artwork is original, static, and device-local preference is independent of UI appearance and focus atmosphere.
+- Stats → Café Journal opens a weekly Monday–Sunday (UTC) diary with saved focus totals, static miniature cups from shelf records, and goals logged in the latest 200 XP entries. Week navigation is bounded by retained records; no journal-specific reward or storage is introduced.
