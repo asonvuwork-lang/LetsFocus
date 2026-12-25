@@ -60,7 +60,7 @@ const CafeJournalModule = (() => {
       const name=signature||drink?.name||'Saved drink';
       const emoji=signature?'✦':drink?.emoji||'☕';
       const identity=signature?'signature:'+key+':'+name:key;
-      if(!groups.has(identity))groups.set(identity,{name,emoji,count:0,goal:'',category:''});
+      if(!groups.has(identity))groups.set(identity,{name,emoji,count:0,goal:'',category:'',cup});
       const group=groups.get(identity);group.count++;
       if(!group.goal&&typeof cup.goalName==='string'&&cup.goalName.trim())group.goal=cup.goalName;
       if(!group.category&&typeof cup.category==='string'&&cup.category.trim())group.category=cup.category;
@@ -97,7 +97,9 @@ const CafeJournalModule = (() => {
     const brews=get('journalBrews');brews.replaceChildren();
     const catalogue=typeof ShopModule!=='undefined'?ShopModule.getCollectionDrinks():[];
     for(const d of drinkGroups(data.cups,catalogue)){
-      const li=node('li','journal-brew'),icon=node('span','journal-cup',d.emoji);icon.setAttribute('aria-hidden','true');
+      const li=node('li','journal-brew'),icon=node('span','journal-cup');icon.setAttribute('aria-hidden','true');
+      const visual=typeof DrinkShelfModule!=='undefined'?DrinkShelfModule.journalCup(d.cup):null;
+      if(visual)icon.append(visual);else icon.textContent=d.emoji;
       const info=node('div','journal-brew-info');info.append(node('strong','',d.name),node('span','',d.count+' '+(d.count===1?'cup':'cups')));
       if(d.goal)info.append(node('small','', 'Goal linked: '+d.goal));
       if(d.category)info.append(node('small','', 'Category: '+d.category));

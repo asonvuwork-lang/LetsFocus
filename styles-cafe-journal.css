@@ -29,6 +29,7 @@
 .journal-brews {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;}
 .journal-brew {display:flex;align-items:center;gap:8px;min-width:0;padding:10px;background:var(--ui-surface);border:1px solid var(--cafe-line,var(--ui-border));border-radius:10px;border-bottom:3px solid var(--ui-accent);}
 .journal-cup {display:grid;place-items:center;width:36px;height:44px;flex:none;background:var(--cafe-honey);color:var(--cafe-honey-ink);border-radius:8px;font-size:1.4rem;}
+.journal-cup svg {display:block;width:36px;height:44px;max-width:100%;}
 .journal-brew-info {display:grid;min-width:0;overflow-wrap:anywhere;gap:2px;}
 .journal-brew-info strong {font-size:.9rem;color:var(--ui-ink);}
 .journal-brew-info :is(span,small) {font:.8rem/1.3 var(--cafe-text,sans-serif);color:var(--ui-muted);}

@@ -201,6 +201,48 @@ const DrinkShelfModule = (function () {
       </div>`;
   }
 
+  // Static tiny journal artwork uses the existing shelf's drink palette.
+  // No IDs, HTML parsing, filters, external resources or animation; all
+  // geometry is fixed and persisted color is accepted only as a hex color.
+  function journalCup(cup) {
+    if(!cup||typeof cup.drinkKey!=='string')return null;
+    const starter={'☕ Coffee':'coffee','🍵 Matcha':'matcha','🧋 Milk Tea':'milktea','🍊 Orange Juice':'oj','🫖 Chamomile Tea':'chamomile','🥤 Smoothie':'smoothie','🍋 Lemonade':'lemonade'};
+    const key=Object.hasOwn(starter,cup.drinkKey)?starter[cup.drinkKey]:cup.drinkKey;
+    const custom=typeof WorkshopModule!=='undefined'&&cup.customRecipe?WorkshopModule.sanitizeRecipe(cup.customRecipe):null;
+    if(!custom&&!Object.hasOwn(LIQUID_COLOR,key)&&key!=='birthday_cake')return null;
+    const color=custom?.color|| (Object.hasOwn(LIQUID_COLOR,key)?LIQUID_COLOR[key]:'#e5b5a9');
+    const liquid=typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color)?color:'#a77856';
+    const aura=Object.hasOwn(AURA,key)?AURA[key].glow:'#d4a574';
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 44 50');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+    function shape(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el;}
+    const hot=['coffee','chamomile','espresso','americano','flat_white','hot_choc','latte','cappuccino','macchiato','mocha','egg_coffee'].includes(key)||custom?.cup==='mug';
+    const tall=!hot&&custom?.cup!=='stem';
+    const body=hot?'M8 11H32L30 37Q20 43 10 37Z':tall?'M9 8H35L30 43H14Z':'M7 11H37Q34 27 22 29Q10 27 7 11Z';
+    if(hot){shape('path',{d:'M30 15Q43 12 41 24Q40 32 30 31',fill:'none',stroke:aura,'stroke-width':3});shape('ellipse',{cx:20,cy:43,rx:19,ry:3,fill:aura,opacity:.35});}
+    if(!hot&&!tall){shape('path',{d:'M22 28V43M12 44H32',fill:'none',stroke:aura,'stroke-width':2});}
+    shape('path',{d:body,fill:liquid,stroke:aura,'stroke-width':1.4,'stroke-linejoin':'round'});
+    if(key==='aurora_brew'){
+      shape('path',{d:'M11 13H33L31 27Q22 22 13 27Z',fill:'#4ac3a0'});
+      shape('path',{d:'M13 27Q22 22 31 27L30 34Q22 31 14 36Z',fill:'#9d78e3'});
+      for(const [cx,cy] of [[17,18],[24,30],[29,15],[20,36]])shape('circle',{cx,cy,r:1,fill:'#fff8db'});
+    }else if(key==='galaxy_brew'||key==='the_void'||key==='midnight_esp'){
+      for(const [cx,cy] of [[17,17],[27,26],[21,35],[29,14]])shape('circle',{cx,cy,r:1.2,fill:'#f8e6b9'});
+      shape('path',{d:'M15 26Q22 19 32 25',fill:'none',stroke:aura,'stroke-width':2});
+    }else if(key==='boba'||key==='milktea'){
+      for(const [cx,cy] of [[18,36],[23,39],[28,35]])shape('circle',{cx,cy,r:2,fill:'#3b2018'});
+    }else if(key==='golden_hour'||key==='rose_gold'||key==='cherry_blossom'||key==='lavender_latte'){
+      shape('path',{d:'M12 20Q22 15 32 20',fill:'none',stroke:'#f8dfac','stroke-width':3});
+      shape('circle',{cx:22,cy:18,r:2.5,fill:'#fff0cf'});
+    }else if(hot||key==='matcha'||key==='matcha_latte'||key==='dalgona'){
+      shape('path',{d:'M10 13Q20 24 31 13',fill:'none',stroke:'#f6dfbf','stroke-width':4,'stroke-linecap':'round'});
+    }
+    shape('ellipse',{cx:hot?20:22,cy:hot?11:tall?8:11,rx:hot?12:tall?13:15,ry:3,fill:aura,stroke:'#fff4d8','stroke-width':.6});
+    shape('path',{d:hot?'M12 16L14 33':tall?'M14 13L17 37':'M13 17L17 23',fill:'none',stroke:'#fff','stroke-width':1.5,opacity:.38,'stroke-linecap':'round'});
+    return svg;
+  }
+
   // ---- Render stats shelf ----
   function renderStatsShelf() {
     const container = document.getElementById('shelfContainer');
@@ -326,5 +368,5 @@ const DrinkShelfModule = (function () {
     renderTimerStrip();
   }
 
-  return { init, addCup, renderStatsShelf, renderTimerStrip, snapshotCup, addCompletionCupOnce, presentCompletion };
+  return { init, addCup, renderStatsShelf, renderTimerStrip, snapshotCup, addCompletionCupOnce, presentCompletion, journalCup };
 })();
