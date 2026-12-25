@@ -146,3 +146,76 @@
 /* The icon's legacy rotation belongs only to the full-layout icon control.
    The drawer presents a text button and must never tip its label on hover. */
 #sessionMenuDialog #drinkSwapBtn:is(:hover,:focus-visible,:active) { transform:none; }
+
+/* Personal Calm display: the clock and brew retain their original hero grid.
+   Optional live controls appear in a separate normal-flow shelf underneath. */
+#sessionMainDisplay[hidden],#sessionPinnedRecipe[hidden],#sessionMenuRecipeDrawer[hidden] { display:none!important; }
+#sessionMainDisplay { display:none; }
+#timerPage.session-calm #sessionMainDisplay:not([hidden]) {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));
+  gap:clamp(12px,2.4vw,24px); align-items:start;
+  width:100%; max-width:1280px; margin:0 auto;
+  padding:0 clamp(14px,4vw,50px) 32px; box-sizing:border-box;
+}
+#timerPage.session-calm.expanded-timer-view #sessionMainDisplay { max-width:1480px; }
+#sessionMainDisplay > .layout-panel {
+  display:flex; flex-direction:column; width:100%; min-width:0;
+  min-height:0!important; grid-area:auto!important; padding:0; align-self:start;
+}
+:root[data-appearance] #sessionMainDisplay .layout-panel > :is(.goal-area-box,.focus-goal-card-inline,.progress-quote-box) {
+  min-height:0; padding:16px!important; background:var(--ui-surface)!important;
+  border:1px solid var(--ui-border)!important; box-shadow:var(--ui-shadow)!important;
+}
+#sessionMainDisplay .layout-panel .focus-goal-title { font-size:clamp(1.05rem,4cqw,1.3rem)!important; }
+#sessionMainDisplay .layout-panel .focus-goal-label { letter-spacing:.07em!important; }
+#sessionMainDisplay .noise-toggle-grid { grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); gap:8px; }
+#sessionMainDisplay .ntb-wrap { min-width:0; overflow:visible; }
+#sessionMainDisplay .noise-toggle-btn { min-width:0; min-height:44px; padding:6px; }
+#sessionMainDisplay .noise-preset-row { flex-wrap:wrap; }
+#sessionMainDisplay :is(button,.sound-preset-btn,.ntb-volume-slider) { min-inline-size:24px; }
+#sessionMainDisplay .ntb-wrap.slider-visible .ntb-volume-row { min-height:44px; max-height:44px; }
+#sessionMainDisplay .ntb-volume-slider { min-height:24px; }
+#sessionMainDisplay .progress-quote-box { padding:14px!important; }
+#sessionMainDisplay #progressQuoteText { font-size:clamp(1rem,4cqw,1.25rem); }
+#sessionPinnedRecipe {
+  min-width:0; display:grid; gap:10px; padding:16px; box-sizing:border-box;
+  color:var(--ui-ink); background:var(--ui-surface); border:1px solid var(--ui-border);
+  border-radius:16px; box-shadow:var(--ui-shadow);
+}
+#sessionPinnedRecipe h3 { font:600 1rem 'Playfair Display',Georgia,serif; color:var(--ui-ink); margin:0; }
+#sessionPinnedRecipe #drinkRecipeBill { width:100%; min-height:0; padding:10px; transform:none; box-shadow:none; border-radius:8px; }
+#sessionPinnedRecipe #drinkRecipeBill.bill-visible { opacity:1; animation:none; }
+#sessionPinnedRecipe .drink-recipe-bill::before,#sessionPinnedRecipe .drink-recipe-bill::after { display:none; }
+#sessionPinnedRecipe #timerShelfStrip { min-width:0; overflow-x:auto; }
+#sessionPinnedRecipe #timerShelfStrip:empty { display:none; }
+.session-pinned-recipe-empty { margin:0; color:var(--ui-muted); font-size:.85rem; line-height:1.45; }
+#sessionPinnedRecipe:has(#drinkRecipeBill.bill-visible) .session-pinned-recipe-empty,
+#sessionPinnedRecipe:has(#timerShelfStrip:not(:empty)) .session-pinned-recipe-empty { display:none; }
+#sessionMenuDialog .session-display-settings {
+  min-width:0; padding:14px; border:1px solid var(--ui-border); border-radius:14px;
+  background:var(--ui-surface); color:var(--ui-ink);
+}
+#sessionMenuDialog .session-display-settings > p { margin:0 0 10px; font:.87rem/1.45 'Source Sans Pro',sans-serif; color:var(--ui-muted); }
+#sessionMenuDialog .session-display-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#sessionMenuDialog .session-display-options label {
+  min-width:0; min-height:44px; display:flex; gap:8px; align-items:center; padding:8px;
+  background:var(--cafe-paper,var(--ui-raised)); color:var(--ui-ink);
+  border:1px solid var(--ui-border); border-radius:9px; cursor:pointer;
+  font:600 .88rem/1.3 'Source Sans Pro',sans-serif;
+}
+#sessionMenuDialog .session-display-options label:has(input:checked) { background:var(--cafe-sage-soft,var(--ui-raised)); border-color:var(--cafe-sage,var(--ui-border)); }
+#sessionMenuDialog .session-display-options label input { flex:none; width:18px; height:18px; accent-color:var(--ui-accent); }
+#sessionMenuDialog .session-display-options label > span { min-width:0; overflow-wrap:anywhere; }
+#sessionMenuDialog .session-pin-location { display:block; color:var(--ui-muted); font-weight:400; font-size:.75rem; }
+#sessionMenuDialog #sessionResetDisplay {
+  margin-top:9px; width:100%; border:1px solid var(--ui-border); border-radius:9px;
+  background:var(--ui-raised); color:var(--ui-ink); font:600 .88rem 'Source Sans Pro',sans-serif;
+  padding:7px 10px;
+}
+#sessionMenuDialog #sessionResetDisplay:disabled { opacity:.65; cursor:default; }
+#sessionMenuDialog #sessionDisplayStatus { margin:8px 0 0; }
+#sessionMenuDialog #sessionDisplayStatus:empty { display:none; }
+@media(max-width:799px) {
+  #timerPage.session-calm #sessionMainDisplay:not([hidden]) { grid-template-columns:minmax(0,1fr); max-width:560px; padding:0 14px 24px; }
+}
+@media(max-width:360px) { #sessionMenuDialog .session-display-options { grid-template-columns:minmax(0,1fr); } }

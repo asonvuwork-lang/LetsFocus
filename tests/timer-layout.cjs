@@ -68,3 +68,44 @@ assert.match(css,/#layout-sounds \.noise-toggle-grid \{ grid-column:1\/-1;/);
 assert.match(css,/max-width:440px!important/);
 assert.match(css,/panel-wide #drinkScene\.latte-craft-scene svg \{ max-width:700px!important/);
 console.log('Brew Spotlight: responsive grid, editable dark theme, preserved legacy layouts and keyboard controls.');
+
+// Exercise the real layout apply with stub DOM, three profiles, every optional
+// panel combination, and a pre-existing custom Full layout. This catches any
+// misrouting after resize or preset application (not just on the menu click).
+const source=fs.readFileSync('script-timer-layout.js','utf8');
+const IDS=['timer','drink','goal','sounds','quote'];
+function container(name){
+  return {name,children:[],classList:{toggle(){},contains(){return false;}},insertBefore(node,before){
+    if(node.parentNode){const at=node.parentNode.children.indexOf(node);node.parentNode.children.splice(at,1);}
+    node.parentNode=this;const at=before?this.children.indexOf(before):this.children.length;this.children.splice(at,0,node);
+  },querySelectorAll(){return this.children;}};
+}
+const grid=container('grid'),menu=container('menu'),main=container('main'),page=container('page');
+const panelMap=Object.fromEntries(IDS.map(id=>[id,{id,parentNode:null,hidden:false,classList:{toggle(){}},
+  style:{setProperty(){}},querySelector(){return {textContent:'',setAttribute(){}};}}]));
+for(const id of IDS)grid.insertBefore(panelMap[id],null);
+const recipe={id:'recipe',parentNode:null};main.insertBefore(recipe,null);
+const fakeDoc={activeElement:null,addEventListener(){},getElementById(id){if(id==='timerPage')return page;return panelMap[id.replace('layout-','')]||null;},querySelector(){return null;}};
+const ctx=vm.createContext({document:fakeDoc,requestAnimationFrame(){return 1;},cancelAnimationFrame(){}});
+vm.runInContext(source.replace('return {normalize,preset,matchingPreset,finishEditing,setAccessoryHost,hasSavedCustomLayout:()=>savedCustom};','return {normalize,setAccessoryHost,forTest(g,l,screen){grid=g;layouts=l;profile=screen;apply();},apply};')+';globalThis.layout=TimerLayoutModule;',ctx);
+const customLayouts=Object.fromEntries(['phone','tablet','desktop'].map(size=>[size,ctx.layout.normalize({order:['quote','goal','timer','sounds','drink'],hidden:['goal','drink'],sizes:{quote:{wide:true,height:400}}})]));
+const before=JSON.stringify(customLayouts);
+ctx.layout.forTest(grid,customLayouts,'desktop');
+assert.equal(panelMap.goal.hidden,true);assert.equal(panelMap.drink.hidden,true);
+for(const mask of Array.from({length:8},(_,i)=>i)){
+  const selected=['goal','sounds','quote'].filter((_id,i)=>mask&(1<<i));
+  ctx.layout.setAccessoryHost(menu,main,selected);
+  for(const screen of ['phone','tablet','desktop']){
+    ctx.layout.forTest(grid,customLayouts,screen);
+    assert.deepEqual(grid.children.map(p=>p.id),['timer','drink']);
+    assert.deepEqual(menu.children.map(p=>p.id),['quote','goal','sounds'].filter(id=>!selected.includes(id)));
+    assert.deepEqual(main.children.map(p=>p.id),[...['quote','goal','sounds'].filter(id=>selected.includes(id)),'recipe']);
+    for(const id of IDS)assert.equal(panelMap[id].hidden,false,'Calm visibility is independent of Full hidden flags');
+    assert.equal(JSON.stringify(customLayouts),before,'Calm cannot mutate saved Full size/order/visibility');
+  }
+}
+ctx.layout.setAccessoryHost(null);
+assert.deepEqual(grid.children.map(p=>p.id),['quote','goal','timer','sounds','drink']);
+assert.equal(panelMap.goal.hidden,true);assert.equal(panelMap.drink.hidden,true);
+assert.equal(panelMap.quote.style.minHeight,'400px');assert.equal(JSON.stringify(customLayouts),before);
+console.log('Calm display routing: all 8 optional panel subsets, three viewport profiles, real layout apply/reset and independent Full custom preference passed.');

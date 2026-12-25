@@ -3,7 +3,7 @@ const TimerLayoutModule = (() => {
   const KEY = 'letsfocus_timer_layout_v1';
   const IDS = ['timer', 'drink', 'goal', 'sounds', 'quote'];
   const labels = {timer:'Timer',drink:'Your drink',goal:'Current goal',sounds:'Ambient sounds',quote:'Focus quote'};
-  let grid, editing=false, profile, layouts={}, gesture=null, scrollFrame=0, accessoryHost=null, savedCustom=false;
+  let grid, editing=false, profile, layouts={}, gesture=null, scrollFrame=0, accessoryHost=null, pinnedHost=null, pinIDs=[], savedCustom=false;
   const device = () => innerWidth < 600 ? 'phone' : innerWidth < 1100 ? 'tablet' : 'desktop';
   function normalize(value) {
     const order = [...new Set((Array.isArray(value?.order)?value.order:[]).filter(id=>IDS.includes(id)))];
@@ -64,12 +64,13 @@ const TimerLayoutModule = (() => {
     const s=state(),name=matchingPreset(s,profile);
     document.getElementById('timerPage').classList.toggle('brew-spotlight-theme',s.brew===true);
     grid.classList.toggle('brew-arrangement',name==='brew'&&!editing);
-    let gridIndex=0,accessoryIndex=0;
+    let gridIndex=0,accessoryIndex=0,pinnedIndex=0;
     const visibleOrderForHost=accessoryHost?['timer','drink',...s.order.filter(id=>!['timer','drink'].includes(id))]:s.order;
     visibleOrderForHost.forEach(id=>{
       const panel=document.getElementById(`layout-${id}`),size=s.sizes[id];
       const accessory=accessoryHost&&!['timer','drink'].includes(id);
-      const host=accessory?accessoryHost:grid,index=accessory?accessoryIndex++:gridIndex++;
+      const pinned=accessory&&pinnedHost&&pinIDs.includes(id);
+      const host=pinned?pinnedHost:accessory?accessoryHost:grid,index=pinned?pinnedIndex++:accessory?accessoryIndex++:gridIndex++;
       if(host.children[index]!==panel)host.insertBefore(panel,host.children[index]||null);
       panel.classList.toggle('panel-wide',size.wide);
       panel.hidden=accessoryHost?false:s.hidden.includes(id);
@@ -167,6 +168,11 @@ const TimerLayoutModule = (() => {
   document.addEventListener('letsfocus:interactive',init);
   // The calm view hosts optional panels in a single dialog. Do not change the
   // underlying layout preference or move the hero nodes when the menu opens.
-  function setAccessoryHost(host){if(accessoryHost===host)return;accessoryHost=host;apply();}
+  function setAccessoryHost(host, mainHost=null, selected=[]){
+    const nextPins=host&&mainHost?IDS.filter(id=>!['timer','drink'].includes(id)&&Array.isArray(selected)&&selected.includes(id)):[];
+    const nextMain=host?mainHost:null;
+    if(accessoryHost===host&&pinnedHost===nextMain&&pinIDs.join()===nextPins.join())return;
+    accessoryHost=host;pinnedHost=nextMain;pinIDs=nextPins;apply();
+  }
   return {normalize,preset,matchingPreset,finishEditing,setAccessoryHost,hasSavedCustomLayout:()=>savedCustom};
 })();
