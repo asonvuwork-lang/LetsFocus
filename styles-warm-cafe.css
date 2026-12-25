@@ -167,13 +167,13 @@ body::before { opacity:.012; }
 
 /* The café counter is a sage-accented menu distinct from the study notebook.
    Preserve existing per-rarity borders and drink colors. */
-:root[data-appearance] #shopPage .chalk-header { background:var(--cafe-sage-soft); border-radius:18px; box-shadow:inset 0 0 0 1px var(--cafe-line); }
+:root[data-appearance] #shopPage .chalk-header { background:var(--cafe-sage-soft); padding:10px 12px; border-radius:18px; box-shadow:inset 0 0 0 1px var(--cafe-line); }
 :root[data-appearance] #shopPage .chalk-title { color:var(--ui-ink)!important; }
-:root[data-appearance] #shopPage .chalk-beans-display { background:var(--cafe-honey)!important; border-color:var(--cafe-line); }
+:root[data-appearance] #shopPage #shopTabContent .chalk-beans-display { background:var(--cafe-honey)!important; border-color:var(--cafe-line); }
 :root[data-appearance] #shopPage .chalk-beans-val { color:var(--cafe-honey-ink)!important; }
 :root[data-appearance] #shopPage :is(.chalk-divider-top,.chalk-divider-bottom) { border-top-color:var(--cafe-line); }
-:root[data-appearance] #shopPage .chalk-card { background:var(--cafe-paper)!important; box-shadow:var(--ui-shadow)!important; }
-:root[data-appearance] #shopPage .roll-panel { background:var(--cafe-terracotta-soft)!important; border-color:var(--cafe-line); box-shadow:none!important; }
+:root[data-appearance] #shopPage #shopTabContent .chalk-card { background:var(--cafe-paper)!important; box-shadow:var(--ui-shadow)!important; }
+:root[data-appearance] #shopPage #shopTabContent .roll-panel { background:var(--cafe-terracotta-soft)!important; border-color:var(--cafe-line); box-shadow:none!important; }
 :root[data-appearance] #shopPage :is(.chalk-buy-btn,.roll-btn-single,.roll-btn-ten) {
   background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important;
 }
