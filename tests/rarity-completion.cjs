@@ -64,11 +64,12 @@ for(const config of [['base',100,true],['common',100,true],['uncommon',100,true]
 assert.equal(queued,0,'showcase never adds a reveal timer');assert.equal(intervals,0,'showcase never starts a motion/accounting interval');
 assert.equal(finished,3);
 const css=fs.readFileSync('styles-session-completion.css','utf8');
-assert.match(css,/session-completion\.completion-showcase[^}]*width:min\(680px/);
-assert.match(css,/completion-showcase \.completion-drink svg \* \{[^}]*animation:none!important/);
+assert.match(css,/\.session-completion\s*\{[^}]*width:min\(780px/);
+assert.match(css,/\.completion-drink \.drink-scene \*[^}]*animation:none!important/);
 assert.match(css,/prefers-reduced-motion:reduce/);
 assert.match(css,/animation:showcase-arrive \.52s/);
-assert.match(css,/completion-showcase \.completion-drink svg \{[^}]*margin-inline:auto/);
-assert.match(css,/\.session-completion\.completion-showcase \.completion-drink \{[^}]*width:min\(100%,525px,60dvh\)[^}]*margin-inline:auto!important/);
-assert.match(css,/width:min\(100%,525px,48dvh\)!important/);
+assert.match(css,/\.session-completion \.completion-drink svg \{[^}]*max-width:100%!important; max-height:100%!important;[^}]*margin-inline:auto/);
+assert.match(css,/\.completion-drink \{[^}]*aspect-ratio:3\/2/);
+assert.match(css,/\.completion-drink \{ max-height:30dvh; \}/);
+assert.match(css,/\.completion-window \{[^}]*overflow:visible/);
 console.log('Rarity completion: full vs partial, badge, accessible cloned namespaced SVG references, unchanged low/custom, no new timers or reward writes.');

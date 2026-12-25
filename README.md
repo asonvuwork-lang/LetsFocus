@@ -241,8 +241,12 @@ validation checks.
   Manual edits show Custom. All five panels remain available in the regular view.
 - **Focus mode** temporarily shows just the timer and drink. Exit focus mode restores
   panels and controls without changing the saved arrangement or stopping ambient sounds.
-- Completion shows focused time and beans awarded, with an optional five-minute break,
-  Continue and Finish. A break earns no focus rewards; Finish does not mark an unfinished goal complete.
+- Completion presents the actual brewed (or partially prepared) drink on a quiet café
+  counter, with focused time and beans awarded. The optional five-minute break can be
+  paused or resumed without changing the finished session. Continue or Finish whenever
+  you are ready; break time earns no focus rewards and Finish does not mark an
+  unfinished goal complete. Refresh closes this presentation without restarting the
+  already-saved session.
 - Focus totals, XP, achievement credits, beans, shelf cups and goal rewards are recorded through a
   pending local completion transaction. If storage fails, retry saving; a success summary is only shown
   after the whole transaction is durable. A reload resumes pending accounting before normal editing.

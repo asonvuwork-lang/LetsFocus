@@ -4,8 +4,9 @@ const SessionCompletionModule = (() => {
   const canPresent=()=>typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();
   document.addEventListener?.('letsfocus:writerlost',()=>active?.close(false));
   // Finish the one-shot purely visual reveal if the tab goes into the
-  // background. Returning never replays it or changes the session state.
-  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)active?.settleReveal?.();});
+  // background. Returning refreshes only an active break countdown; it
+  // never replays the reveal or changes the saved focus session.
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)active?.settleReveal?.();else active?.refreshBreak?.();});
   function formatDuration(seconds) {
     const value = Math.max(0, Math.floor(Number(seconds) || 0));
     const hours = Math.floor(value / 3600), minutes = Math.floor(value % 3600 / 60), remainder = value % 60;
@@ -18,13 +19,21 @@ const SessionCompletionModule = (() => {
     const dialog = document.createElement('dialog');
     dialog.className = 'session-completion';
     dialog.setAttribute('aria-labelledby', 'sessionCompletionTitle');
-    dialog.innerHTML = `<div class="completion-drink" aria-hidden="true"></div>
-      <p class="completion-rarity" hidden></p>
-      <p class="completion-eyebrow">A moment well spent</p>
-      <h2 id="sessionCompletionTitle"></h2><p class="completion-goal"></p>
+    dialog.innerHTML = `<div class="completion-heading">
+        <p class="completion-eyebrow">A moment well spent</p>
+        <h2 id="sessionCompletionTitle"></h2><p class="completion-goal"></p>
+      </div>
+      <div class="completion-room">
+        <div class="completion-window" aria-hidden="true"><div class="completion-drink"></div></div>
+        <p class="completion-rarity" hidden></p>
+        <p class="completion-counter-caption">A little moment at your café counter</p>
+      </div>
       <div class="completion-stats"><div><strong class="completion-time"></strong><span>focused</span></div><div><strong class="completion-beans"></strong><span>beans earned</span></div></div>
-      <p class="completion-message">Enjoy your creation. Choose what feels right next.</p>
-      <div class="completion-actions"><button type="button" data-action="break">Take a break</button><button type="button" data-action="continue">Continue</button><button type="button" data-action="finish">Finish</button></div>`;
+      <div class="completion-next">
+        <div class="completion-break-clock" hidden><span>Break remaining</span><strong class="completion-countdown" role="timer" aria-label="Time left in break" aria-live="off">5:00</strong></div>
+        <p class="completion-message" role="status">Enjoy your creation. Choose what feels right next.</p>
+        <div class="completion-actions"><button type="button" data-action="break">Take a 5-min break</button><button type="button" data-action="continue">Continue</button><button type="button" data-action="finish">Finish</button></div>
+      </div>`;
     dialog.querySelector('h2').textContent = options.goalComplete ? 'Goal complete!' : 'Your session is complete';
     dialog.querySelector('.completion-goal').textContent = options.goal || 'Time for yourself';
     dialog.querySelector('.completion-time').textContent = formatDuration(options.focusedSeconds);
@@ -65,33 +74,71 @@ const SessionCompletionModule = (() => {
       dialog.querySelector('.completion-drink').append(clone);
     } else dialog.querySelector('.completion-drink').textContent = '☕';
     let interval = null, revealTimer = null, closed = false;
+    let breakState = 'ready', breakRemainingMs = 5 * 60 * 1000, breakEndsAt = 0;
+    const breakButton = dialog.querySelector('[data-action="break"]');
+    const countdown = dialog.querySelector('.completion-countdown');
+    const breakClock = dialog.querySelector('.completion-break-clock');
+    const message = dialog.querySelector('.completion-message');
+    function stopBreakClock() { clearInterval(interval); interval = null; }
     function close(restore=true) {
       if (closed) return;
-      closed = true; clearInterval(interval); clearTimeout(revealTimer); dialog.close(); dialog.remove(); active = null;
+      closed = true; stopBreakClock(); clearTimeout(revealTimer); dialog.close(); dialog.remove(); active = null;
       if (restore&&canPresent()&&previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
     }
     function choose(callback) { if (closed) return; if(!canPresent()){close(false);return;} close(); if(canPresent())callback?.(); }
-    const breakButton = dialog.querySelector('[data-action="break"]');
+    function setBreakState(state) {
+      breakState = state;
+      dialog.setAttribute('data-break-state',state);
+    }
+    function paintBreakClock() {
+      const left = Math.ceil(Math.max(0,breakRemainingMs)/1000);
+      const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2,'0')}`;
+      if(countdown.textContent !== time)countdown.textContent = time;
+    }
+    function tickBreak() {
+      if (closed || breakState !== 'running') return;
+      if (!canPresent()) { close(false); return; }
+      breakRemainingMs = Math.max(0,breakEndsAt - Date.now());
+      paintBreakClock();
+      if (!breakRemainingMs) {
+        stopBreakClock(); setBreakState('complete');
+        breakButton.textContent = 'Break complete';
+        if (document.activeElement === breakButton) dialog.querySelector('[data-action="continue"]').focus();
+        breakButton.disabled = true;
+        message.textContent = 'Break complete. Ready when you are.';
+      }
+    }
+    function startBreak() {
+      setBreakState('running');
+      breakEndsAt = Date.now() + breakRemainingMs;
+      breakButton.textContent = 'Pause break';
+      message.textContent = 'Stretch, rest your eyes, or enjoy a sip. Continue whenever you are ready.';
+      paintBreakClock();
+      interval = setInterval(tickBreak,1000);
+    }
     breakButton.addEventListener('click', () => {
-      if (interval || closed || !canPresent()) return;
-      const endsAt = Date.now() + 5 * 60 * 1000;
-      breakButton.disabled = true;
-      dialog.querySelector('.completion-eyebrow').textContent = 'You have earned a breather';
-      const message = dialog.querySelector('.completion-message');
-      const tick = () => {
-        const left = Math.max(0,Math.ceil((endsAt - Date.now()) / 1000));
-        breakButton.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2,'0')} break`;
-        message.textContent = left ? 'Stretch, rest your eyes, or enjoy a sip. Continue whenever you are ready.' : 'Break complete. Ready when you are.';
-        if (!left) { clearInterval(interval); interval = null; breakButton.textContent = 'Break complete'; message.setAttribute('role','status'); }
-      };
-      tick(); interval = setInterval(tick,1000);
-      dialog.querySelector('[data-action="continue"]').focus();
+      if (closed || !canPresent() || breakState === 'complete') return;
+      if (breakState === 'running') {
+        tickBreak(); // settle against the wall clock before deciding to pause
+        if (closed || breakState !== 'running') return;
+        stopBreakClock(); setBreakState('paused');
+        breakButton.textContent = 'Resume break';
+        message.textContent = 'Take as much time as you need. Resume when you like.';
+        return;
+      }
+      if (breakState === 'ready') {
+        breakClock.hidden = false;
+        dialog.removeAttribute?.('data-showcase-reveal');
+        dialog.querySelector('.completion-eyebrow').textContent = 'You have earned a breather';
+        dialog.querySelector('h2').textContent = 'Your café break';
+      }
+      startBreak();
     });
     dialog.querySelector('[data-action="continue"]').addEventListener('click', () => choose(options.onContinue));
     dialog.querySelector('[data-action="finish"]').addEventListener('click', () => choose(options.onFinish));
     dialog.addEventListener('cancel', event => { event.preventDefault(); choose(options.onFinish); });
     dialog.addEventListener('keydown', event => event.stopPropagation());
-    document.body.append(dialog); active = {close,settleReveal:()=>dialog.removeAttribute?.('data-showcase-reveal')};
+    document.body.append(dialog); active = {close,settleReveal:()=>dialog.removeAttribute?.('data-showcase-reveal'),refreshBreak:tickBreak};
     function reveal() {
       if (closed) return;
       if (!canPresent()) { close(false); return; }
