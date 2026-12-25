@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="860" viewBox="0 0 1440 860" fill="none">
+  <!-- A broad rain-streaked cafe window, hand drawn for LetsFocus. -->
+  <defs><clipPath id="glass"><rect x="34" y="28" width="1372" height="696" rx="74"/></clipPath><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#779a9e" stop-opacity=".16"/><stop offset="1" stop-color="#cadbd4" stop-opacity=".02"/></linearGradient></defs>
+  <g clip-path="url(#glass)">
+    <rect x="35" y="28" width="1370" height="696" rx="74" fill="url(#sky)"/>
+    <g fill="#4e777a" opacity=".1">
+      <path d="M0 551h57v-91h85v28h61v-78h72v-30l39-34 41 34v30h70v89h76v-46h94v50h99v-106h74v-24h88v122h56v-84h104v-35h65v98h72v-52h111v103h136v238H0z"/>
+      <path d="M0 590h1440v120H0z"/>
+    </g>
+    <g stroke="#eff9f3" stroke-opacity=".25" stroke-width="2.4" stroke-linecap="round">
+      <path d="M88 86l-29 74m23 16-18 45m100-144-42 108m65 14-22 57m66-185-24 65m108-96-33 87m43 52-18 49m77-195-36 96m88-82-21 59m87-40-40 105m44 12-29 72m84-194-24 58m123-112-33 88m88-47-25 64m105-63-39 102m67 35-18 47m82-141-26 69m101-53-30 79m70-144-15 40m71-2-32 85m79-36-22 59m54-174-29 77"/>
+      <path d="M108 315l-30 79m68 50-15 38m121-179-27 72m136-62-21 56m56 79-24 64m153-187-29 78m171-44-23 60m157 47-24 65m120-215-18 47m103 58-31 82m127-182-22 58m108-48-17 43m137 64-26 66m68-161-26 64"/>
+    </g>
+    <g fill="#f8e1a9" opacity=".15">
+      <rect x="85" y="486" width="14" height="23" rx="2"/><rect x="156" y="513" width="16" height="22" rx="2"/><rect x="247" y="440" width="14" height="21" rx="2"/>
+      <rect x="1138" y="497" width="17" height="22" rx="2"/><rect x="1233" y="474" width="16" height="23" rx="2"/><rect x="1233" y="515" width="16" height="23" rx="2"/><rect x="1349" y="538" width="16" height="21" rx="2"/>
+    </g>
+    <g stroke="#6d7972" stroke-opacity=".08" stroke-width="5"><path d="M34 576h1372M43 606h1355M81 655h1294"/></g>
+  </g>
+  <g stroke="#79694f" stroke-opacity=".13" stroke-width="9"><rect x="34" y="28" width="1372" height="696" rx="74"/><path d="M480 33v688M960 33v688M35 353h1370"/></g>
+  <g stroke="#fff5dc" stroke-opacity=".17" stroke-width="3"><rect x="44" y="38" width="1352" height="676" rx="64"/><path d="M487 40v674M967 40v674M45 360h1350"/></g>
+  <path d="M17 730H1423" stroke="#7c644b" stroke-opacity=".15" stroke-width="14" stroke-linecap="round"/>
+  <path d="M105 804q151-18 267-4m583 7q159-22 346-1" stroke="#fbefe3" stroke-opacity=".15" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="860" viewBox="0 0 1440 860" fill="none">
+  <!-- Morning at a quiet garden café: soft sun and eucalyptus leaves. -->
+  <defs><clipPath id="glass"><rect x="34" y="28" width="1372" height="696" rx="74"/></clipPath><radialGradient id="halo"><stop stop-color="#fff2ad" stop-opacity=".42"/><stop offset="1" stop-color="#f7c67e" stop-opacity="0"/></radialGradient><linearGradient id="meadow" x2="0" y2="1"><stop stop-color="#81a47c" stop-opacity=".14"/><stop offset="1" stop-color="#8fa16b" stop-opacity=".03"/></linearGradient></defs>
+  <g clip-path="url(#glass)">
+    <circle cx="1143" cy="166" r="296" fill="url(#halo)"/>
+    <circle cx="1143" cy="166" r="54" fill="#fbe6a1" fill-opacity=".23"/>
+    <circle cx="1143" cy="166" r="72" stroke="#f4d28b" stroke-opacity=".13" stroke-width="2"/>
+    <g stroke="#fff8dc" stroke-opacity=".15" stroke-width="2" stroke-linecap="round"><path d="M944 165h-54m454 0h53m-253-197v44m0 307v36M1003 25l-28-28m312 28 30-30m-34 314 31 31m-309-26-26 28"/></g>
+    <path d="M0 600Q166 467 372 532T734 530Q1064 437 1440 581V724H0Z" fill="url(#meadow)"/>
+    <path d="M0 658Q292 550 521 624T985 621Q1168 555 1440 622V724H0Z" fill="#9f9e69" opacity=".08"/>
+    <g transform="translate(31 590)" opacity=".17" fill="#74946b" stroke="#74946b" stroke-width="2">
+      <path d="M28 133Q12 65 37-20M31 97Q93 55 87-12M21 89Q-35 56-20 14" fill="none"/>
+      <path d="M15 70Q-28 40-21 16Q12 19 15 70M30 38Q4 8 29-19Q54 4 30 38M30 80Q36 47 70 38Q66 66 30 80M66 65Q69 26 89 17Q99 38 66 65M78 30Q49 12 64-11Q93-5 78 30"/>
+    </g>
+    <g transform="translate(1390 581) scale(-1 1)" opacity=".17" fill="#779771" stroke="#779771" stroke-width="2">
+      <path d="M28 144Q12 65 37-20M31 97Q93 55 87-12M21 89Q-35 56-20 14" fill="none"/>
+      <path d="M15 70Q-28 40-21 16Q12 19 15 70M30 38Q4 8 29-19Q54 4 30 38M30 80Q36 47 70 38Q66 66 30 80M66 65Q69 26 89 17Q99 38 66 65M78 30Q49 12 64-11Q93-5 78 30"/>
+    </g>
+  </g>
+  <g stroke="#ad8959" stroke-opacity=".13" stroke-width="9"><rect x="34" y="28" width="1372" height="696" rx="74"/><path d="M480 33v688M960 33v688M35 353h1370"/></g>
+  <g stroke="#fff2d5" stroke-opacity=".22" stroke-width="3"><rect x="44" y="38" width="1352" height="676" rx="64"/><path d="M487 40v674M967 40v674M45 360h1350"/></g>
+  <path d="M17 730H1423" stroke="#ac875b" stroke-opacity=".14" stroke-width="14" stroke-linecap="round"/>
+  <path d="M929 744l-158 116h148l193-116zM1149 744l-141 116h66l158-116z" fill="#ffe0a2" opacity=".09"/>
+</svg>

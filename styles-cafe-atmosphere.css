@@ -1,0 +1,180 @@
+/*
+  Choose the view from your café, not a new UI theme.
+  The original, static window drawings stay behind the interface and live
+  drink SVG. All UI text and controls keep the user's light/dark tokens.
+*/
+:root {
+  --cafe-atmosphere-bg:var(--cafe-hero);
+  --cafe-atmosphere-window:linear-gradient(150deg,#ecd3b4,#f9ead3);
+  --cafe-atmosphere-wood:#69432e;
+  --cafe-atmosphere-art-size:100% auto;
+}
+:root[data-appearance="dark"] {
+  --cafe-atmosphere-window:linear-gradient(150deg,#493223,#231916);
+  --cafe-atmosphere-wood:#533322;
+}
+:root[data-cafe-atmosphere="rainy"] {
+  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/rainy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 46%,#e9dfca,transparent 58%),linear-gradient(130deg,#d2e0dc,#e4ded2 86%);
+  --cafe-atmosphere-window:linear-gradient(155deg,#90aaaa,#d3ddd1 64%,#c4ac8f);
+  --cafe-atmosphere-wood:#685043;
+  --cafe-atmosphere-edge:#90745e;
+  --cafe-atmosphere-deep:#49382f;
+  --cafe-atmosphere-niche-light:#ebdfc8;
+  --cafe-atmosphere-niche:#b5c3b6;
+}
+:root[data-appearance="dark"][data-cafe-atmosphere="rainy"] {
+  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/rainy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 48%,#464036,transparent 53%),linear-gradient(135deg,#243334,#252b2c 80%);
+  --cafe-atmosphere-window:linear-gradient(155deg,#3b5558,#52665f 64%,#765a42);
+  --cafe-atmosphere-wood:#4d3931;
+  --cafe-atmosphere-edge:#745746;
+  --cafe-atmosphere-deep:#362622;
+  --cafe-atmosphere-niche-light:#645444;
+  --cafe-atmosphere-niche:#414e4b;
+}
+:root[data-cafe-atmosphere="morning"] {
+  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/morning.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 25%,#fff2d3,transparent 65%),linear-gradient(125deg,#f2d8ad,#e4ebd7 95%);
+  --cafe-atmosphere-window:linear-gradient(145deg,#fff1c7,#eecb84 59%,#bfce9e);
+  --cafe-atmosphere-wood:#956440;
+  --cafe-atmosphere-edge:#b58d5c;
+  --cafe-atmosphere-deep:#65452f;
+  --cafe-atmosphere-niche-light:#fff1cf;
+  --cafe-atmosphere-niche:#d5c395;
+}
+:root[data-appearance="dark"][data-cafe-atmosphere="morning"] {
+  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/morning.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 25%,#594128,transparent 65%),linear-gradient(125deg,#34261c,#34392b 95%);
+  --cafe-atmosphere-window:linear-gradient(145deg,#a68349,#6e532f 59%,#5a6546);
+  --cafe-atmosphere-wood:#62412b;
+  --cafe-atmosphere-edge:#906440;
+  --cafe-atmosphere-deep:#3b281e;
+  --cafe-atmosphere-niche-light:#795c3d;
+  --cafe-atmosphere-niche:#514d35;
+}
+:root[data-cafe-atmosphere="midnight"] {
+  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/midnight.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 78% 40%,#f1dfd0,transparent 50%),linear-gradient(145deg,#d5dde9,#ded8e1 82%);
+  --cafe-atmosphere-window:linear-gradient(150deg,#a2aec9,#b2acd0 63%,#cbb6a2);
+  --cafe-atmosphere-wood:#634a49;
+  --cafe-atmosphere-edge:#856768;
+  --cafe-atmosphere-deep:#413334;
+  --cafe-atmosphere-niche-light:#e4d6ce;
+  --cafe-atmosphere-niche:#beb9cf;
+}
+:root[data-appearance="dark"][data-cafe-atmosphere="midnight"] {
+  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/midnight.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 78% 44%,#463732,transparent 53%),linear-gradient(145deg,#232634,#2d2633 82%);
+  --cafe-atmosphere-window:linear-gradient(150deg,#38435f,#4a4265 63%,#675244);
+  --cafe-atmosphere-wood:#4e3839;
+  --cafe-atmosphere-edge:#725354;
+  --cafe-atmosphere-deep:#35282b;
+  --cafe-atmosphere-niche-light:#6b5250;
+  --cafe-atmosphere-niche:#464354;
+}
+:root[data-cafe-atmosphere="snowy"] {
+  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/snowy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 74% 46%,#f5e3cb,transparent 53%),linear-gradient(155deg,#e1eaea,#ebebe3 80%);
+  --cafe-atmosphere-window:linear-gradient(150deg,#c0dcdf,#e7edeb 60%,#a8c0bc);
+  --cafe-atmosphere-wood:#80614c;
+  --cafe-atmosphere-edge:#a38870;
+  --cafe-atmosphere-deep:#514132;
+  --cafe-atmosphere-niche-light:#f1e2cc;
+  --cafe-atmosphere-niche:#c4d5d3;
+}
+:root[data-appearance="dark"][data-cafe-atmosphere="snowy"] {
+  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/snowy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 76% 46%,#504234,transparent 56%),linear-gradient(155deg,#29383b,#343b38 80%);
+  --cafe-atmosphere-window:linear-gradient(150deg,#49656a,#788b89 60%,#5c6d66);
+  --cafe-atmosphere-wood:#5b4437;
+  --cafe-atmosphere-edge:#7e6352;
+  --cafe-atmosphere-deep:#382c24;
+  --cafe-atmosphere-niche-light:#665647;
+  --cafe-atmosphere-niche:#4a5b5b;
+}
+
+/* Same composition in Calm, Full, and Brew Spotlight. Do not paint on top of
+   the existing cup/rarity layers, or change the frame's physical dimensions. */
+:root[data-appearance][data-cafe-atmosphere] #timerPage,
+:root[data-appearance][data-cafe-atmosphere] #timerPage.brew-spotlight-theme {
+  background:var(--cafe-atmosphere-bg)!important;
+}
+:root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage {
+  --barista-wood:var(--cafe-atmosphere-wood);
+  --barista-wood-light:var(--cafe-atmosphere-edge);
+  --barista-wood-deep:var(--cafe-atmosphere-deep);
+  --barista-niche-light:var(--cafe-atmosphere-niche-light);
+  --barista-niche:var(--cafe-atmosphere-niche);
+}
+
+/* One accessible native select; in Calm it moves near the top of Session menu.
+   A preview swatch and context appear only in that drawer, not on the workspace. */
+#timerAtmosphereControl {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px 8px;
+  max-width:100%;
+  min-width:0;
+  color:var(--ui-ink);
+  font:600 .88rem/1.3 'Source Sans Pro',sans-serif;
+}
+#timerAtmosphereControl select {
+  max-width:100%;
+  min-height:44px;
+  min-width:0;
+  border-radius:9px;
+  border:1px solid var(--ui-border);
+  font:inherit;
+  color:var(--ui-ink);
+  background:var(--ui-surface);
+  padding:8px;
+}
+#timerAtmosphereControl select:focus-visible {
+  outline:3px solid var(--ui-focus);
+  outline-offset:3px;
+}
+#timerAtmosphereControl .cafe-atmosphere-preview,
+#timerAtmosphereControl [data-cafe-atmosphere-description] {
+  display:none;
+}
+#timerAtmosphereControl [data-cafe-atmosphere-status] {
+  font-weight:400;font-size:.8rem;color:var(--ui-muted);flex-basis:100%;
+}
+#timerAtmosphereControl [data-cafe-atmosphere-status]:empty { display:none; }
+#sessionMenuDialog #timerAtmosphereControl {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 72px;
+  grid-template-areas:"name preview" "select preview" "desc desc" "status status";
+  padding:12px 14px;
+  background:var(--ui-surface);
+  border:1px solid var(--ui-border);
+  border-radius:14px;
+  gap:6px 12px;
+}
+#sessionMenuDialog #timerAtmosphereControl label { grid-area:name; font-size:.95rem; font-weight:600; }
+#sessionMenuDialog #timerAtmosphereControl select { grid-area:select;width:100%; }
+#sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
+  grid-area:preview;
+  display:block;
+  align-self:center;
+  aspect-ratio:4/3;
+  border:4px solid var(--cafe-atmosphere-wood);
+  border-bottom-width:7px;
+  border-radius:9px;
+  background:var(--cafe-atmosphere-window);
+  box-shadow:inset 0 0 0 1px #fff3,0 2px 0 #281d1526;
+}
+#sessionMenuDialog #timerAtmosphereControl [data-cafe-atmosphere-description] {
+  display:block;grid-area:desc;margin:2px 0 0;
+  font:.82rem/1.35 'Source Sans Pro',sans-serif;color:var(--ui-muted);
+}
+#sessionMenuDialog #timerAtmosphereControl [data-cafe-atmosphere-status] { grid-area:status;margin:0; }
+
+/* Keep the window drawing visible without stretching it to the height of an
+   arbitrarily long, scrollable pinned-panel layout. */
+@media (max-width:799px) {
+  :root { --cafe-atmosphere-art-size:auto 660px; }
+  #timerPage:not(.session-calm) #timerAtmosphereControl { max-width:100%; }
+}
+@media (max-width:359px) {
+  #sessionMenuDialog #timerAtmosphereControl { grid-template-columns:minmax(0,1fr) 50px; padding:10px; gap:6px 8px; }
+}
+@media (forced-colors:active) {
+  :root[data-appearance][data-cafe-atmosphere] #timerPage,
+  :root[data-appearance][data-cafe-atmosphere] #timerPage.brew-spotlight-theme { background:Canvas!important; }
+  #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview { background:Canvas; border-color:CanvasText; box-shadow:none; }
+}

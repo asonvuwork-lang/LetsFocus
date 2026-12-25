@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>LetsFocus — Your focus café</title>
   <script src="script-appearance.js?v=1"></script>
+  <script src="script-cafe-atmosphere.js?v=1"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+Pro:wght@300;400;600&display=swap" rel="stylesheet">
@@ -32,6 +33,7 @@
   <link rel="stylesheet" href="styles-drink-craft.css?v=2">
   <link rel="stylesheet" href="styles-warm-cafe.css?v=2">
   <link rel="stylesheet" href="styles-barista-window.css?v=1">
+  <link rel="stylesheet" href="styles-cafe-atmosphere.css?v=1">
   <link rel="stylesheet" href="styles-responsive-layout.css?v=3">
   <link rel="stylesheet" href="styles-tour.css?v=3">
 </head>
@@ -473,6 +475,13 @@
     </div>
     <!-- Pop-out button -->
     <label id="timerAppearanceControl" class="appearance-control"><span>Appearance</span><select id="timerAppearanceSelect" data-appearance-select aria-label="Timer appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><span class="appearance-status" data-appearance-status role="status"></span></label>
+    <div id="timerAtmosphereControl" class="cafe-atmosphere-control">
+      <label for="timerAtmosphereSelect">Café atmosphere</label>
+      <select id="timerAtmosphereSelect" data-cafe-atmosphere-select aria-describedby="timerAtmosphereDescription"><option value="classic">Classic café</option><option value="rainy">Rainy afternoon</option><option value="morning">Morning sunlight</option><option value="midnight">Midnight café</option><option value="snowy">Snowy window</option></select>
+      <span class="cafe-atmosphere-preview" aria-hidden="true"></span>
+      <p id="timerAtmosphereDescription" data-cafe-atmosphere-description></p>
+      <p data-cafe-atmosphere-status role="status"></p>
+    </div>
     <button id="timerPopOutBtn" class="timer-popout-btn" title="Pop out timer window">⤢ Pop Out</button>
 
     <div class="timer-layout">
@@ -642,18 +651,18 @@
   <script src="script-drink.js?v=all-craft-1"></script>
   <script src="script-xp.js?v=guest-rc-20261224"></script>
   <script src="script-templates.js?v=guest-rc-20261224"></script>
-  <script src="script-tour.js?v=responsive-4"></script>
+  <script src="script-tour.js?v=cafe-atmosphere-1"></script>
   <script src="script-shop.js?v=guest-rc-20261224"></script>
   <script src="script-workshop-renderer.js?v=guest-rc-20261224"></script>
   <script src="script-workshop.js?v=guest-rc-20261224"></script>
   <script src="script-collection.js?v=tier-consistency-1"></script>
   <script src="script-shelf.js?v=guest-rc-20261224"></script>
-  <script src="script-timer-layout.js?v=calm-2"></script>
+  <script src="script-timer-layout.js?v=cafe-atmosphere-1"></script>
   <script src="script-focus-mode.js?v=guest-rc-20261224"></script>
-  <script src="script-session-menu.js?v=2"></script>
+  <script src="script-session-menu.js?v=cafe-atmosphere-1"></script>
   <script src="script-main-controls.js?v=guest-rc-20261224"></script>
   <script src="script-leaderboard.js?v=guest-rc-20261224"></script>
-  <script src="script-tab-guard.js?v=appearance-1"></script>
+  <script src="script-tab-guard.js?v=cafe-atmosphere-1"></script>
   <script src="script-completion-journal.js?v=guest-rc-20261224"></script>
   <!-- Bootstrap last -->
   <script src="script-main.js?v=guest-rc-20261224"></script>

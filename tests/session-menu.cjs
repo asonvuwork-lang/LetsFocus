@@ -13,7 +13,7 @@ function setup(saved=null,custom=false,savedPins=null,denyStorage=false){
     querySelector(selector){return this.walk().find(n=>selector.startsWith('#')?n.id===selector.slice(1):selector.startsWith('.')?n.className===selector.slice(1):false)||null;}
     querySelectorAll(selector){return selector==='details[open]'?this.walk().filter(n=>n.tag==='details'&&n.open):[];}
     walk(){return this.children.flatMap(n=>[n,...n.walk()]);}
-    set innerHTML(_html){if(this.tag!=='dialog')return;for(const id of ['sessionMenuClose','sessionMenuActions','sessionMenuContext','sessionMenuAccessories','sessionMenuDrinkDetails','sessionMenuRecipeDrawer','sessionMenuToolbar','sessionViewStatus','sessionDisplayStatus','sessionResetDisplay',...['Goal','Sounds','Quote','Recipe'].flatMap(id=>['sessionPin'+id,'sessionPin'+id+'Status'])])this.append(new Node('div',id));this.querySelector('#sessionMenuActions').append(new Node('button','sessionFullViewBtn'));}
+    set innerHTML(_html){if(this.tag!=='dialog')return;for(const id of ['sessionMenuClose','sessionMenuActions','sessionAtmosphereHost','sessionMenuContext','sessionMenuAccessories','sessionMenuDrinkDetails','sessionMenuRecipeDrawer','sessionMenuToolbar','sessionViewStatus','sessionDisplayStatus','sessionResetDisplay',...['Goal','Sounds','Quote','Recipe'].flatMap(id=>['sessionPin'+id,'sessionPin'+id+'Status'])])this.append(new Node('div',id));this.querySelector('#sessionMenuActions').append(new Node('button','sessionFullViewBtn'));}
     setAttribute(k,v){this.attributes[k]=v;}
     hasAttribute(k){return Object.hasOwn(this.attributes,k);}
     addEventListener(n,fn){(this.handlers[n]??=[]).push(fn);}
@@ -29,18 +29,20 @@ function setup(saved=null,custom=false,savedPins=null,denyStorage=false){
   const reset=new Node('button','resetBtn'),swap=new Node('button','drinkSwapBtn');swap.textContent='⟳';
   const stats=new Node('div'),hint=new Node('div');stats.className='session-stats';hint.className='kbd-shortcuts-hint';
   const bill=new Node('div','drinkRecipeBill'),shelf=new Node('div','timerShelfStrip'),edit=new Node('button','editTimerLayout');
-  timer.append(reset,stats,hint);drink.append(swap,bill,shelf);toolbar.append(edit);
+  const atmosphere=new Node('div','timerAtmosphereControl');
+  timer.append(reset,stats,hint);drink.append(swap,bill,shelf);toolbar.append(edit,atmosphere);
   const doc={activeElement:body,getElementById:id=>body.walk().find(n=>n.id===id)||null,createElement:tag=>new Node(tag),createComment:()=>new Node('comment'),addEventListener:(n,fn)=>events[n]=fn};
   const values={'letsfocus_session_view_v1':saved,'letsfocus_session_display_v1':savedPins};
   const context=vm.createContext({document:doc,localStorage:{getItem:k=>values[k],setItem(k,v){if(denyStorage)throw Error('storage denied');writes.push([k,v]);values[k]=v;}},TabGuardModule:{canWrite:()=>owner},TimerLayoutModule:{hasSavedCustomLayout:()=>custom,finishEditing(){},setAccessoryHost(host,pinnedHost,pins){hosts.push({host,pinnedHost,pins:Array.from(pins||[])});}},FocusModeModule:{isActive:()=>false},MutationObserver:class{constructor(fn){observations.push(fn);}observe(){}}});
   vm.runInContext(source+';globalThis.module=SessionMenuModule;',context);
   events['letsfocus:interactive']();
-  return {api:context.module,page,grid,toolbar,timer,drink,reset,swap,stats,hint,bill,shelf,doc,writes,hosts,events,observations,setOwner(v){owner=v;}};
+  return {api:context.module,page,grid,toolbar,timer,drink,reset,swap,stats,hint,bill,shelf,atmosphere,doc,writes,hosts,events,observations,setOwner(v){owner=v;}};
 }
 const h=setup();
 assert.equal(h.api.getMode(),'calm');assert.equal(h.writes.length,0,'default view is read-only');
 const dialog=h.doc.getElementById('sessionMenuDialog'),opener=h.doc.getElementById('sessionMenuBtn');
 assert.equal(h.toolbar.parentNode.id,'sessionMenuToolbar');
+assert.equal(h.atmosphere.parentNode.id,'sessionAtmosphereHost','same live control is brought near top of session menu');
 assert.equal(h.reset.parentNode.id,'sessionMenuActions');assert.equal(h.swap.textContent,'Change drink');
 assert.equal(h.bill.parentNode.id,'sessionMenuDrinkDetails');assert.equal(h.stats.parentNode.id,'sessionMenuContext');
 assert.equal(h.api.open(),false,'hidden timer cannot open menu');
@@ -51,9 +53,9 @@ assert.equal(h.hosts.length,before,'menu open/close does not reparent heroes or 
 h.api.open();dialog.fire('cancel');assert.equal(dialog.open,false);
 h.api.open();dialog.fire('pointerdown',{clientX:100,clientY:100});dialog.fire('click',{clientX:100,clientY:100});assert.equal(dialog.open,false);
 h.api.open();h.doc.getElementById('sessionFullViewBtn').fire('click');
-assert.equal(h.api.getMode(),'full');assert.equal(h.toolbar.parentNode,h.page);assert.equal(h.reset.parentNode,h.timer);assert.equal(h.swap.parentNode,h.drink);assert.equal(h.swap.textContent,'⟳');assert.equal(h.bill.parentNode,h.drink);assert.equal(h.stats.parentNode,h.timer);assert.deepEqual(h.writes,[['letsfocus_session_view_v1','full']]);
+assert.equal(h.api.getMode(),'full');assert.equal(h.toolbar.parentNode,h.page);assert.equal(h.atmosphere.parentNode,h.toolbar,'restore the same atmosphere control to its original toolbar position');assert.equal(h.reset.parentNode,h.timer);assert.equal(h.swap.parentNode,h.drink);assert.equal(h.swap.textContent,'⟳');assert.equal(h.bill.parentNode,h.drink);assert.equal(h.stats.parentNode,h.timer);assert.deepEqual(h.writes,[['letsfocus_session_view_v1','full']]);
 h.doc.getElementById('sessionCalmViewBtn').fire('click');
-assert.equal(h.api.getMode(),'calm');assert.deepEqual(h.writes.at(-1),['letsfocus_session_view_v1','calm']);
+assert.equal(h.api.getMode(),'calm');assert.deepEqual(h.writes.at(-1),['letsfocus_session_view_v1','calm']);assert.equal(h.atmosphere.parentNode.id,'sessionAtmosphereHost');
 h.api.open();h.page.classes.add('hidden');h.observations[0]();assert.equal(dialog.open,false);
 h.page.classes.delete('hidden');h.api.open();h.setOwner(false);h.events['letsfocus:writerlost']();assert.equal(dialog.open,false);assert.equal(h.api.open(),false);assert.equal(h.api.setMode('full'),false);
 const existing=setup(null,true);assert.equal(existing.api.getMode(),'full','custom layout not auto collapsed');

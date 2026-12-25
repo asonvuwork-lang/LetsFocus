@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="860" viewBox="0 0 1440 860" fill="none">
+  <!-- Frost on the outside of a window; warm café within. No animated snow. -->
+  <defs><clipPath id="glass"><rect x="34" y="28" width="1372" height="696" rx="74"/></clipPath><g id="pine"><path d="M0-112 31-54 18-57 47-8 28-12 64 39H-64L-28-12-47-8-18-57-31-54Z" fill="#6e9a92" opacity=".17"/><path d="M-25-50 0-99 25-50Q16-45 0-53-16-45-25-50zm-14 45L0-62 39-5Q22 0 0-12-22 0-39-5zm-15 40L0-12 54 35Q31 39 0 24-31 39-54 35z" fill="#f7fbf3" opacity=".22"/></g></defs>
+  <g clip-path="url(#glass)">
+    <g stroke="#eff8fa" stroke-opacity=".2" stroke-width="1.5" stroke-linecap="round"><path d="M53 53l64 56m-44-9 8-27m14 44 25-7m-67 93 44 25m-13-2 13 22M1384 46l-64 56m43-8-8-27m-14 44-25-7m68 93-44 25m13-2-13 22"/></g>
+    <g fill="#fffaf1" opacity=".28">
+      <circle cx="100" cy="144" r="2.5"/><circle cx="174" cy="221" r="1.9"/><circle cx="216" cy="114" r="3.2"/><circle cx="328" cy="183" r="2.3"/><circle cx="381" cy="74" r="1.8"/>
+      <circle cx="449" cy="242" r="1.7"/><circle cx="516" cy="121" r="2.3"/><circle cx="601" cy="179" r="1.8"/><circle cx="684" cy="84" r="2.4"/><circle cx="751" cy="262" r="2.5"/>
+      <circle cx="823" cy="135" r="2"/><circle cx="897" cy="223" r="2.7"/><circle cx="982" cy="86" r="2.6"/><circle cx="1050" cy="187" r="2.1"/><circle cx="1120" cy="113" r="1.8"/>
+      <circle cx="1193" cy="264" r="3.1"/><circle cx="1287" cy="167" r="2.3"/><circle cx="1364" cy="261" r="2.5"/><circle cx="1309" cy="347" r="2.1"/><circle cx="67" cy="369" r="2.4"/>
+    </g>
+    <path d="M0 568Q250 519 466 568T912 558Q1218 510 1440 569V724H0z" fill="#87a4a5" opacity=".10"/>
+    <use href="#pine" transform="translate(92 593) scale(1.45)"/><use href="#pine" transform="translate(211 602) scale(.78)"/><use href="#pine" transform="translate(291 603) scale(1.13)"/><use href="#pine" transform="translate(1196 599) scale(1.05)"/><use href="#pine" transform="translate(1307 584) scale(1.48)"/><use href="#pine" transform="translate(1378 613) scale(.76)"/>
+    <path d="M0 641Q183 610 401 651T808 653Q1140 603 1440 647V724H0Z" fill="#edf4f3" opacity=".21"/>
+    <path d="M0 700Q309 665 562 699T1055 699Q1282 673 1440 696V724H0Z" fill="#fff8ed" opacity=".15"/>
+  </g>
+  <g stroke="#859895" stroke-opacity=".18" stroke-width="9"><rect x="34" y="28" width="1372" height="696" rx="74"/><path d="M480 33v688M960 33v688M35 353h1370"/></g>
+  <g stroke="#f7f4df" stroke-opacity=".18" stroke-width="3"><rect x="44" y="38" width="1352" height="676" rx="64"/><path d="M487 40v674M967 40v674M45 360h1350"/></g>
+  <path d="M17 730H1423" stroke="#8f9b96" stroke-opacity=".15" stroke-width="14" stroke-linecap="round"/>
+  <path d="M45 751Q132 736 214 748T404 749M1065 750Q1152 736 1235 748T1395 748" stroke="#fff8ef" stroke-opacity=".17" stroke-width="4" stroke-linecap="round"/>
+</svg>
