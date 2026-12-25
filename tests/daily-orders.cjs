@@ -193,4 +193,3 @@ for(const path of ['tick','pause','back']){
   assert.equal(late.data('letsfocus_stats').totalSeconds,ord.minutes*60,path);
 }
 console.log('Delayed terminal tick/pause/Back use the actual before-midnight terminal deadline, not the next day callback; full snapshot bean mismatch cannot restore.');
-
