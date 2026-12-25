@@ -358,10 +358,10 @@ const TimerModule = (function() {
     if (selectedGoal.subgoals.every(s => s.done)) triggerGoalComplete();
   }
 
-  function recordSessionOnce(isFullPomodoro=false,wantsGoalComplete=false,onSaved,naturalFinish=false){
+  function recordSessionOnce(isFullPomodoro=false,wantsGoalComplete=false,onSaved,naturalFinishAt=null){
     if(!canWrite())return false;
     if(sessionStatsRecorded){completionBoundary=false;return true;}
-    const retry=()=>{if(recordSessionOnce(isFullPomodoro,wantsGoalComplete,onSaved,naturalFinish))onSaved?.();};
+    const retry=()=>{if(recordSessionOnce(isFullPomodoro,wantsGoalComplete,onSaved,naturalFinishAt))onSaved?.();};
     try{
       if(typeof CompletionJournalModule==='undefined')throw Error('The local completion saver did not load. Reload LetsFocus before continuing.');
       if(!completionDraft){
@@ -381,7 +381,14 @@ const TimerModule = (function() {
           if(focusedSeconds<=0&&!goal){sessionStatsRecorded=true;completionBoundary=false;clearRecovery();return true;}
           const cup=focusedSeconds>0&&typeof DrinkShelfModule!=='undefined'?DrinkShelfModule.snapshotCup(focusedSeconds,goalName,category,completedAt):null;
           completionDraft={version:1,id:currentSessionId(),focusedSeconds,isFullPomodoro:!!isFullPomodoro,completedAt,hour:new Date(completedAt).getHours(),goalName,category,goal,cup};
-          if(naturalFinish===true&&focusedSeconds>0&&typeof DailyOrdersModule!=='undefined')completionDraft.dailyOrderDay=DailyOrdersModule.localDay(completedAt);
+          if(Number.isFinite(naturalFinishAt)&&naturalFinishAt>0&&focusedSeconds>0&&typeof DailyOrdersModule!=='undefined'){
+            // Orders use the real terminal deadline, even if the browser's
+            // completion callback was delayed past midnight. Other reward
+            // timestamps remain unchanged for backwards compatibility.
+            const endedAt=Math.min(naturalFinishAt,completedAt);
+            completionDraft.dailyOrderEndedAt=endedAt;
+            completionDraft.dailyOrderDay=DailyOrdersModule.localDay(endedAt);
+          }
         }
       }
       CompletionJournalModule.begin(completionDraft);
@@ -398,7 +405,7 @@ const TimerModule = (function() {
     }
   }
 
-  function triggerGoalComplete(naturalFinish=false) {
+  function triggerGoalComplete(naturalFinishAt=null) {
     if(!canWrite()||completionDraft||(typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending()))return;
     if(typeof SessionMenuModule!=='undefined')SessionMenuModule.close(false);
     completionBoundary=true;
@@ -409,7 +416,7 @@ const TimerModule = (function() {
     syncTimerVisualState();broadcastState({action:'complete'});
     const btn=document.getElementById('startPauseBtn');if(btn){btn.textContent='▶ Start';btn.classList.remove('pause');}
     const finish=()=>{playSoftChime();showGoalCompleteModal();};
-    if(recordSessionOnce(false,true,finish,naturalFinish===true))finish();
+    if(recordSessionOnce(false,true,finish,naturalFinishAt))finish();
   }
 
   function showGoalCompleteModal() {
@@ -433,7 +440,7 @@ const TimerModule = (function() {
     document.getElementById('goalCompleteOk').addEventListener('click', () => { document.body.removeChild(modal); hideTimerPage(); });
   }
 
-  function showTimerEndModal(isFullPomodoro=false) {
+  function showTimerEndModal(isFullPomodoro=false,naturalFinishAt=Date.now()) {
     if(!canWrite())return;
     if(typeof SessionMenuModule!=='undefined')SessionMenuModule.close(false);
     completionBoundary=true;drinkSessionActive=false;syncTimerVisualState();
@@ -441,7 +448,7 @@ const TimerModule = (function() {
       if(isFullPomodoro){pomoCurrentCycle=1;updatePomoIndicator();}
       syncTimerVisualState();playSoftChime();presentTimerEndModal();
     };
-    if(recordSessionOnce(isFullPomodoro,false,finish,true))finish();
+    if(recordSessionOnce(isFullPomodoro,false,finish,naturalFinishAt))finish();
   }
   function presentTimerEndModal(){
     if (typeof SessionCompletionModule !== 'undefined') {
@@ -1362,9 +1369,10 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
         // Back reached the real deadline before the interval; finish the phase
         // through accounting, not the unfinished-session discard path.
         const intermediate=pomodoroMode&&(pomoIsWork||pomoCurrentCycle<POMO_CYCLES);
+        const terminalAt=phaseEndsAtMs;
         completionBoundary=true;phaseEndsAtMs=0;clearInterval(timerInterval);timerRunning=false;
         timerHours=timerMinutes=timerSeconds=0;updateTimerDisplay();updateTimerProgress();syncTimerVisualState();
-        onTimerComplete();
+        onTimerComplete(terminalAt);
         if(intermediate&&!completionPending())hideTimerPage(); // pause at the new phase
         return;
       }
@@ -1413,12 +1421,13 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
         if(remainingMs===0)completionBoundary=true;
         updateTimerDisplay(); updateTimerProgress();
         if (remainingSeconds === 0) {
+          const terminalAt=phaseEndsAtMs;
           settleFocusRun(now);
           phaseEndsAtMs = 0;
           clearInterval(timerInterval); timerRunning = false;
           if (btn) { btn.textContent = '▶ Start'; btn.classList.remove('pause'); }
           syncTimerVisualState();
-          onTimerComplete(); return;
+          onTimerComplete(terminalAt); return;
         }
       };
       tick();
@@ -1427,7 +1436,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       const pausedAt = Date.now();
       remainingMs = Math.max(0, phaseEndsAtMs - pausedAt);
       remainingSeconds = Math.ceil(remainingMs / 1000);
-      const reachedEnd = remainingMs === 0;
+      const reachedEnd = remainingMs === 0, terminalAt=phaseEndsAtMs;
       if(reachedEnd)completionBoundary=true;
       settleFocusRun(pausedAt);
       phaseEndsAtMs = 0;
@@ -1438,7 +1447,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       timerMinutes = Math.floor((remainingSeconds % 3600) / 60);
       timerSeconds = remainingSeconds % 60;
       updateTimerDisplay(); updateTimerProgress();
-      if (reachedEnd) { onTimerComplete(); return; }
+      if (reachedEnd) { onTimerComplete(terminalAt); return; }
     }
     broadcastState();
   }
@@ -1476,7 +1485,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     return true;
   }
 
-  function onTimerComplete() {
+  function onTimerComplete(terminalAt=Date.now()) {
     if (!canWrite()) return;
     // Pomodoro auto-cycle
     if (pomodoroMode) {
@@ -1498,7 +1507,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
           // All cycles done — record stats + XP once here with the pomodoro bonus flag
           updateProgressQuote(100);
           playTimerCompletionVisuals();
-          showTimerEndModal(true);
+          showTimerEndModal(true,terminalAt);
         } else {
           pomoCurrentCycle++;completionBoundary=false;
           remainingSeconds = POMO_WORK; totalSeconds = POMO_WORK;
@@ -1515,8 +1524,8 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 
     updateProgressQuote(100);
     playTimerCompletionVisuals();
-    if (selectedGoal?.subgoals?.length && selectedGoal.subgoals.every(s => s.done)) triggerGoalComplete(true);
-    else showTimerEndModal();
+    if (selectedGoal?.subgoals?.length && selectedGoal.subgoals.every(s => s.done)) triggerGoalComplete(terminalAt);
+    else showTimerEndModal(false,terminalAt);
   }
 
   function showPomoBanner(msg, isWork) {

@@ -48,7 +48,7 @@ assert(h.daily.validDay('2028-02-29')&&!h.daily.validDay('2027-02-29'));
 console.log('Daily order generation: three unique owned/starter drinks, short duration bands, stable after refresh and purchases, local day and leap-date rollover.');
 
 function entry(id,day,drink,seconds,eligible=true){
-  return {version:1,id:`session_${id}`,focusedSeconds:seconds,isFullPomodoro:false,completedAt:start,hour:new Date(start).getHours(),goalName:'',category:null,goal:null,cup:{customRecipe:null,drinkKey:drink,drinkType:'coffee',liquidColor:'#3d1f0a',tier:'house',sessionSeconds:seconds,goalName:'',category:null,timestamp:start},...(eligible?{dailyOrderDay:day}:{})};
+  return {version:1,id:`session_${id}`,focusedSeconds:seconds,isFullPomodoro:false,completedAt:start,hour:new Date(start).getHours(),goalName:'',category:null,goal:null,cup:{customRecipe:null,drinkKey:drink,drinkType:'coffee',liquidColor:'#3d1f0a',tier:'house',sessionSeconds:seconds,goalName:'',category:null,timestamp:start},...(eligible?{dailyOrderDay:day,dailyOrderEndedAt:start}:{})};
 }
 function apply(h,e){h.journal.begin(e);return h.journal.applyPending();}
 const q=fixture(),a=q.boot(),today=a.daily.localDay(start),[o1,o2,o3]=a.shop.getDailyOrders(today);
@@ -95,6 +95,14 @@ const shop=plain(ba.shop.shopSnapshotForBackup()),beans=ba.shop.getBeans(),back=
 const other=fixture(),ob=other.boot();ob.cloud.importBackupText(back);
 assert.deepEqual(other.data(KEY).daily_orders,shop.daily_orders);
 assert.equal(ob.shop.getBeans(),beans);
+const captured=plain(ob.cloud.capture());
+for(const wrongBalance of [null,JSON.stringify(beans+1)]){
+  const mismatch=plain(captured);mismatch.data.letsfocus_beans=wrongBalance;
+  assert.throws(()=>ob.cloud.apply(mismatch),/mismatched order and bean balances/);
+  assert.deepEqual(other.data(KEY).daily_orders,shop.daily_orders);
+  assert.equal(ob.shop.getBeans(),beans);
+}
+
 assert.throws(()=>ob.cloud.importBackupText(JSON.stringify({shop})),/both shop and beans/);
 assert.throws(()=>ob.cloud.importBackupText(JSON.stringify({beans:200})),/both shop and beans/);
 assert.throws(()=>ob.cloud.importBackupText(JSON.stringify({shop,beans:beans+1})),/mismatched/);
@@ -169,3 +177,20 @@ assert.equal(Object.keys(history.daily_orders.days).length,366);
 assert.equal(ah.daily.ensureDay(history,'2025-01-01').orders.length,0,'retired dates never reoffer old rewards');
 ah.daily.assertState(history.daily_orders,[]);
 console.log('Manual timer completion and read-only writer cannot earn/alter orders; bounded 366-day history retires dates without reopening rewards.');
+
+// The real deadline is 23:59, but all three terminal paths are first
+// observed after midnight. The earlier day's drink alone must be served.
+for(const path of ['tick','pause','back']){
+  const late=fixture(),lh=late.boot(),old=lh.daily.localDay(start),ord=lh.shop.getDailyOrders(old)[0];
+  const tomorrow=lh.daily.localDay(start+86400000);lh.shop.getDailyOrders(tomorrow);
+  const begun=new Date(2026,11,24,23,59).getTime()-ord.minutes*60000;
+  late.setTime(begun);lh.audit.enable();assert(lh.timer.startDailyOrder(ord.drinkId));lh.audit.toggleTimer();
+  late.setTime(new Date(2026,11,25,0,1).getTime());
+  if(path==='tick')late.runTick();else if(path==='pause')lh.audit.toggleTimer();else lh.audit.hideTimerPage();
+  assert.equal(late.shown().dailyOrderBonus,ord.bonus,path);
+  assert(late.data(KEY).daily_orders.days[old][0].servedBy,path);
+  assert(late.data(KEY).daily_orders.days[tomorrow].every(o=>!o.servedBy),path);
+  assert.equal(late.data('letsfocus_stats').totalSeconds,ord.minutes*60,path);
+}
+console.log('Delayed terminal tick/pause/Back use the actual before-midnight terminal deadline, not the next day callback; full snapshot bean mismatch cannot restore.');
+

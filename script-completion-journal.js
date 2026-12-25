@@ -14,10 +14,11 @@ const CompletionJournalModule = (() => {
        typeof entry.isFullPomodoro!=='boolean'||!Number.isFinite(entry.completedAt)||entry.completedAt<0||
        !Number.isInteger(entry.hour)||entry.hour<0||entry.hour>23||!text(entry.goalName)||
        (entry.category!==null&&!text(entry.category)))throw Error('The saved completion data cannot be read.');
-    if(entry.dailyOrderDay!=null){
+    if(entry.dailyOrderDay!=null||entry.dailyOrderEndedAt!=null){
       if(typeof DailyOrdersModule==='undefined'||!DailyOrdersModule.validDay(entry.dailyOrderDay)||
+         !Number.isFinite(entry.dailyOrderEndedAt)||entry.dailyOrderEndedAt<=0||entry.dailyOrderEndedAt>entry.completedAt||
          entry.focusedSeconds<=0||entry.goal?.mode==='manual')throw Error('The saved customer order date cannot be read.');
-      const dayTime=Date.parse(entry.dailyOrderDay+'T00:00:00Z'),utcDay=Math.floor(entry.completedAt/86400000)*86400000;
+      const dayTime=Date.parse(entry.dailyOrderDay+'T00:00:00Z'),utcDay=Math.floor(entry.dailyOrderEndedAt/86400000)*86400000;
       if(Math.abs(dayTime-utcDay)>86400000)throw Error('The saved customer order date cannot be matched.');
     }
     if(entry.goal!==null){

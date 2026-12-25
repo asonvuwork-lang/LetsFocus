@@ -86,6 +86,9 @@ const CloudSaveModule = (() => {
       validateValue(key,JSON.parse(value));
     }
     if(Object.keys(payload.data).length!==Object.keys(types).length)throw new Error('This save is incomplete.');
+    const shop=JSON.parse(payload.data.letsfocus_shop);
+    if(shop?.daily_orders&&JSON.parse(payload.data.letsfocus_beans)!==shop.bean_balance)throw new Error('This save has mismatched order and bean balances.');
+
     return payload;
   }
   // Keep literal browser bytes for rollback, including malformed JSON. Never
