@@ -1,0 +1,30 @@
+/* Five original, static miniature landscapes behind a café window sash.
+   Only the selected SVG is requested; no animation, filters or external assets. */
+.break-scenic-window { min-width:0; --break-window-wood:#795039; }
+:root[data-appearance="dark"] .break-scenic-window { --break-window-wood:#563b30; }
+.break-scenic-window[data-break-window-scene="rainy"] { --break-window-bg:url("assets/break-window/rainy.svg"); }
+.break-scenic-window[data-break-window-scene="morning"] { --break-window-bg:url("assets/break-window/morning.svg"); }
+.break-scenic-window[data-break-window-scene="moonlit"] { --break-window-bg:url("assets/break-window/moonlit.svg"); }
+.break-scenic-window[data-break-window-scene="snowy"] { --break-window-bg:url("assets/break-window/snowy.svg"); }
+.break-scenic-window[data-break-window-scene="christmas"] { --break-window-bg:url("assets/break-window/christmas.svg"); }
+.break-window-art {
+  box-sizing:border-box;
+  position:relative;
+  aspect-ratio:480/260;
+  min-width:0;
+  border:clamp(5px,.7vw,9px) solid var(--break-window-wood);
+  border-bottom-width:clamp(9px,1.3vw,16px);
+  border-radius:clamp(10px,1.8vw,20px);
+  background:var(--break-window-bg) center/cover no-repeat;
+  box-shadow:inset 0 0 0 1px #fff5,0 3px 0 #4d30236b;
+}
+.break-window-art::after {
+  content:"";pointer-events:none;position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent calc(50% - 2px),var(--break-window-wood) calc(50% - 2px),var(--break-window-wood) calc(50% + 2px),transparent calc(50% + 2px));
+}
+.break-window-caption { margin:8px 0 0;color:var(--ui-muted);font:italic .86rem/1.3 'Playfair Display',Georgia,serif;text-align:center; }
+.break-window-control { display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;min-width:0;max-width:100%;margin:8px 0;color:var(--ui-ink);font:600 .86rem/1.3 'Source Sans Pro',sans-serif; }
+.break-window-control select { font:inherit;min-width:0;max-width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--ui-border);border-radius:9px;background:var(--ui-surface);color:var(--ui-ink); }
+.break-window-control select:focus-visible { outline:3px solid var(--ui-focus);outline-offset:2px; }
+.break-window-control small { flex-basis:100%;font-weight:400;color:var(--ui-muted); }
+@media(max-width:359px) { .break-window-control select { flex:1 1 100%; } }
