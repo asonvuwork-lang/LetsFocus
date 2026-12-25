@@ -70,6 +70,7 @@ const StatsModule = (function () {
 
   function renderStats() {
     const data = loadStats();
+    if (typeof CafeJournalModule !== 'undefined') CafeJournalModule.render();
 
     // Summary cards
     const totalEl = document.getElementById('statTotalTime');

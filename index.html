@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="styles-cafe-atmosphere.css?v=2">
   <link rel="stylesheet" href="styles-daily-orders.css?v=2">
   <link rel="stylesheet" href="styles-order-stats.css?v=1">
+  <link rel="stylesheet" href="styles-cafe-journal.css?v=1">
   <link rel="stylesheet" href="styles-responsive-layout.css?v=3">
   <link rel="stylesheet" href="styles-tour.css?v=3">
 </head>
@@ -353,6 +354,30 @@
           </div>
         </div>
 
+        <details class="stats-section cafe-journal" id="cafeJournal">
+          <summary>
+            <span class="journal-summary-icon" aria-hidden="true">☕</span>
+            <span><strong>Café Journal</strong><small>A weekly collection of your focus rituals</small></span>
+            <span class="journal-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="journal-body">
+            <div class="journal-navigation">
+              <button id="journalPrevious" type="button" aria-label="Previous week">‹</button>
+              <h3 id="journalWeek" aria-live="polite"></h3>
+              <button id="journalNext" type="button" aria-label="Next week">›</button>
+            </div>
+            <dl class="journal-metrics" id="journalMetrics"></dl>
+            <ol class="journal-days" id="journalDays" aria-label="Daily focus time"></ol>
+            <h4 class="journal-heading">Brews from this week</h4>
+            <ul class="journal-brews" id="journalBrews"></ul>
+            <p class="journal-empty" id="journalEmptyBrews" hidden>No saved cups for this week yet.</p>
+            <h4 class="journal-heading">Goals accomplished <small>from your recent XP history</small></h4>
+            <ul class="journal-goals" id="journalGoals"></ul>
+            <p class="journal-empty" id="journalEmptyGoals" hidden>No goal completions in the retained log for this week.</p>
+            <p class="journal-note">Weeks are Monday–Sunday in UTC, matching your saved focus totals. Cups use the saved shelf; goal completions are from the latest 200 XP entries, so older or cleared history may be incomplete.</p>
+          </div>
+        </details>
+
         <section class="stats-section" id="orderStatsCard" aria-labelledby="orderStatsTitle">
           <div class="order-stats-heading">
             <h3 class="stats-section-title" id="orderStatsTitle">☕ Daily order streak</h3>
@@ -669,7 +694,8 @@
   <script src="script-session-completion.js?v=cafe-v11-1"></script>
   <script src="script-timer.js?v=daily-orders-1"></script>
   <script src="script-music.js?v=guest-rc-20261224"></script>
-  <script src="script-stats.js?v=guest-rc-20261224"></script>
+  <script src="script-stats.js?v=cafe-journal-1"></script>
+  <script src="script-cafe-journal.js?v=1"></script>
   <script src="script-drink-recipes.js?v=guest-rc-20261224"></script>
   <script src="script-latte-craft.js?v=brew-spotlight-2"></script>
   <script src="script-drink-craft-profiles.js?v=vietnamese-1"></script>
