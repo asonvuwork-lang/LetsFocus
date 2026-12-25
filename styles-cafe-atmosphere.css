@@ -178,3 +178,10 @@
   :root[data-appearance][data-cafe-atmosphere] #timerPage.brew-spotlight-theme { background:Canvas!important; }
   #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview { background:Canvas; border-color:CanvasText; box-shadow:none; }
 }
+
+/* Preserve a readable stage caption even over winter frost/window muntins. */
+:root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage.session-calm #drinkProgressLabel {
+  display:table; max-width:100%; margin-inline:auto;
+  padding:4px 12px; border-radius:999px;
+  background:var(--ui-surface); color:var(--ui-ink)!important;
+}

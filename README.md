@@ -48,11 +48,11 @@ LetsFocus is a beautifully crafted, coffee-shop themed productivity app that hel
 - Pop-out timer window for multi-tasking
 
 ### 🥤 Drink Progress Cup
-- A drink fills up as your session progresses
+- A drink is prepared through distinct brewing stages as your session progresses
 - Drink type matches your goal's category (Study → 🍵 Matcha, Work → ☕ Coffee, etc.)
-- 7 drink variants: Coffee, Matcha, Milk Tea, Orange Juice, Chamomile Tea, Smoothie, Lemonade
+- 35 built-in drinks: seven free starters, 27 shop drinks, and a birthday cake; available equipment governs higher craft tiers.
 - Swap drink anytime with the ⟳ button
-- At 100% — sparkle celebration animation
+- At 100% — a finished drink with rarity-specific reveal and a quiet café counter.
 
 ### 🏅 XP & Barista Ranking
 - Earn XP for every minute focused, goal completed, and session finished
@@ -105,7 +105,7 @@ Unlocking an achievement shows a **Minecraft-style toast** — cream foam panel 
 When you complete a goal or session, a wooden **OPEN → CLOSED** sign flips with a satisfying 3D swing. A rotating congratulatory quote fades in, followed by a **session notes** field to capture what you accomplished — saved to your local log.
 
 ### 🗺️ Guided Tour
-- 19-step spotlight tour covers the main tabs and timer controls
+- 20-step spotlight tour covers the main tabs and timer controls
 - Auto-launches on first visit
 - Replay anytime via the **?** button
 - Each step shows bullet-point tips for that section
@@ -333,3 +333,9 @@ The local room now uses a four-seat table (up to six seats), illustrated drink f
 ### Multiple tabs and local data safety
 
 One main LetsFocus tab edits browser data at a time. If another tab holds editing access, close that tab and reload; the timer pop-out remains available as a controller. Supported browsers use an exclusive Web Lock. Contexts without Web Locks use a renewable, advisory localStorage lease and stale-goal checks; use a single main tab there because localStorage cannot guarantee atomic cross-tab locking. Returning to a cached page reloads data before editing. Older app tabs should be closed before importing or restoring a backup.
+
+### Café ambience (v1.1)
+- In Session menu (or Full controls), choose Classic café, Rainy afternoon, Morning sunlight, Midnight café or Snowy window. This is a visual-only preference saved independently of Light/Dark/System and pinned panels. Four local SVG background illustrations are static and do not alter sound, timer, reward or gear state.
+- Calm view optionally pins Current goal, Ambient sounds, Focus quote, or Drink recipe & recent cups; these preferences also stay separate from Full layouts.
+- The completed-drink café counter displays the actual finished or partial artwork and a five-minute optional break, with pause, resume, Continue and Finish controls. Rest never earns focus XP, beans or extra cups.
+- The responsive real-text wordmark replaces the fragile external handwriting renderer and stays on one line.
