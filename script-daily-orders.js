@@ -74,10 +74,43 @@ const DailyOrdersModule = (() => {
     order.servedBy=entry.id;
     return order.bonus;
   }
-  let panel=null,refreshTimer=null,lastSignature=null;
+  let panel=null,opener=null,closeButton=null,goalTab=null,mainPage=null,refreshTimer=null,lastSignature=null;
   const canWrite=()=>typeof TabGuardModule==='undefined'||TabGuardModule.canWrite();
+  function goalsVisible(){
+    return !!opener&&!!mainPage&&!mainPage.classList.contains('hidden')&&!!goalTab&&goalTab.classList.contains('active');
+  }
+  function closePanel(restoreFocus=true){
+    if(!panel?.open)return;
+    panel.close();
+    opener.setAttribute('aria-expanded','false');
+    if(restoreFocus&&goalsVisible()&&canWrite())opener.focus({preventScroll:true});
+  }
+  function openPanel(){
+    if(!panel||panel.open||!goalsVisible()||!canWrite()||document.querySelector('dialog[open]'))return;
+    const config=document.getElementById('timerConfirmOverlay');
+    if(config&&!config.classList.contains('hidden'))return;
+    render();
+    if(!canWrite()||!goalsVisible()||document.querySelector('dialog[open]'))return;
+    panel.showModal();
+    opener.setAttribute('aria-expanded','true');
+    panel.scrollTop=0;
+    closeButton.focus({preventScroll:true});
+  }
+  function brewOrder(drinkId){
+    if(!canWrite())return;
+    // Release the native modal top layer before entering the goal-less timer.
+    closePanel(false);
+    if(!TimerModule.startDailyOrder(drinkId)&&goalsVisible()&&canWrite()){
+      render();
+      opener.focus({preventScroll:true});
+    }
+  }
+  function updateBadge(count){
+    opener.querySelector('#dailyOrdersBadge').textContent=count===null?'—':count+'/3';
+    opener.setAttribute('aria-label',count===null?"Today's orders unavailable":"Today's orders: "+count+' of 3 served');
+  }
   function render(){
-    if(!panel||!canWrite())return;
+    if(!panel||!opener||!canWrite())return;
     const status=panel.querySelector('#dailyOrdersStatus'),list=panel.querySelector('#dailyOrdersList'),progress=panel.querySelector('#dailyOrdersProgress');
     try{
       const day=localDay(),orders=ShopModule.getDailyOrders(day);
@@ -86,6 +119,7 @@ const DailyOrdersModule = (() => {
       if(signature===lastSignature)return;
       lastSignature=signature;
       const served=orders.filter(o=>o.servedBy).length, remaining=orders.reduce((sum,o)=>sum+(o.servedBy?0:o.bonus),0);
+      updateBadge(orders.length?served:null);
       progress.textContent=orders.length?`${served}/3 served · ${remaining} bonus beans available`:'Orders unavailable for this date';
       status.textContent=pending?'Finish or discard your saved session before opening an order timer. You can still match an order in your regular session.':'Choose Brew to open a prepared timer with no goal; regular sessions count too. The finished drink and actual focus time count toward the day the timer ends (orders refresh at local midnight).';
       list.replaceChildren();
@@ -100,12 +134,12 @@ const DailyOrdersModule = (() => {
         if(order.servedBy){action.className='customer-order-done';action.textContent='✓ Served';}
         else{action.className='customer-order-brew';action.type='button';action.textContent='Brew';action.disabled=!!pending;
           action.setAttribute('aria-label',`Brew ${drink.name} (at least ${order.minutes} minutes)`);
-          action.addEventListener('click',()=>{if(canWrite())TimerModule.startDailyOrder(order.drinkId);});
+          action.addEventListener('click',()=>brewOrder(order.drinkId));
         }
         row.append(icon,info,action);list.append(row);
       }
     }catch(error){
-      lastSignature=null;progress.textContent='Orders unavailable';status.textContent='Daily orders could not be saved. Your existing progress is unchanged. Try again after freeing browser storage.';list.replaceChildren();
+      lastSignature=null;updateBadge(null);progress.textContent='Orders unavailable';status.textContent='Daily orders could not be saved. Your existing progress is unchanged. Try again after freeing browser storage.';list.replaceChildren();
     }
   }
   function scheduleDayRefresh(){
@@ -116,15 +150,28 @@ const DailyOrdersModule = (() => {
   }
   function init(){
     panel=document.getElementById('dailyOrders');
-    if(!panel||!canWrite())return;
+    opener=document.getElementById('dailyOrdersBtn');closeButton=document.getElementById('dailyOrdersClose');
+    goalTab=document.getElementById('tab-goals');mainPage=document.getElementById('mainPage');
+    if(!panel||!opener||!closeButton||!goalTab||!mainPage||!canWrite())return;
     render();scheduleDayRefresh();
-    panel.addEventListener('toggle',render);
+    opener.addEventListener('click',openPanel);
+    closeButton.addEventListener('click',()=>closePanel());
+    panel.addEventListener('cancel',event=>{event.preventDefault();closePanel();});
+    panel.addEventListener('close',()=>{if(!panel.open)opener.setAttribute('aria-expanded','false');});
+    // Clicking the backdrop is an optional dismissal; the close button and Escape
+    // remain available. Do not close when an in-panel drag merely ends outside.
+    let outsideDown=false;
+    const outside=event=>{const r=panel.getBoundingClientRect();return event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom;};
+    panel.addEventListener('pointerdown',event=>{outsideDown=event.target===panel&&outside(event);});
+    panel.addEventListener('click',event=>{if(outsideDown&&event.target===panel&&outside(event))closePanel();outsideDown=false;});
+    const observer=new MutationObserver(()=>{if(!goalsVisible())closePanel(false);});
+    for(const node of [mainPage,goalTab])observer.observe(node,{attributes:true,attributeFilter:['class']});
     document.querySelector('.tab-btn[data-tab="goals"]')?.addEventListener('click',render);
     document.addEventListener('letsfocus:sessionchange',render);
     document.addEventListener('letsfocus:datasave',render);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();scheduleDayRefresh();});
     window.addEventListener('pageshow',()=>{render();scheduleDayRefresh();});
-    document.addEventListener('letsfocus:writerlost',()=>clearTimeout(refreshTimer),{once:true});
+    document.addEventListener('letsfocus:writerlost',()=>{closePanel(false);clearTimeout(refreshTimer);},{once:true});
   }
   function presentBonus(dialog,bonus){
     if(!Number.isInteger(bonus)||bonus<=0||bonus>15)return;

@@ -1,53 +1,62 @@
-/* A compact, optional order ticket rack. No animated decoration or extra focus overlays. */
+/* Optional customer tickets stay tucked away beside the Focus button. */
+#tab-goals #goalPanel #dailyOrdersBtn {
+  display:inline-flex; align-items:center; justify-content:center;
+  gap:7px; min-height:44px; min-width:0; padding:6px 12px;
+  border:1px solid var(--ui-border); border-radius:10px;
+  background:var(--cafe-sage-soft,var(--ui-raised)); color:var(--ui-ink);
+  font:600 .82rem/1.2 'Source Sans Pro',sans-serif;
+  text-align:center; cursor:pointer;
+}
+#dailyOrdersBtn:hover { border-color:var(--cafe-sage,var(--ui-border)); }
+.daily-orders-badge {
+  flex:none; padding:3px 6px; border-radius:999px;
+  color:var(--cafe-sage,var(--ui-ink)); background:var(--ui-surface);
+  font:700 .78rem/1.25 'Source Sans Pro',sans-serif; white-space:nowrap;
+}
+#dailyOrdersBtn:focus-visible { outline:3px solid var(--ui-focus); outline-offset:2px; }
+@media(max-width:460px) {
+  /* Focus and its optional orders remain adjacent on the narrowest viewports. */
+  #tab-goals #goalPanel .goal-view-toggle:has(#dailyOrdersBtn) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  #tab-goals #goalPanel .goal-view-toggle:has(#dailyOrdersBtn) > button { width:100%; min-width:0; min-height:44px; padding-inline:8px; }
+  #tab-goals #goalPanel #dailyOrdersBtn { gap:4px; padding-inline:5px; }
+}
+/* Modal top layer leaves the main board's normal flow and geometry untouched. */
+#dailyOrders:not([open]) { display:none!important; }
 #dailyOrders {
-  min-width:0;
-  margin:0 0 12px;
-  border:1px solid var(--ui-border);
-  border-radius:12px;
-  background:var(--cafe-paper,var(--ui-surface));
-  color:var(--ui-ink);
-  font:400 .9rem/1.4 'Source Sans Pro',sans-serif;
-  overflow:hidden;
+  position:fixed; inset:0; margin:auto; width:min(560px,calc(100% - 24px));
+  max-width:calc(100% - 24px); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
+  box-sizing:border-box; padding:0; color:var(--ui-ink); background:var(--ui-surface);
+  border:1px solid var(--ui-border); border-radius:16px;
+  font:400 .9rem/1.4 'Source Sans Pro',sans-serif; overflow:auto; overscroll-behavior:contain;
+  box-shadow:0 16px 50px #0004;
 }
-#dailyOrders > summary {
-  min-height:44px;
-  padding:8px 12px;
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:3px 10px;
-  cursor:pointer;
-  list-style:none;
-  color:var(--ui-ink);
+#dailyOrders::backdrop { background:#28160a99; }
+#dailyOrders .customer-orders-header {
+  position:sticky; top:0; z-index:1; display:flex; align-items:flex-start; justify-content:space-between; gap:8px;
+  background:var(--cafe-paper,var(--ui-surface)); border-bottom:1px solid var(--cafe-line,var(--ui-border));
+  padding:14px 16px 11px;
 }
-#dailyOrders > summary::-webkit-details-marker { display:none; }
-#dailyOrders > summary::before { content:'▸'; color:var(--ui-muted); }
-#dailyOrders[open] > summary::before { content:'▾'; }
-#dailyOrders > summary:focus-visible { outline:2px solid var(--ui-focus); outline-offset:-3px; }
-.customer-orders-title {
-  font:600 1.02rem/1.3 'Playfair Display',Georgia,serif;
+#dailyOrders .customer-orders-title { margin:0 0 3px; color:var(--ui-ink); font:600 1.25rem/1.3 'Playfair Display',Georgia,serif; }
+.customer-orders-progress { color:var(--ui-muted); font-weight:600; font-size:.84rem; margin:0; }
+#dailyOrdersClose {
+  flex:none; min-height:44px; padding:7px 10px; border:1px solid var(--ui-border); border-radius:9px;
+  background:var(--ui-surface); color:var(--ui-ink); cursor:pointer; font:600 .88rem 'Source Sans Pro',sans-serif;
 }
-.customer-orders-progress { color:var(--ui-muted); font-weight:600; font-size:.84rem; margin-left:auto; }
-#dailyOrders[open] > summary { border-bottom:1px solid var(--cafe-line,var(--ui-border)); }
-#dailyOrders :is(.customer-orders-hint,.customer-orders-note) {
-  color:var(--ui-muted); font-size:.83rem; margin:10px 12px;
-}
-#dailyOrdersList { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:7px; padding:0 12px; margin:8px 0; }
+#dailyOrdersClose:focus-visible { outline:3px solid var(--ui-focus); outline-offset:2px; }
+#dailyOrders :is(.customer-orders-hint,.customer-orders-note) { color:var(--ui-muted); font-size:.83rem; margin:12px 16px; }
+#dailyOrders .customer-orders-note { margin-bottom:16px; }
+#dailyOrdersList { list-style:none; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; padding:0 16px; margin:12px 0; }
 #dailyOrders .customer-order {
-  min-width:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:7px;
+  min-width:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:9px;
   align-items:center; background:var(--ui-raised); color:var(--ui-ink);
-  border:1px solid var(--cafe-line,var(--ui-border)); border-radius:10px; padding:7px;
+  border:1px solid var(--cafe-line,var(--ui-border)); border-radius:10px; padding:9px;
 }
 #dailyOrders .customer-order-served { background:var(--cafe-sage-soft); }
 #dailyOrders .customer-order-icon { font-size:1.35rem; }
 #dailyOrders .customer-order-info { display:grid; min-width:0; gap:4px; overflow-wrap:anywhere; }
 #dailyOrders .customer-order-info strong { font-weight:600; line-height:1.2; }
 #dailyOrders .customer-order-info > span { font-size:.79rem; color:var(--ui-muted); }
-#dailyOrders .customer-order-brew,
-#dailyOrders .customer-order-done {
-  font:600 .82rem 'Source Sans Pro',sans-serif;
-  white-space:nowrap;
-}
+#dailyOrders .customer-order-brew,#dailyOrders .customer-order-done { font:600 .82rem 'Source Sans Pro',sans-serif; white-space:nowrap; }
 #dailyOrders .customer-order-brew {
   min-height:44px; min-width:48px; border:1px solid var(--ui-primary);
   border-radius:8px; cursor:pointer; padding:7px 8px; background:var(--ui-primary);color:var(--ui-primary-ink);
@@ -57,7 +66,8 @@
 #dailyOrders .customer-order-done { color:var(--ui-success); }
 .completion-order-bonus { margin:4px 0 8px; color:var(--ui-success); font:600 .86rem/1.45 'Source Sans Pro',sans-serif; text-align:center; }
 @media(max-width:359px) {
-  #dailyOrders > summary { gap:3px 7px; }
-  .customer-orders-progress { margin-left:18px; flex-basis:100%; }
-  #dailyOrdersList {padding-inline:8px;}
+  #dailyOrders .customer-orders-header { padding-inline:10px; }
+  #dailyOrders :is(.customer-orders-hint,.customer-orders-note) { margin-inline:10px; }
+  #dailyOrdersList { padding-inline:10px; }
+  #dailyOrders .customer-order { gap:6px; padding:6px; }
 }
