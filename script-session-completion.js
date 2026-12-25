@@ -38,6 +38,7 @@ const SessionCompletionModule = (() => {
     dialog.querySelector('.completion-goal').textContent = options.goal || 'Time for yourself';
     dialog.querySelector('.completion-time').textContent = formatDuration(options.focusedSeconds);
     dialog.querySelector('.completion-beans').textContent = `+${Math.max(0, Math.floor(Number(options.beansEarned) || 0))}`;
+    if(typeof DailyOrdersModule!=='undefined')DailyOrdersModule.presentBonus(dialog,options.dailyOrderBonus);
     const source = document.querySelector('#drinkScene');
     if (source && source.childElementCount) {
       // Present the actual rendered stage, not a simulated 100% brew. An early

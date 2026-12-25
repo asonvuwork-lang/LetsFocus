@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="styles-warm-cafe.css?v=2">
   <link rel="stylesheet" href="styles-barista-window.css?v=1">
   <link rel="stylesheet" href="styles-cafe-atmosphere.css?v=2">
+  <link rel="stylesheet" href="styles-daily-orders.css?v=1">
   <link rel="stylesheet" href="styles-responsive-layout.css?v=3">
   <link rel="stylesheet" href="styles-tour.css?v=3">
 </head>
@@ -146,6 +147,13 @@
               </div>
             </div>
           </div>
+
+          <details id="dailyOrders" class="customer-orders">
+            <summary><span class="customer-orders-title">Today's orders</span><span id="dailyOrdersProgress" class="customer-orders-progress" role="status">Three customer orders</span></summary>
+            <p id="dailyOrdersStatus" class="customer-orders-hint"></p>
+            <ul id="dailyOrdersList" aria-label="Daily customer drink orders"></ul>
+            <p class="customer-orders-note">Optional. Serve each order once by finishing a matching focus timer. These beans are an extra reward on top of your normal session earnings.</p>
+          </details>
 
           <!-- List / Board toggle -->
           <div class="goal-view-toggle">
@@ -634,12 +642,12 @@
 
   <!-- Guest-only launch: backup validation, accessibility and recovery, no account SDK. -->
   <script src="script-accessibility.js?v=guest-rc-20261224"></script>
-  <script src="script-cloud.js?v=guest-rc-20261224"></script>
+  <script src="script-cloud.js?v=daily-orders-1"></script>
   <!-- Feature modules -->
   <script src="script-categories.js?v=guest-rc-20261224"></script>
   <script src="script-goals.js?v=responsive-1"></script>
-  <script src="script-session-completion.js?v=cafe-break-1"></script>
-  <script src="script-timer.js?v=warm-cafe-1"></script>
+  <script src="script-session-completion.js?v=cafe-v11-1"></script>
+  <script src="script-timer.js?v=daily-orders-1"></script>
   <script src="script-music.js?v=guest-rc-20261224"></script>
   <script src="script-stats.js?v=guest-rc-20261224"></script>
   <script src="script-drink-recipes.js?v=guest-rc-20261224"></script>
@@ -651,7 +659,8 @@
   <script src="script-xp.js?v=guest-rc-20261224"></script>
   <script src="script-templates.js?v=guest-rc-20261224"></script>
   <script src="script-tour.js?v=cafe-atmosphere-1"></script>
-  <script src="script-shop.js?v=guest-rc-20261224"></script>
+  <script src="script-shop.js?v=daily-orders-1"></script>
+  <script src="script-daily-orders.js?v=1"></script>
   <script src="script-workshop-renderer.js?v=guest-rc-20261224"></script>
   <script src="script-workshop.js?v=guest-rc-20261224"></script>
   <script src="script-collection.js?v=tier-consistency-1"></script>
@@ -662,7 +671,7 @@
   <script src="script-main-controls.js?v=guest-rc-20261224"></script>
   <script src="script-leaderboard.js?v=guest-rc-20261224"></script>
   <script src="script-tab-guard.js?v=cafe-atmosphere-1"></script>
-  <script src="script-completion-journal.js?v=guest-rc-20261224"></script>
+  <script src="script-completion-journal.js?v=daily-orders-1"></script>
   <!-- Bootstrap last -->
   <script src="script-main.js?v=wordmark-1"></script>
 </body>

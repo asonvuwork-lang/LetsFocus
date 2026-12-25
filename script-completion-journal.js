@@ -14,6 +14,12 @@ const CompletionJournalModule = (() => {
        typeof entry.isFullPomodoro!=='boolean'||!Number.isFinite(entry.completedAt)||entry.completedAt<0||
        !Number.isInteger(entry.hour)||entry.hour<0||entry.hour>23||!text(entry.goalName)||
        (entry.category!==null&&!text(entry.category)))throw Error('The saved completion data cannot be read.');
+    if(entry.dailyOrderDay!=null){
+      if(typeof DailyOrdersModule==='undefined'||!DailyOrdersModule.validDay(entry.dailyOrderDay)||
+         entry.focusedSeconds<=0||entry.goal?.mode==='manual')throw Error('The saved customer order date cannot be read.');
+      const dayTime=Date.parse(entry.dailyOrderDay+'T00:00:00Z'),utcDay=Math.floor(entry.completedAt/86400000)*86400000;
+      if(Math.abs(dayTime-utcDay)>86400000)throw Error('The saved customer order date cannot be matched.');
+    }
     if(entry.goal!==null){
       const goal=entry.goal;
       if(!object(goal)||!text(goal.expected)||typeof goal.award!=='boolean'||typeof goal.isLate!=='boolean'||
@@ -68,13 +74,13 @@ const CompletionJournalModule = (() => {
     assertRecoveryOwnership(entry);GoalsModule.validateTimerGoal(entry);
     const stats=StatsModule.applyCompletionOnce(entry);requireWriter();
     const xp=XPModule.applyCompletionOnce(entry,stats);requireWriter();
-    if(entry.focusedSeconds>0||entry.goal?.award)ShopModule.creditCompletionOnce(entry.id,xp.beanDelta);
+    const orderBonus=entry.focusedSeconds>0||entry.goal?.award?(ShopModule.creditCompletionOnce(entry.id,xp.beanDelta,entry)||0):0;
     requireWriter();DrinkShelfModule.addCompletionCupOnce(entry);
     requireWriter();GoalsModule.applyTimerGoalOnce(entry);
     requireWriter();clearConsumedRecovery(entry);
     localStorage.removeItem(KEY);
     if(localStorage.getItem(KEY)!==null)throw Error('Could not finalize the saved completion.');
-    return {entry,...xp};
+    return {entry,...xp,orderBonus,beanDelta:xp.beanDelta+orderBonus};
   }
   function present(result){
     if(!result||!canWrite())return;

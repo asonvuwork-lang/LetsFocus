@@ -65,6 +65,12 @@ const CloudSaveModule = (() => {
       fields(value,{owned_drinks:strings,owned_equipment:strings,redeemed_codes:strings,code_drinks:strings,_lastCompletionId:string,active_drink:string,slots_date:string,bean_balance:v=>number(v)&&v>=0});
       if(Object.hasOwn(value,'bean_balance')&&(!number(value.bean_balance)||value.bean_balance<0))invalid();
       for(const field of ['code_drinks','redeemed_codes'])if(Object.hasOwn(value,field)&&!strings(value[field]))invalid();
+      if(Object.hasOwn(value,'daily_orders')){
+        if(typeof DailyOrdersModule==='undefined')invalid();
+        DailyOrdersModule.assertState(value.daily_orders,Array.isArray(value.owned_drinks)?value.owned_drinks:[]);
+        if(!number(value.bean_balance)||value.bean_balance<0)invalid();
+      }
+      if(Object.hasOwn(value,'_lastCompletionOrderBonus')&&(!Number.isInteger(value._lastCompletionOrderBonus)||value._lastCompletionOrderBonus<0||value._lastCompletionOrderBonus>15))invalid();
       if(value.workshop!=null)workshop(value.workshop);
       if(value.rollHistory!=null)records(value.rollHistory,item=>fields(item,{id:string,name:string,rarity:string,emoji:string,isNew:bool,ts:number}));
       if(value.slots!=null)records(value.slots,item=>fields(item,{id:string,type:string,owned:bool,discount:number,comboId:string,comboBonus:number}));
@@ -276,6 +282,14 @@ const CloudSaveModule = (() => {
     const next=canonicalSnapshot(rawSnapshot(),false),providedKeys=[];
     for(const [name,key] of Object.entries(names))if(Object.hasOwn(backup,name)){validateValue(key,backup[name]);next.data[key]=JSON.stringify(backup[name]);providedKeys.push(key);}
     if(!providedKeys.length)throw new Error('This file contains no supported backup data.');
+    // Orders and the beans they awarded must roll back/restore together. An
+    // old partial shop-only or beans-only import cannot split this wallet.
+    const shopProvided=providedKeys.includes('letsfocus_shop'),beansProvided=providedKeys.includes('letsfocus_beans');
+    let previousHasOrders=false;try{previousHasOrders=!!JSON.parse(localStorage.getItem('letsfocus_shop'))?.daily_orders;}catch(_){}
+    let targetHasOrders=false;try{targetHasOrders=!!JSON.parse(next.data.letsfocus_shop)?.daily_orders;}catch(_){}
+    if((previousHasOrders||targetHasOrders)&&shopProvided!==beansProvided)throw new Error('Import both shop and beans together to keep customer order rewards consistent.');
+    if(shopProvided&&beansProvided&&targetHasOrders&&backup.shop.bean_balance!==backup.beans)throw new Error('This backup has mismatched order and bean balances.');
+
     // Partial old backups retain all untouched fields; refuse to silently discard
     // a damaged field that the selected backup does not actually replace.
     const remaining=Object.keys(types).filter(key=>{

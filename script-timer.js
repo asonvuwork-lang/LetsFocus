@@ -14,7 +14,7 @@ const TimerModule = (function() {
   let focusRunStartedAtMs = null;
   let phaseEndsAtMs = 0;
   let sessionStatsRecorded = false;
-  let sessionBeansEarned = 0;
+  let sessionBeansEarned = 0, sessionOrderBonus = 0;
   let sessionId=null, completionDraft=null, completionBoundary=false, skipRecoveryWrites=false, recordedGoalCompleted=false;
   function newSessionId(){return 'session_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));}
   function currentSessionId(){return sessionId||(sessionId=newSessionId());}
@@ -109,7 +109,7 @@ const TimerModule = (function() {
     timerHours = Math.floor(remainingSeconds / 3600); timerMinutes = Math.floor(remainingSeconds % 3600 / 60); timerSeconds = remainingSeconds % 60;
     focusElapsedMs = saved.focusElapsedMs; focusRunStartedAtMs = null; phaseEndsAtMs = 0;
     if (typeof DrinkModule !== 'undefined') DrinkModule.onSessionStart(selectedGoal?.category || null, saved.drinkKey, saved.customRecipe);
-    updateTimerDisplay(); updateTimerProgress(); updatePomoIndicator(); syncTimerVisualState();
+    updateTimerDisplay(); updateTimerProgress(); updateSessionGoalDisplay(); updatePomoIndicator(); syncTimerVisualState();
     const button = document.getElementById('startPauseBtn');
     if (button) { button.textContent = '▶ Resume'; button.classList.remove('pause'); button.focus(); }
     skipRecoveryWrites=false;saveRecovery();return true;
@@ -331,6 +331,7 @@ const TimerModule = (function() {
     const titleEl = document.getElementById('focusGoalTitle');
     const subgoalsEl = document.getElementById('focusSubgoals');
     if (!titleEl) return;
+    const doneButton=document.getElementById('focusGoalDoneBtn');if(doneButton)doneButton.disabled=!selectedGoal;
     if (!selectedGoal) { titleEl.textContent = 'No goal selected'; if (subgoalsEl) subgoalsEl.innerHTML = ''; return; }
     titleEl.textContent = selectedGoal.text;
     if (!subgoalsEl) return;
@@ -357,10 +358,10 @@ const TimerModule = (function() {
     if (selectedGoal.subgoals.every(s => s.done)) triggerGoalComplete();
   }
 
-  function recordSessionOnce(isFullPomodoro=false,wantsGoalComplete=false,onSaved){
+  function recordSessionOnce(isFullPomodoro=false,wantsGoalComplete=false,onSaved,naturalFinish=false){
     if(!canWrite())return false;
     if(sessionStatsRecorded){completionBoundary=false;return true;}
-    const retry=()=>{if(recordSessionOnce(isFullPomodoro,wantsGoalComplete,onSaved))onSaved?.();};
+    const retry=()=>{if(recordSessionOnce(isFullPomodoro,wantsGoalComplete,onSaved,naturalFinish))onSaved?.();};
     try{
       if(typeof CompletionJournalModule==='undefined')throw Error('The local completion saver did not load. Reload LetsFocus before continuing.');
       if(!completionDraft){
@@ -380,11 +381,12 @@ const TimerModule = (function() {
           if(focusedSeconds<=0&&!goal){sessionStatsRecorded=true;completionBoundary=false;clearRecovery();return true;}
           const cup=focusedSeconds>0&&typeof DrinkShelfModule!=='undefined'?DrinkShelfModule.snapshotCup(focusedSeconds,goalName,category,completedAt):null;
           completionDraft={version:1,id:currentSessionId(),focusedSeconds,isFullPomodoro:!!isFullPomodoro,completedAt,hour:new Date(completedAt).getHours(),goalName,category,goal,cup};
+          if(naturalFinish===true&&focusedSeconds>0&&typeof DailyOrdersModule!=='undefined')completionDraft.dailyOrderDay=DailyOrdersModule.localDay(completedAt);
         }
       }
       CompletionJournalModule.begin(completionDraft);
       const result=CompletionJournalModule.applyPending();
-      sessionStatsRecorded=true;sessionBeansEarned=result.beanDelta;recordedGoalCompleted=!!result.entry.goal;
+      sessionStatsRecorded=true;sessionBeansEarned=result.beanDelta;sessionOrderBonus=result.orderBonus||0;recordedGoalCompleted=!!result.entry.goal;
       completionDraft=null;completionBoundary=false;
       CompletionJournalModule.present(result);
       return true;
@@ -396,7 +398,7 @@ const TimerModule = (function() {
     }
   }
 
-  function triggerGoalComplete() {
+  function triggerGoalComplete(naturalFinish=false) {
     if(!canWrite()||completionDraft||(typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending()))return;
     if(typeof SessionMenuModule!=='undefined')SessionMenuModule.close(false);
     completionBoundary=true;
@@ -407,12 +409,12 @@ const TimerModule = (function() {
     syncTimerVisualState();broadcastState({action:'complete'});
     const btn=document.getElementById('startPauseBtn');if(btn){btn.textContent='▶ Start';btn.classList.remove('pause');}
     const finish=()=>{playSoftChime();showGoalCompleteModal();};
-    if(recordSessionOnce(false,true,finish))finish();
+    if(recordSessionOnce(false,true,finish,naturalFinish===true))finish();
   }
 
   function showGoalCompleteModal() {
     if (typeof SessionCompletionModule !== 'undefined') {
-      SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned,
+      SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned, dailyOrderBonus:sessionOrderBonus,
         goal: selectedGoal?.text || '', goalComplete: recordedGoalCompleted,
         onFinish: hideTimerPage,
         onContinue: () => { hideTimerPage(); document.getElementById('coffeeCup')?.click(); }});
@@ -439,11 +441,11 @@ const TimerModule = (function() {
       if(isFullPomodoro){pomoCurrentCycle=1;updatePomoIndicator();}
       syncTimerVisualState();playSoftChime();presentTimerEndModal();
     };
-    if(recordSessionOnce(isFullPomodoro,false,finish))finish();
+    if(recordSessionOnce(isFullPomodoro,false,finish,true))finish();
   }
   function presentTimerEndModal(){
     if (typeof SessionCompletionModule !== 'undefined') {
-      SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned,
+      SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned, dailyOrderBonus:sessionOrderBonus,
         goal: selectedGoal?.text || '', goalComplete: false, onFinish: hideTimerPage,
         onContinue: () => {
           const saved = loadTimerData();
@@ -548,10 +550,10 @@ const TimerModule = (function() {
     }
   }
 
-  function updateSessionGoalDisplay() {
+  function updateSessionGoalDisplay(config=null) {
     const el = document.getElementById('sessionGoalDisplay');
     if (!el) return;
-    const d = loadTimerData();
+    const d = config||(!selectedGoal&&!pomodoroMode?{hours:Math.floor(totalSeconds/3600),minutes:Math.floor(totalSeconds/60)%60,seconds:totalSeconds%60}:loadTimerData());
     const total = d.hours * 3600 + d.minutes * 60 + d.seconds;
     if (!total) { el.textContent = '—'; return; }
     el.textContent = d.hours > 0 ? (pad(d.hours)+':'+pad(d.minutes)+':'+pad(d.seconds)) : (pad(d.minutes)+':'+pad(d.seconds));
@@ -1241,6 +1243,20 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     return true;
   }
 
+  function startDailyOrder(drinkId){
+    if(!canWrite()||completionPending()||drinkSessionActive||readRecovery())return false;
+    if(typeof DailyOrdersModule==='undefined'||typeof ShopModule==='undefined')return false;
+    let order;
+    try{order=ShopModule.getDailyOrders(DailyOrdersModule.localDay()).find(o=>o.drinkId===drinkId&&!o.servedBy);}catch(_){return false;}
+    if(!order)return false;
+    // Explicit order timer, without creating a goal, changing a category or
+    // replacing the user's saved timer duration / shop drink preference.
+    selectedGoal=null;pomodoroMode=false;pomoCurrentCycle=1;pomoIsWork=true;pendingWorkshopRecipe=null;
+    if(!showTimerPage(false,order))return false;
+    updatePomoIndicator();document.dispatchEvent(new Event('letsfocus:sessionchange'));
+    return true;
+  }
+
   function getPendingSession(){return readRecovery();}
   function discardPendingSession(){if(!canWrite()||completionPending()||!discardRecoveryForNewSession())return;document.dispatchEvent(new Event('letsfocus:sessionchange'));}
   function resumePendingSession(){if(!canWrite()||completionPending())return;const saved=readRecovery();if(!saved)return;if(!restoreRecovery(saved))return;toggleTimer();document.dispatchEvent(new Event('letsfocus:sessionchange'));}
@@ -1299,7 +1315,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     });
   }
 
-  function showTimerPage(restoring=false) {
+  function showTimerPage(restoring=false,order=null) {
     if (!canWrite()||completionPending()) return false;
     if(!restoring&&typeof MainControlsModule!=='undefined'&&MainControlsModule.hasPendingUndo?.())MainControlsModule.commitUndo();
     if(completionPending()||(!restoring&&typeof GoalsModule!=='undefined'&&GoalsModule.hasUncommittedGoalReward?.()))return false;
@@ -1315,22 +1331,22 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     document.getElementById('timerPage').classList.remove('hidden');
     window.scrollTo?.({top:0,behavior:'instant'});
     document.getElementById('startPauseBtn')?.focus?.({preventScroll:true});
-    const saved = loadTimerData();
+    const saved = order?{hours:0,minutes:order.minutes,seconds:0}:loadTimerData();
     timerHours = saved.hours ?? 0; timerMinutes = saved.minutes ?? 0; timerSeconds = saved.seconds ?? 0;
     totalSeconds = timerHours * 3600 + timerMinutes * 60 + timerSeconds;
     remainingSeconds = totalSeconds;
     remainingMs = remainingSeconds * 1000;
-    resetFocusTracking();lastQuoteMilestone=-1;sessionStatsRecorded=false;sessionBeansEarned=0;recordedGoalCompleted=false;sessionId=newSessionId();
+    resetFocusTracking();lastQuoteMilestone=-1;sessionStatsRecorded=false;sessionBeansEarned=0;sessionOrderBonus=0;recordedGoalCompleted=false;sessionId=newSessionId();
     const textEl = document.getElementById('progressQuoteText'), milestoneEl = document.getElementById('progressQuoteMilestone');
     if (textEl) textEl.textContent = '"The secret of getting ahead is getting started."';
     if (milestoneEl) milestoneEl.textContent = '— Mark Twain';
-    updateTimerDisplay(); updateTimerProgress(); updateSessionGoalDisplay(); renderFocusGoal();
+    updateTimerDisplay(); updateTimerProgress(); updateSessionGoalDisplay(saved); renderFocusGoal();
     MusicModule.loadPlaylist();
     broadcastState();
     if (typeof window.showFocusModeBanner === 'function') window.showFocusModeBanner();
     // Init drink for this session based on selected goal's category
     if (typeof DrinkModule !== 'undefined') {
-      DrinkModule.onSessionStart(selectedGoal?.category || null, null, pendingWorkshopRecipe);
+      DrinkModule.onSessionStart(selectedGoal?.category || null, order?.drinkId||null, order?null:pendingWorkshopRecipe);
       pendingWorkshopRecipe = null;
     }
     syncTimerVisualState();
@@ -1434,7 +1450,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     drinkSessionActive = true;
     clearTimerCompletionVisuals();
     clearInterval(timerInterval); timerRunning = false; lastQuoteMilestone = -1;
-    resetFocusTracking();sessionStatsRecorded=false;sessionBeansEarned=0;recordedGoalCompleted=false;sessionId=newSessionId();
+    resetFocusTracking();sessionStatsRecorded=false;sessionBeansEarned=0;sessionOrderBonus=0;recordedGoalCompleted=false;sessionId=newSessionId();
     const btn = document.getElementById('startPauseBtn');
     if (btn) { btn.textContent = '▶ Start'; btn.classList.remove('pause'); }
     if (pomodoroMode) {
@@ -1442,7 +1458,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       timerHours = 0; timerMinutes = 25; timerSeconds = 0;
       updatePomoIndicator();
     } else {
-      const saved = loadTimerData();
+      const saved = !selectedGoal&&totalSeconds>0?{hours:Math.floor(totalSeconds/3600),minutes:Math.floor(totalSeconds/60)%60,seconds:totalSeconds%60}:loadTimerData();
       timerHours = saved.hours ?? 0; timerMinutes = saved.minutes ?? 0; timerSeconds = saved.seconds ?? 0;
     }
     totalSeconds = timerHours * 3600 + timerMinutes * 60 + timerSeconds;
@@ -1499,7 +1515,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 
     updateProgressQuote(100);
     playTimerCompletionVisuals();
-    if (selectedGoal?.subgoals?.length && selectedGoal.subgoals.every(s => s.done)) triggerGoalComplete();
+    if (selectedGoal?.subgoals?.length && selectedGoal.subgoals.every(s => s.done)) triggerGoalComplete(true);
     else showTimerEndModal();
   }
 
@@ -1677,5 +1693,5 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     setTimeout(offerRecovery, 0);
   }
 
-  return { init, showTimerPage, brewRecipe, hideTimerPage, hasActiveSession: () => drinkSessionActive, renderPopOutCup: buildPoCupSVG, getPendingSession, resumePendingSession, discardPendingSession, startGoal, playChime: playSoftChime, hasPendingCompletion:completionPending };
+  return { init, showTimerPage, brewRecipe, hideTimerPage, hasActiveSession: () => drinkSessionActive, renderPopOutCup: buildPoCupSVG, getPendingSession, resumePendingSession, discardPendingSession, startGoal, startDailyOrder, playChime: playSoftChime, hasPendingCompletion:completionPending };
 })();

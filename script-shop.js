@@ -130,12 +130,27 @@ const ShopModule = (function () {
     // already committed wallet and must not be reported as a failed purchase.
     try { localStorage.setItem(BEANS_KEY,String(balance)); } catch (_) {}
   }
-  function creditCompletionOnce(id,delta){
+  function creditCompletionOnce(id,delta,entry){
     const data=loadShopForWrite();
-    if(data._lastCompletionId===id)return;
+    if(data._lastCompletionId===id)return data._lastCompletionOrderBonus||0;
     if(!Number.isFinite(delta)||delta<0)throw Error('Invalid completion bean credit.');
+    const bonus=typeof DailyOrdersModule!=='undefined'?DailyOrdersModule.claim(data,entry):0;
     data._lastCompletionId=id;
-    saveWallet(data,getBeans(data)+delta);
+    data._lastCompletionOrderBonus=bonus;
+    saveWallet(data,getBeans(data)+delta+bonus); // Order marker and balance commit together.
+    return bonus;
+  }
+  function getDailyOrders(day){
+    const data=loadShopForWrite();
+    if(typeof DailyOrdersModule==='undefined')return [];
+    // No order creation while another journal is waiting to be applied.
+    const pending=(typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending())||
+      (typeof TimerModule!=='undefined'&&TimerModule.hasPendingCompletion?.());
+    if(pending)return data.daily_orders?.days?.[day]||[];
+    if(typeof TabGuardModule!=='undefined'&&!TabGuardModule.canWrite())return [];
+    const {orders,created}=DailyOrdersModule.ensureDay(data,day);
+    if(created)saveWallet(data,getBeans(data)); // Snapshot existing balance atomically with the order board.
+    return orders;
   }
 
   function getOwned() {
@@ -969,7 +984,7 @@ const ShopModule = (function () {
     document.getElementById('enterCodeBtn')?.addEventListener('click', showCodeModal);
   }
 
-  return { init, awardBeans, creditCompletionOnce, getBeans, getOwned, isOwned, setActiveDrink,
+  return { init, awardBeans, creditCompletionOnce, getDailyOrders, getBeans, getOwned, isOwned, setActiveDrink,
            renderShopTab, renderSideShop, updateBeanDisplay, DRINKS, EQUIPMENT,
            doSingleRoll, doTenRoll, redeemCode, getCodeDrinks, showCodeModal, getCollectionDrinks, getDiscoveredDrinkCount, shopSnapshotForBackup };
 })();
