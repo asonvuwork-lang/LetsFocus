@@ -339,3 +339,8 @@ One main LetsFocus tab edits browser data at a time. If another tab holds editin
 - Calm view optionally pins Current goal, Ambient sounds, Focus quote, or Drink recipe & recent cups; these preferences also stay separate from Full layouts.
 - The completed-drink café counter displays the actual finished or partial artwork and a five-minute optional break, with pause, resume, Continue and Finish controls. Rest never earns focus XP, beans or extra cups.
 - The responsive real-text wordmark replaces the fragile external handwriting renderer and stays on one line.
+
+### Today's customer orders
+- Optional order board offers three different drinks from the starter and owned collection, with short randomized minimum durations (5–7, 8–10, 11–15 minutes). Each requirement earns the same number of bonus beans, in addition to the regular focus reward.
+- Brew opens a prepared, paused timer for that drink without making a goal or changing category/default preferences. A regular timed session also qualifies if its completed drink matches and it reaches the minimum focused time; manual goal completion, rest and reset never fulfill orders.
+- The three choices freeze for the local calendar day; the actual timer deadline determines the serving day, even when the tab is throttled. Orders and balance credit commit atomically in the existing wallet and are included in validated backup/import. Each order can be served once.
