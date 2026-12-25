@@ -80,6 +80,7 @@ assert(t.STEPS.some(s=>s.target==='#workshopRoot h2'&&s.bullets.join(' ').includ
 assert(t.STEPS.some(s=>s.target==='#achievementsTabContent .ach-tab-title'));
 assert(t.STEPS.some(s=>s.target==='#sessionMenuBtn'));
 assert(menu.bullets.join(' ').includes('Ambient sounds'));
+assert(menu.bullets.join(' ').includes('Café atmosphere'));
 assert(!source.includes('TimerModule.showTimerPage('));
 assert(!source.includes('SessionMenuModule.open('));
 assert(!source.includes('dialog.showModal()'));
@@ -89,7 +90,7 @@ assert(source.includes('closePreviewDrawer();setTarget(null)'));
 assert(source.includes("document.body.classList.add('tour-presenting')")&&source.includes("document.body.classList.remove('tour-presenting')"));
 assert(css.includes('body.tour-presenting :is(#goalPanel,.stats-page,.deadlines-page,.categories-page'));
 assert(css.includes('min-height:44px')&&css.includes('color:var(--ui-ink')&&css.includes('safe-area-inset-top'));
-assert(index.includes('styles-tour.css?v=3')&&index.includes('script-tour.js?v=responsive-4'));
+assert(index.includes('styles-tour.css?v=3')&&index.includes('script-tour.js?v=cafe-atmosphere-1'));
 console.log(`Passed ${placements} responsive placement combinations, safe visual viewport, clipped spotlight, inert drawer preview/cleanup, keyboard & copy regression checks.`);
 
 assert(/#sessionMenuDialog\[data-tour-preview\]\s*\{[^}]*z-index:29900/.test(css), 'read-only drawer paints above timer and below tour overlay');
