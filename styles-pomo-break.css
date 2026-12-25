@@ -49,3 +49,7 @@
 .session-completion.completion-scenic .completion-drink [data-effect-foreground] {
   display:none!important;
 }
+
+/* Match the scenic window width on tablets as well as desktop; the work-view cap remains unchanged. */
+#timerPage.timer-break #drinkProgressBox #drinkScene svg[data-drink-craft],
+#timerPage.timer-break #drinkProgressBox #drinkScene svg[data-latte-craft] { max-width:100%!important; }

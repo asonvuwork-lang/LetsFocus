@@ -6,7 +6,7 @@
 .break-scenic-window[data-break-window-scene="morning"] { --break-window-bg:url("assets/break-window/morning.svg"); }
 .break-scenic-window[data-break-window-scene="moonlit"] { --break-window-bg:url("assets/break-window/moonlit.svg"); }
 .break-scenic-window[data-break-window-scene="snowy"] { --break-window-bg:url("assets/break-window/snowy.svg"); }
-.break-scenic-window[data-break-window-scene="christmas"] { --break-window-bg:url("assets/break-window/christmas.svg"); }
+.break-scenic-window[data-break-window-scene="christmas"] { --break-window-bg:url("assets/break-window/christmas.svg?v=2"); }
 .break-window-art {
   box-sizing:border-box;
   position:relative;
