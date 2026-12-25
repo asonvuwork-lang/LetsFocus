@@ -265,27 +265,8 @@ function showCoffeeShopClosing() {
 // ---- Main init ----
 document.addEventListener('DOMContentLoaded', function() {
 
-  // ---- Handwriting animation ----
-  function initHandwriting() {
-    const container = document.getElementById('welcome-container');
-    if (!container) return;
-    container.innerHTML = '<span>LetsFocus</span>';
-    if (typeof Vara !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const brand=container.firstChild;
-      const art=document.createElement('div');art.id='welcome-art';art.setAttribute('aria-hidden','true');container.append(art);
-      const reveal=new MutationObserver(()=>{if(art.querySelector('svg')){reveal.disconnect();brand.classList.add('visually-hidden-brand');art.classList.add('welcome-art-ready');}});
-      reveal.observe(art,{childList:true,subtree:true});
-      try{
-        new Vara('#welcome-art',
-          'https://cdn.jsdelivr.net/npm/vara@1.4.0/fonts/Satisfy/SatisfySL.json',
-          [{ text: 'LetsFocus', fontSize: 24, strokeWidth: 2, color: '#ffffff', duration: 1800, textAlign: 'center', letterSpacing: 3 }],
-          { strokeWidth: 2, fontSize: 24, autoAnimation: true });
-      }catch{reveal.disconnect();art.remove();}
-      setTimeout(()=>reveal.disconnect(),5000);
-    }
-  }
-  initHandwriting();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(initHandwriting, 100); });
+  // The header wordmark is real static HTML. A third-party handwriting
+  // canvas previously wrapped its SVG into narrow layouts and hid the label.
 
   // ---- Inspirational quote ----
   const quotes = ["Believe you can","Stay focused","One step at a time","You got this","Make it happen","Dream big","Never give up","Small steps, big results","Today is your day","Keep going","Do it now","Success awaits","Progress over perfection","Enjoy the journey"];

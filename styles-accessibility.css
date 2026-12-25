@@ -63,7 +63,17 @@ body :is(#coffeeShopClosingOverlay,#levelUpOverlay) :is(button,textarea):focus-v
   #coffeeShopClosingOverlay #csco-quote,#levelUpOverlay #lu-text { opacity:1!important; }
   #coffeeShopClosingOverlay #csco-sign-inner,#levelUpOverlay #lu-badge-inner { transform:rotateY(180deg)!important; }
 }
-#welcome-container { position:relative; }
-#welcome-art { position:absolute; inset:0; opacity:0; pointer-events:none; }
-#welcome-art.welcome-art-ready { opacity:1; }
-.visually-hidden-brand { clip-path:inset(50%); position:absolute; width:1px; height:1px; overflow:hidden; }
+/* Keep the full semantic wordmark in ordinary flow. Unlike the former
+   absolutely positioned handwriting SVG, this line reserves its own space
+   at every width and zoom level; header actions wrap rather than overlap. */
+:root #mainPage > header > #welcome-container {
+  flex:0 0 auto; width:max-content; min-width:0; max-width:100%;
+  height:auto; min-height:24px; justify-content:flex-start;
+}
+:root #mainPage > header > #welcome-container > span {
+  display:block; min-width:0; max-width:100%; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal;
+}
+:root #mainPage > header > .header-actions {
+  min-width:0; max-width:100%; flex-wrap:wrap;
+}
