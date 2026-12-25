@@ -39,7 +39,7 @@ const CategoriesModule = (function () {
     { id: 'cappuccino',       label: 'Cappuccino',             rarity: 'uncommon',  emoji: '☁️' },
     { id: 'macchiato',        label: 'Macchiato',              rarity: 'uncommon',  emoji: '🫘' },
     // ── Rare collection ──
-    { id: 'ca_phe_sua_da',    label: 'Cà Phê Sữa Đá',         rarity: 'rare',      emoji: '🧊' },
+    { id: 'ca_phe_sua_da',    label: 'Vietnamese Coffee',         rarity: 'rare',      emoji: '🧊' },
     { id: 'lavender_latte',   label: 'Lavender Honey Latte',   rarity: 'rare',      emoji: '🪻' },
     { id: 'dalgona',          label: 'Dalgona Coffee',         rarity: 'rare',      emoji: '☁️' },
     { id: 'iced_matcha',      label: 'Iced Matcha',            rarity: 'rare',      emoji: '🌿' },

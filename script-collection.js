@@ -21,7 +21,7 @@ const CollectionModule = (function () {
                       recipe:{ ingredients:['50g tapioca pearls','200ml oat milk','brown sugar syrup','ice'], method:'Cook pearls 20min, caramelise syrup, layer over crushed ice and milk.', time:'Afternoon', temp:'Cold' } },
     caramel_mac:    { tier1:'☕ House Macchiato',      tier2:'🥛 Caramel Macchiato',     tier3:'👑 Mastercraft Macchiato',
                       recipe:{ ingredients:['vanilla syrup','150ml whole milk','2 shots espresso','caramel drizzle'], method:'Foam milk over vanilla syrup, pour shots through foam, finish with caramel.', time:'Afternoon', temp:'65°C' } },
-    ca_phe_sua_da:  { tier1:'🧊 Iced Coffee',          tier2:'🥛 Cà Phê Sữa Đá',        tier3:'👑 Saigon Reserve',
+    ca_phe_sua_da:  { tier1:'🧊 Iced Coffee',          tier2:'🥛 Vietnamese Coffee',        tier3:'👑 Saigon Reserve',
                       recipe:{ ingredients:['robusta dark roast','2 tbsp condensed milk','crushed ice'], method:'Brew through phin filter directly onto condensed milk. Pour over crushed ice.', time:'Morning', temp:'Cold' } },
     lavender_latte: { tier1:'💜 Lavender Milk',        tier2:'🥛 Lavender Honey Latte',  tier3:'👑 Floral Reserve',
                       recipe:{ ingredients:['1 tbsp lavender syrup','2 shots espresso','200ml oat milk','honey'], method:'Extract lavender essence, combine with espresso and steamed oat milk.', time:'Afternoon', temp:'65°C' } },

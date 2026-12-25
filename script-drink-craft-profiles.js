@@ -382,7 +382,7 @@ const DrinkCraftProfiles = (() => {
 
   // Cold, rare, and infused preparations: distinct external prep, sequential
   // layers, and physical finishes rather than a single recoloured liquid pour.
-  add('ca_phe_sua_da','Cà Phê Sữa Đá','rare','coffee','glass',['#4a2412','#cfaa63','#fce8b3'],
+  add('ca_phe_sua_da','Vietnamese Coffee','rare','coffee','glass',['#4a2412','#cfaa63','#fce8b3'],
     ['dark-roast drip coffee','condensed milk','ice'],['condensed milk pool','phin drops','clear ice','coffee milk ribbons'],
     'A slow Vietnamese drip falls into a pale condensed-milk pool, then ice and dark coffee create long cream ribbons.','caPhedaSuaDa',[
       S('pour',.17,'condensed milk','Spoon condensed milk','A dense pale pool spreads across the base of the serving glass.','condensed milk pool','#efdbac'),

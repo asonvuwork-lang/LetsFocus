@@ -164,7 +164,7 @@ const DrinkModule = (function () {
       dripDrizzle: { color: '#542609' },
     },
     _ca_phe_sua_da: {
-      label: 'Cà Phê Sữa Đá', type: 'ca_phe_sua_da',
+      label: 'Vietnamese Coffee', type: 'ca_phe_sua_da',
       liquidColor: '#140904', liquidColor2: '#fce8b3',
       foamColor: '#fce8b3', cupTint: '#8b6030',
       bobas: false, hasFoam: false, hasIce: true, rarity: 'rare',

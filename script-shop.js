@@ -21,7 +21,7 @@ const ShopModule = (function () {
     { id: 'egg_coffee',     name: 'Egg Coffee',            rarity: 'uncommon',  cost: 55,  emoji: '🥚', desc: 'A Hanoi classic.' },
     { id: 'boba',           name: 'Brown Sugar Boba',      rarity: 'uncommon',  cost: 58,  emoji: '🧋', desc: 'Chewy pearls of joy.' },
     { id: 'caramel_mac',    name: 'Caramel Macchiato',     rarity: 'uncommon',  cost: 60,  emoji: '🍮', desc: 'Sweet caramel swirls.' },
-    { id: 'ca_phe_sua_da',  name: 'Cà Phê Sữa Đá',        rarity: 'rare',      cost: 80,  emoji: '🧊', desc: 'Vietnamese iced legend.' },
+    { id: 'ca_phe_sua_da',  name: 'Vietnamese Coffee',        rarity: 'rare',      cost: 80,  emoji: '🧊', desc: 'Cà phê sữa đá · condensed milk and ice.' },
     { id: 'lavender_latte', name: 'Lavender Honey Latte',  rarity: 'rare',      cost: 82,  emoji: '🪻', desc: 'Floral and dreamy.' },
     { id: 'dalgona',        name: 'Dalgona Coffee',        rarity: 'rare',      cost: 84,  emoji: '☁️', desc: 'Whipped to perfection.' },
     { id: 'iced_matcha',    name: 'Iced Matcha',           rarity: 'rare',      cost: 85,  emoji: '🌿', desc: 'Cool and vibrant.' },
