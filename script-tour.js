@@ -106,7 +106,7 @@ const TourModule = (function () {
       tab: 'goals',
       target: '.shop-side-beans', fallback: '#openShopPageBtn',
       title: '☕ Beans — Your Currency',
-      text: 'Every minute of focus earns you beans. Completing goals and achievements earn bonus beans too.',
+      text: 'Earn beans through focus, goals and achievements. Today’s orders on Goals offers three optional drink requests for bonus beans.',
       bullets: [
         '⏱ Earn beans for focused minutes and a session completion bonus',
         '🎯 +10 beans for completing a goal',
