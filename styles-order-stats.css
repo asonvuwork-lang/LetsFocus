@@ -1,0 +1,66 @@
+/* One compact card in the existing Stats page; no new animation or controls. */
+#orderStatsCard {
+  min-width:0;
+  padding:clamp(12px,2vw,20px);
+  border:1px solid var(--cafe-line,var(--ui-border));
+  border-radius:16px;
+  margin-bottom:1.15rem;
+  color:var(--ui-ink);
+}
+#orderStatsCard .order-stats-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px 12px;
+  margin-bottom:12px;
+}
+#orderStatsCard .stats-section-title {
+  margin:0;
+  color:var(--ui-ink)!important;
+}
+#orderStatsToday {
+  color:var(--ui-muted);
+  font:600 .8rem/1.3 'Source Sans Pro',sans-serif;
+  border:1px solid var(--cafe-line,var(--ui-border));
+  border-radius:999px;
+  padding:5px 9px;
+  background:var(--ui-raised);
+}
+#orderStatsCard[data-orders-complete="true"] #orderStatsToday {
+  color:var(--ui-success);
+  background:var(--cafe-sage-soft);
+  border-color:var(--cafe-sage);
+}
+.order-stats-metrics {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin:0;
+}
+.order-stats-metrics > div {
+  min-width:0;
+  padding:clamp(8px,1.2vw,12px);
+  display:flex;
+  flex-direction:column-reverse;
+  align-items:flex-start;
+  justify-content:center;
+  gap:4px;
+  border:1px solid var(--cafe-line,var(--ui-border));
+  border-radius:10px;
+  background:var(--ui-surface);
+}
+.order-stats-metrics > div:first-child { background:var(--cafe-honey); }
+.order-stats-metrics dt { color:var(--ui-muted); font:600 .78rem/1.3 'Source Sans Pro',sans-serif; overflow-wrap:anywhere; }
+.order-stats-metrics dd { margin:0; color:var(--ui-ink); font:600 clamp(1.1rem,2.1vw,1.6rem)/1.25 'Source Sans Pro',sans-serif; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.order-stats-metrics > div:first-child :is(dt,dd) { color:var(--cafe-honey-ink); }
+#orderStatsNote {
+  color:var(--ui-muted)!important;
+  font:.82rem/1.45 'Source Sans Pro',sans-serif;
+  margin:10px 0 0;
+  text-wrap:pretty;
+}
+@media(max-width:420px) {
+  .order-stats-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .order-stats-metrics > div:first-child {grid-column:1/-1;}
+}

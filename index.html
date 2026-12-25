@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="styles-barista-window.css?v=1">
   <link rel="stylesheet" href="styles-cafe-atmosphere.css?v=2">
   <link rel="stylesheet" href="styles-daily-orders.css?v=1">
+  <link rel="stylesheet" href="styles-order-stats.css?v=1">
   <link rel="stylesheet" href="styles-responsive-layout.css?v=3">
   <link rel="stylesheet" href="styles-tour.css?v=3">
 </head>
@@ -345,6 +346,19 @@
             <div class="stat-card-label">Goals Completed</div>
           </div>
         </div>
+
+        <section class="stats-section" id="orderStatsCard" aria-labelledby="orderStatsTitle">
+          <div class="order-stats-heading">
+            <h3 class="stats-section-title" id="orderStatsTitle">☕ Daily order streak</h3>
+            <span id="orderStatsToday">Today 0/3 served</span>
+          </div>
+          <dl class="order-stats-metrics">
+            <div><dt>Current streak</dt><dd id="orderStatsCurrent">0 days</dd></div>
+            <div><dt>Best tracked streak</dt><dd id="orderStatsBest">0 days</dd></div>
+            <div><dt>Orders served</dt><dd id="orderStatsTotal">0</dd></div>
+          </dl>
+          <p id="orderStatsNote">Serve all three orders in one local day to extend your streak. Yesterday’s streak stays active until today closes.</p>
+        </section>
 
         <div class="stats-section">
           <h3 class="stats-section-title">📅 Daily Focus (last 7 days)</h3>
@@ -661,6 +675,7 @@
   <script src="script-tour.js?v=cafe-v11-1"></script>
   <script src="script-shop.js?v=daily-orders-1"></script>
   <script src="script-daily-orders.js?v=2"></script>
+  <script src="script-order-stats.js?v=1"></script>
   <script src="script-workshop-renderer.js?v=guest-rc-20261224"></script>
   <script src="script-workshop.js?v=guest-rc-20261224"></script>
   <script src="script-collection.js?v=tier-consistency-1"></script>
