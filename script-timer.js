@@ -1015,7 +1015,7 @@ const TimerModule = (function() {
     return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <title>LetsFocus Timer</title>
 <script src="script-appearance.js?v=1"><\/script>
-<link rel="stylesheet" href="styles-appearance.css?v=6">
+<link rel="stylesheet" href="styles-appearance.css?v=7">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@0;1&family=Source+Sans+Pro&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }

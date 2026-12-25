@@ -1,0 +1,241 @@
+/* Warm café / editorial finish. Only UI paint and typography; the existing
+   geometry, responsiveness, preferences, tier colors, SVGs and motion remain. */
+:root {
+  --cafe-display:'Playfair Display',Georgia,serif;
+  --cafe-text:'Source Sans Pro',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body { font-family:var(--cafe-text); font-weight:400; }
+body::before { opacity:.012; }
+:root[data-appearance] #mainPage > header {
+  background:var(--cafe-top); color:var(--cafe-top-ink); border-bottom-color:var(--cafe-top);
+  box-shadow:0 4px 15px #2a110f22;
+}
+:root[data-appearance] #welcome-container > span {
+  font:600 clamp(1.15rem,2vw,1.45rem)/1.16 var(--cafe-display);
+  letter-spacing:-.03em; color:var(--cafe-top-ink)!important;
+}
+:root[data-appearance] #welcome-art svg path { stroke:var(--cafe-top-ink)!important; }
+:root[data-appearance] #mainPage > header :is(.appearance-control,.appearance-status) { color:var(--cafe-top-ink); }
+:root[data-appearance] #mainPage > header :is(.account-btn,.help-btn,#mainAppearanceSelect) {
+  color:var(--cafe-top-control-ink)!important; background:var(--cafe-top-control)!important;
+  border-color:var(--cafe-top-control)!important; font-family:var(--cafe-text); font-weight:600;
+}
+:root[data-appearance] #mainPage > header :is(button,select):focus-visible { outline-color:var(--cafe-top-ink)!important; }
+:root[data-appearance] #mainPage > .tab-nav .tab-btn {
+  font-family:var(--cafe-text); font-weight:600; background:var(--ui-surface)!important;
+  color:var(--ui-ink)!important; border-color:var(--cafe-line)!important;
+  box-shadow:none; transition:box-shadow .15s;
+}
+:root[data-appearance] #mainPage > .tab-nav .tab-btn.active {
+  background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important;
+  border-color:var(--ui-primary)!important; box-shadow:0 3px 9px #5d2a2020;
+}
+:root[data-appearance] #mainPage > .tab-nav .tab-btn:hover:not(.active) {
+  background:var(--cafe-honey)!important; border-color:var(--ui-border)!important;
+}
+:root[data-appearance] #brewProgressBar { background:var(--ui-raised)!important; border-color:var(--cafe-line); }
+:root[data-appearance] #brewProgressBar .progress {
+  background:linear-gradient(90deg,var(--ui-primary),var(--cafe-shelf))!important; box-shadow:none;
+}
+:root[data-appearance] .brew-progress-label { color:var(--ui-muted)!important; }
+:root[data-appearance] #brewProgressPercent { color:var(--ui-accent); font-weight:600; }
+
+/* The serif is reserved for the editorial headings and café signage. Controls
+   and practical labels use the existing sans, not an incoming font download. */
+:root[data-appearance] :is(#goalPanel>h2,.stats-header h2,.deadlines-header h2,.cat-tab-header h2,.ach-tab-title,.col-title,.workshop h2,.workshop-locked h2,.chalk-title) {
+  font-family:var(--cafe-display); font-weight:600; font-style:normal;
+  letter-spacing:-.035em; color:var(--ui-ink)!important; text-shadow:none;
+}
+:root[data-appearance] #goalPanel > h2 {
+  transform:none; color:var(--ui-accent)!important;
+}
+:root[data-appearance] #goalPanel > h2::after {
+  background:linear-gradient(90deg,transparent,var(--cafe-line),transparent);
+}
+:root[data-appearance] :is(.stats-header,.deadlines-header,.cat-tab-header,.workshop>header) { border-bottom-color:var(--cafe-line); }
+:root[data-appearance] :is(.stats-section-title,.col-section-title,.workshop-customization legend,.session-menu-header h2,.session-completion h2,.tour-tooltip-title,.roll-panel-title) {
+  font-family:var(--cafe-display)!important; font-weight:600; letter-spacing:-.025em; color:var(--ui-ink)!important;
+}
+:root[data-appearance] :is(.stat-card-label,.filter-section-title,.goal-recurring-label,.col-recipe-label,.col-tier-label,.chalk-beans-label,.xp-rank-level) {
+  font-family:var(--cafe-text); font-weight:600; letter-spacing:.045em;
+}
+:root[data-appearance] :is(.goal-text,.goal-item-title,.subgoal-text,#newGoalInput,.workshop p) {
+  font-family:var(--cafe-text); font-weight:400;
+}
+:root[data-appearance] :is(.stat-card-value,.stats-bar-val,.xp-current-val,.xp-progress-label,.chalk-beans-val) {
+  font-family:var(--cafe-text); font-weight:600; font-variant-numeric:tabular-nums;
+}
+:root[data-appearance] :is(#tab-goals,#tab-deadlines,#tab-stats,#tab-achievements,#tab-categories,#tab-workshop,#tab-collection,#shopPage) button:not(.col-drink-card) { font-family:var(--cafe-text); }
+:root[data-appearance] #tab-goals :is(.toolbar-deadline-btn,.sort-goals-btn,.pick-category-toggle,.filter-category-btn,.templates-inline-btn) { font-family:var(--cafe-text)!important; font-weight:600; }
+
+/* Goal notebook: cream cards, honey inset, sage focus cue. Preserve inline
+   category colors and sticky note colors, which express individual goals. */
+:root[data-appearance] #goalPanel { border-color:var(--cafe-line); box-shadow:var(--ui-shadow); }
+:root[data-appearance] #tab-goals .goal-controls {
+  background:var(--cafe-honey)!important; border-color:var(--cafe-line); box-shadow:none;
+}
+:root[data-appearance] #tab-goals .goals-wrapper {
+  background:var(--ui-raised); border-color:var(--cafe-line); box-shadow:none; backdrop-filter:none;
+}
+:root[data-appearance] #tab-goals .goals-container { background:var(--ui-raised)!important; border-color:var(--cafe-line); box-shadow:none; }
+:root[data-appearance] #tab-goals .goal-item { background:var(--cafe-paper)!important; box-shadow:0 2px 9px #452b1510; }
+:root[data-appearance] #tab-goals .subgoal-item { background:var(--ui-surface)!important; box-shadow:none; }
+:root[data-appearance] #tab-goals :is(.goal-item,.subgoal-item):hover { box-shadow:0 3px 10px #462b1418; }
+:root[data-appearance] #tab-goals #newGoalInput { background:var(--ui-surface)!important; }
+:root[data-appearance] #tab-goals :is(.sort-goals-btn,.pick-category-toggle,.filter-category-btn,.toolbar-deadline-btn,.goal-settings-btn,.templates-inline-btn,.view-toggle-btn) {
+  background:var(--ui-surface)!important; color:var(--ui-ink)!important;
+  border-color:var(--ui-border)!important; box-shadow:inset 0 0 0 1px var(--cafe-line);
+}
+:root[data-appearance] #tab-goals :is(.sort-goals-btn,.pick-category-toggle,.filter-category-btn,.toolbar-deadline-btn,.goal-settings-btn,.templates-inline-btn):hover {
+  background:var(--ui-raised)!important;
+}
+:root[data-appearance] #tab-goals :is(.sort-goals-btn.active,.pick-category-toggle.active,.filter-category-btn.active,.view-toggle-btn.active) {
+  background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important; box-shadow:none;
+}
+:root[data-appearance] #tab-goals :is(#addGoalBtn,.subgoal-inline-add,.focus-next-card button) {
+  background:var(--ui-primary)!important;color:var(--ui-primary-ink)!important;border-color:var(--ui-primary)!important;box-shadow:none;
+}
+:root[data-appearance] #tab-goals .clear-all-goals-small { background:var(--ui-danger); color:var(--ui-primary-ink); box-shadow:none; }
+:root[data-appearance="dark"] #tab-goals .clear-all-goals-small { color:var(--ui-primary-ink); }
+:root[data-appearance] #tab-goals .goal-checkbox { accent-color:var(--cafe-sage); }
+:root[data-appearance] #tab-goals :is(.goal-progress,.focus-next-card button) { background:var(--cafe-sage)!important; }
+:root[data-appearance] #tab-goals .focus-next-card button { color:var(--cafe-sage-ink)!important; border-color:var(--cafe-sage)!important; }
+:root[data-appearance] #tab-goals .focus-next-card { background:var(--cafe-sage-soft)!important; border-color:var(--cafe-sage); color:var(--ui-ink)!important; }
+:root[data-appearance] #tab-goals .board-view-inner { background:var(--ui-raised); border-color:var(--cafe-line); }
+:root[data-appearance] #tab-goals .board-view-header { background:var(--cafe-honey); border-bottom-color:var(--cafe-line); }
+:root[data-appearance] #tab-goals :is(.board-view-title,.bill-board-badge) { color:var(--ui-ink)!important; }
+:root[data-appearance] #tab-goals .shop-side-widget { background:var(--cafe-sage-soft)!important; border-color:var(--cafe-sage)!important; }
+:root[data-appearance] #tab-goals .shop-side-cup-btn { background:var(--cafe-sage)!important; color:var(--cafe-sage-ink)!important; border-color:var(--cafe-sage)!important; }
+:root[data-appearance] #tab-goals .shop-side-cup-btn .shop-side-label { color:var(--cafe-sage-ink)!important; font-style:normal; font-weight:600; }
+:root[data-appearance] #tab-goals .shop-side-beans { color:var(--ui-muted)!important; font-weight:600; }
+:root[data-appearance] #tab-goals .enter-code-btn { background:var(--ui-surface)!important; border-color:var(--cafe-line)!important; }
+:root[data-appearance] #tab-goals .coffee-timer-widget { background:var(--cafe-honey)!important; border-color:var(--cafe-line); box-shadow:none; }
+:root[data-appearance] #tab-goals .wooden-sign-button .sign-wood { background:var(--cafe-top); border-color:var(--cafe-top); color:var(--cafe-top-ink); box-shadow:0 4px 12px #45281833; }
+:root[data-appearance] #tab-goals .wooden-sign-button .sign-text { text-shadow:none; }
+:root[data-appearance] #tab-goals .coffee-body { background:var(--ui-primary); box-shadow:0 6px 13px #50261022; }
+:root[data-appearance] #tab-goals .coffee-text { color:var(--ui-primary-ink); text-shadow:none; }
+:root[data-appearance] #tab-goals .coffee-handle { border-color:var(--ui-primary); }
+:root[data-appearance="light"] #tab-goals .steam { color:#8a694a; text-shadow:none; }
+
+/* Distinct modules: honey for progress, sage for steady work, terra-cotta for
+   action. Existing deadline/category/rarity semantic colors stay intact. */
+:root[data-appearance] :is(#tab-stats,#tab-deadlines,#tab-categories,#tab-achievements) :is(.stats-page,.deadlines-page,.categories-page,.achievements-page) {
+  border-color:var(--cafe-line); box-shadow:var(--ui-shadow);
+}
+:root[data-appearance] #tab-stats :is(.xp-rank-card,.stat-card-primary) {
+  background:var(--cafe-honey)!important; border-color:var(--cafe-line);
+}
+:root[data-appearance] #tab-stats .stats-section { background:var(--cafe-paper)!important; border-color:var(--cafe-line); box-shadow:none; }
+:root[data-appearance] #tab-stats .xp-rank-name { color:var(--cafe-honey-ink)!important; }
+:root[data-appearance] #tab-stats .stat-card { border-color:var(--cafe-line); box-shadow:none; }
+:root[data-appearance] #tab-achievements .ach-tab-header { background:var(--cafe-honey)!important; border-color:var(--cafe-line); }
+:root[data-appearance] #tab-achievements :is(.ach-tab-grid,.ach-tab-card-icon) { background:var(--ui-raised)!important; }
+:root[data-appearance] #tab-achievements .ach-tab-card { border-color:var(--cafe-line); }
+:root[data-appearance] #tab-achievements :is(.ach-tab-prog-fill,.ach-summary-bar-fill) { background:var(--cafe-sage)!important; }
+:root[data-appearance] #tab-deadlines .deadlines-empty { background:var(--cafe-sage-soft)!important; border-color:var(--cafe-sage); }
+:root[data-appearance] #tab-deadlines :is(.dl-column,.dl-row) { box-shadow:none; }
+:root[data-appearance] #tab-categories .cat-row { background:var(--cafe-paper)!important; border-color:var(--cafe-line); }
+:root[data-appearance] #tab-categories .cat-add-btn { color:var(--ui-primary-ink)!important; background:var(--ui-primary)!important; border-color:var(--ui-primary)!important; }
+
+/* The focused space stays quiet. No additional decoration around the animated
+   drink, its rarity effects, or the timer. The lampshade tint is only paint. */
+:root[data-appearance] #timerPage,
+:root[data-appearance] #timerPage.brew-spotlight-theme {
+  background:var(--cafe-hero)!important;
+}
+:root[data-appearance] #timerPage:not(.session-calm) #drinkProgressBox { background:var(--cafe-stage)!important; }
+:root[data-appearance] #timerPage.session-calm #drinkProgressBox { background:transparent!important; }
+:root[data-appearance] #timerPage .timer-display-large { color:var(--ui-ink)!important; }
+:root[data-appearance] #timerPage .timer-title { color:var(--ui-muted)!important; }
+:root[data-appearance] #timerPage :is(.timer-progress-container,.panel-visibility-options) { background:var(--ui-raised)!important; }
+:root[data-appearance] #timerPage .timer-progress-fill { background:var(--cafe-sage)!important; }
+:root[data-appearance] #timerPage :is(.timer-btn-large.start-btn,#sessionFullViewBtn) {
+  background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important;
+}
+:root[data-appearance] #timerPage :is(.noise-toggle-btn.active,.sound-preset-btn.active) {
+  background:var(--cafe-sage)!important; color:var(--cafe-sage-ink)!important; border-color:var(--cafe-sage)!important;
+}
+:root[data-appearance] #timerPage .noise-toggle-btn.active .ntb-name { color:var(--cafe-sage-ink)!important; }
+:root[data-appearance] #timerPage .progress-quote-box { background:var(--cafe-honey)!important; }
+:root[data-appearance] #timerPage .progress-quote-text { color:var(--cafe-honey-ink)!important; }
+:root[data-appearance] #timerPage #sessionMenuBtn { background:var(--ui-surface); color:var(--ui-ink); }
+:root[data-appearance] #sessionMenuDialog { background:var(--ui-bg); color:var(--ui-ink); }
+:root[data-appearance] #sessionMenuDialog .session-menu-header { background:var(--cafe-honey); border-bottom-color:var(--cafe-line); }
+:root[data-appearance] #sessionMenuDialog .session-menu-header p { color:var(--ui-muted); }
+:root[data-appearance] #sessionMenuDialog .session-menu-settings { background:var(--cafe-paper); }
+:root[data-appearance] #timerPage .panel-visibility-options { border-color:var(--ui-border); }
+
+/* The café counter is a sage-accented menu distinct from the study notebook.
+   Preserve existing per-rarity borders and drink colors. */
+:root[data-appearance] #shopPage .chalk-header { background:var(--cafe-sage-soft); border-radius:18px; box-shadow:inset 0 0 0 1px var(--cafe-line); }
+:root[data-appearance] #shopPage .chalk-title { color:var(--ui-ink)!important; }
+:root[data-appearance] #shopPage .chalk-beans-display { background:var(--cafe-honey)!important; border-color:var(--cafe-line); }
+:root[data-appearance] #shopPage .chalk-beans-val { color:var(--cafe-honey-ink)!important; }
+:root[data-appearance] #shopPage :is(.chalk-divider-top,.chalk-divider-bottom) { border-top-color:var(--cafe-line); }
+:root[data-appearance] #shopPage .chalk-card { background:var(--cafe-paper)!important; box-shadow:var(--ui-shadow)!important; }
+:root[data-appearance] #shopPage .roll-panel { background:var(--cafe-terracotta-soft)!important; border-color:var(--cafe-line); box-shadow:none!important; }
+:root[data-appearance] #shopPage :is(.chalk-buy-btn,.roll-btn-single,.roll-btn-ten) {
+  background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important;
+}
+:root[data-appearance] #shopPage .roll-btn-cost { color:inherit; opacity:1; }
+:root[data-appearance] #shopPage :is(.roll-btn-need,.roll-history-label,.chalk-price-old) { color:var(--ui-muted)!important; }
+:root[data-appearance] #shopPage .chalk-card-emoji { filter:none; }
+
+/* Recipes live on softer honey shelves; color-mixer swatches and recipe
+   illustrations are intentionally never restyled. */
+:root[data-appearance] #tab-collection .col-shelf-label { background:var(--cafe-honey)!important; }
+:root[data-appearance] #tab-collection .col-shelf-cards { background:var(--ui-raised)!important; }
+:root[data-appearance] #tab-collection .col-shelf-plank { background:linear-gradient(180deg,var(--cafe-shelf),var(--ui-border)); }
+:root[data-appearance] #tab-collection .col-rarity-count { background:var(--cafe-paper); }
+:root[data-appearance] #tab-collection .col-progress-pill { background:var(--cafe-honey)!important; color:var(--cafe-honey-ink)!important; }
+:root[data-appearance] #tab-collection .col-workshop-achievement { background:var(--cafe-sage-soft)!important; border-color:var(--cafe-sage); }
+:root[data-appearance] #tab-collection .col-empty-recipes { background:var(--cafe-paper); color:var(--ui-ink); border-color:var(--cafe-line); }
+:root[data-appearance] #tab-collection .col-recipe-brew { background:var(--ui-primary)!important; color:var(--ui-primary-ink)!important; border-color:var(--ui-primary)!important; }
+:root[data-appearance] #tab-collection :is(.col-signature-label,.col-recipe-status) { color:var(--ui-muted); }
+:root[data-appearance] #tab-collection .col-tier { opacity:1; }
+
+:root[data-appearance] .workshop-preview { background:var(--cafe-stage); border-color:var(--cafe-shelf); box-shadow:0 6px 18px #37201717; }
+:root[data-appearance] .workshop-preview::before { background:var(--cafe-line); box-shadow:none; }
+:root[data-appearance] #workshopForm { background:var(--cafe-paper); border-color:var(--cafe-line); }
+:root[data-appearance] :is(.workshop-customization,.workshop-favorite) { background:var(--ui-raised)!important; border-color:var(--cafe-line); box-shadow:none; }
+:root[data-appearance] .workshop-customization legend { color:var(--ui-ink)!important; }
+:root[data-appearance] .workshop-color-fields > small { color:var(--ui-muted); }
+:root[data-appearance] .workshop-palette,
+:root[data-appearance] .workshop-color-fields > button { background:var(--ui-surface); color:var(--ui-ink); border-color:var(--ui-border); }
+:root[data-appearance] .workshop-palette[aria-pressed="true"] { background:var(--cafe-honey); color:var(--cafe-honey-ink); box-shadow:0 0 0 1px var(--ui-accent); border-color:var(--ui-accent); }
+:root[data-appearance] .workshop-actions { border-top-color:var(--cafe-line); }
+:root[data-appearance] .workshop-actions button:not(#workshopNew) { background:var(--ui-primary); color:var(--ui-primary-ink); border-color:var(--ui-primary); }
+:root[data-appearance] .workshop-actions button[type=submit] { background:var(--ui-surface); color:var(--ui-ink); border-color:var(--ui-border); }
+:root[data-appearance] #workshopStatus { color:var(--ui-accent); }
+
+/* Important decisions and the walkthrough retain accessible contrast across
+   both appearances. Color/style only, no altered dialog or guide sizing. */
+:root[data-appearance] :is(.templates-modal,.cat-editor-modal,.main-action-dialog,.account-dialog,.session-recovery-card,.session-completion,.tour-tooltip) { border-color:var(--ui-border); }
+:root[data-appearance] .template-card { background:var(--cafe-paper)!important;border-color:var(--cafe-line); }
+:root[data-appearance] .template-card button { color:var(--ui-primary-ink)!important;background:var(--ui-primary)!important;border-color:var(--ui-primary)!important; }
+:root[data-appearance] .completion-stats { background:var(--cafe-honey); border-color:var(--cafe-line); }
+:root[data-appearance] .completion-stats strong { color:var(--cafe-honey-ink); }
+:root[data-appearance] :is(.completion-eyebrow,.tour-tooltip-step) { font-family:var(--cafe-text); color:var(--ui-muted)!important; }
+:root[data-appearance] #tourOverlay .tour-progress-fill { background:var(--cafe-sage); }
+:root[data-appearance] #tourOverlay .tour-bullet { background:var(--ui-raised); color:var(--ui-ink); }
+:root[data-appearance] :is(.goal-item,.goal-controls,.widget,.stat-card) { transition-property:transform,box-shadow; }
+
+/* Contrast clean-up for old literal colors outside the shared token layer. */
+:root[data-appearance] #tab-stats :is(#statsBarChart,.stat-best-session) {
+  background:var(--ui-raised)!important; color:var(--ui-ink); border-color:var(--cafe-line);
+}
+:root[data-appearance] #tab-stats .stats-bar { background:var(--cafe-sage); }
+:root[data-appearance] #tab-stats .stats-bar.today { background:var(--ui-primary); box-shadow:none; }
+:root[data-appearance] #tab-stats #statsResetBtn {
+  color:var(--ui-danger); background:var(--ui-surface); border-color:var(--ui-border); transition-property:box-shadow;
+}
+:root[data-appearance] #tab-stats #statsResetBtn:hover {
+  color:var(--ui-danger); background:var(--cafe-terracotta-soft); border-color:var(--ui-danger);
+}
+:root[data-appearance] .workshop :is(.workshop-favorite,.workshop-help) { color:var(--ui-ink)!important; }
+:root[data-appearance] .workshop-favorite input { accent-color:var(--cafe-sage); }
+:root[data-appearance] #shopPage :is(.chalk-owned-stamp,.chalk-cup-label) { opacity:1; font-weight:600; }
+:root[data-appearance] #tab-collection .col-active-badge { background:var(--cafe-sage); color:var(--cafe-sage-ink); }
+:root[data-appearance] #tab-collection .col-set-active { background:var(--ui-primary); color:var(--ui-primary-ink); }
+:root[data-appearance] #tab-collection .col-set-active.is-active { background:var(--cafe-sage-soft); color:var(--ui-ink); }
+:root[data-appearance] #tourOverlay #tourProgress { background:var(--cafe-sage); }

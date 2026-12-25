@@ -1,22 +1,38 @@
 /* Appearance is orthogonal to layout. UI color tokens never affect drink SVGs,
    category swatches, equipment ownership, timer timing or reward state. */
+/* Oat & honey by day; espresso and lamplight after dark. Keep the shared
+   contract stable, including the separate timer popup's existing stylesheet. */
 :root,:root[data-appearance="light"] {
   color-scheme:light;
-  --ui-bg:#f6f4f1; --ui-surface:#fffdf9; --ui-raised:#eee6dc;
-  --ui-ink:#38271e; --ui-muted:#705440; --ui-accent:#80532e;
-  --ui-border:#92765c; --ui-focus:#80532e;
-  --ui-primary:#795538; --ui-primary-ink:#fffaf2;
-  --ui-success:#2e633a; --ui-warning:#8a4d14; --ui-danger:#9c3127;
-  --ui-shadow:0 5px 22px #48321b14;
+  --ui-bg:#f3e4d0; --ui-surface:#fff6e7; --ui-raised:#ead5b9;
+  --ui-ink:#38271e; --ui-muted:#684c3d; --ui-accent:#8f482f;
+  --ui-border:#967657; --ui-focus:#8f482f;
+  --ui-primary:#8f482f; --ui-primary-ink:#fff8eb;
+  --ui-success:#356049; --ui-warning:#81450f; --ui-danger:#9c3127;
+  --ui-shadow:0 5px 22px #55301b12;
+  --cafe-honey:#f0d8a9; --cafe-honey-ink:#674018;
+  --cafe-sage:#42604a; --cafe-sage-ink:#fff8eb; --cafe-sage-soft:#e2e8d9;
+  --cafe-terracotta-soft:#f3d8c9;
+  --cafe-top:#4d3023; --cafe-top-ink:#fff0d9; --cafe-top-control:#f0d6b4; --cafe-top-control-ink:#42291d;
+  --cafe-line:#c8ab8c; --cafe-paper:#fffaef; --cafe-shelf:#d0aa79;
+  --cafe-hero:radial-gradient(ellipse at 68% 43%,#f9ead3 0,transparent 56%),linear-gradient(120deg,#ecd3b4,#f5e7d1 72%);
+  --cafe-stage:radial-gradient(ellipse at 50% 45%,#e9cba4,#fff6e7 77%);
 }
 :root[data-appearance="dark"] {
   color-scheme:dark;
-  --ui-bg:#1b1715; --ui-surface:#2b2521; --ui-raised:#382f28;
-  --ui-ink:#f6e9d5; --ui-muted:#c1ad96; --ui-accent:#ebbd85;
-  --ui-border:#927a61; --ui-focus:#ffcd8b;
-  --ui-primary:#ebbd85; --ui-primary-ink:#281b13;
-  --ui-success:#a6d6a0; --ui-warning:#f1c488; --ui-danger:#ffb3a7;
-  --ui-shadow:0 5px 22px #08060430;
+  --ui-bg:#241915; --ui-surface:#35251f; --ui-raised:#473328;
+  --ui-ink:#f6e6d3; --ui-muted:#d3b89b; --ui-accent:#edb58d;
+  --ui-border:#ad876c; --ui-focus:#ffd098;
+  --ui-primary:#edb58d; --ui-primary-ink:#392317;
+  --ui-success:#b9d3a8; --ui-warning:#f2c58d; --ui-danger:#ffb4a6;
+  --ui-shadow:0 5px 22px #10090638;
+  --cafe-honey:#594228; --cafe-honey-ink:#f6d59b;
+  --cafe-sage:#bad0aa; --cafe-sage-ink:#283829; --cafe-sage-soft:#344335;
+  --cafe-terracotta-soft:#56362b;
+  --cafe-top:#452b21; --cafe-top-ink:#fff0d9; --cafe-top-control:#614133; --cafe-top-control-ink:#fff0d9;
+  --cafe-line:#735443; --cafe-paper:#3d2b22; --cafe-shelf:#795338;
+  --cafe-hero:radial-gradient(ellipse at 68% 43%,#493223 0,transparent 56%),linear-gradient(120deg,#2d1d15,#231916 72%);
+  --cafe-stage:radial-gradient(ellipse at 50% 45%,#5a3e29,#35251f 78%);
 }
 body { background:var(--ui-bg); color:var(--ui-ink); accent-color:var(--ui-accent); }
 body::before { opacity:.025; }
