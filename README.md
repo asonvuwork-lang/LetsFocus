@@ -341,6 +341,7 @@ One main LetsFocus tab edits browser data at a time. If another tab holds editin
 - The responsive real-text wordmark replaces the fragile external handwriting renderer and stays on one line.
 
 ### Today's customer orders
-- Optional order board offers three different drinks from the starter and owned collection, with short randomized minimum durations (5–7, 8–10, 11–15 minutes). Each requirement earns the same number of bonus beans, in addition to the regular focus reward.
+- The compact **Today’s orders** button beside Focus opens an optional order dialog with three different drinks from the starter and owned collection, with short randomized minimum durations (5–7, 8–10, 11–15 minutes). Each requirement earns the same number of bonus beans, in addition to the regular focus reward.
 - Brew opens a prepared, paused timer for that drink without making a goal or changing category/default preferences. A regular timed session also qualifies if its completed drink matches and it reaches the minimum focused time; manual goal completion, rest and reset never fulfill orders.
+- Stats → Daily order streak shows today’s served count, current and best tracked streak, and total served. Serving all three in one local day extends the streak; a partially complete today keeps yesterday’s streak until midnight.
 - The three choices freeze for the local calendar day; the actual timer deadline determines the serving day, even when the tab is throttled. Orders and balance credit commit atomically in the existing wallet and are included in validated backup/import. Each order can be served once.
