@@ -24,9 +24,10 @@ const SessionCompletionModule = (() => {
         <h2 id="sessionCompletionTitle"></h2><p class="completion-goal"></p>
       </div>
       <div class="completion-room">
-        <div class="completion-window" aria-hidden="true"><div class="completion-drink"></div></div>
+        <div class="completion-window" aria-hidden="true"><div class="completion-break-window" hidden></div><div class="completion-drink"></div></div>
         <p class="completion-rarity" hidden></p>
         <p class="completion-counter-caption">A little moment at your café counter</p>
+        <div class="completion-break-window-controls" hidden></div>
       </div>
       <div class="completion-stats"><div><strong class="completion-time"></strong><span>focused</span></div><div><strong class="completion-beans"></strong><span>beans earned</span></div></div>
       <div class="completion-next">
@@ -74,7 +75,7 @@ const SessionCompletionModule = (() => {
       });
       dialog.querySelector('.completion-drink').append(clone);
     } else dialog.querySelector('.completion-drink').textContent = '☕';
-    let interval = null, revealTimer = null, closed = false;
+    let interval = null, revealTimer = null, closed = false, windowHandle = null;
     let breakState = 'ready', breakRemainingMs = 5 * 60 * 1000, breakEndsAt = 0;
     const breakButton = dialog.querySelector('[data-action="break"]');
     const countdown = dialog.querySelector('.completion-countdown');
@@ -83,7 +84,7 @@ const SessionCompletionModule = (() => {
     function stopBreakClock() { clearInterval(interval); interval = null; }
     function close(restore=true) {
       if (closed) return;
-      closed = true; stopBreakClock(); clearTimeout(revealTimer); dialog.close(); dialog.remove(); active = null;
+      closed = true; stopBreakClock(); clearTimeout(revealTimer); windowHandle?.destroy(); windowHandle=null; dialog.close(); dialog.remove(); active = null;
       if (restore&&canPresent()&&previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
     }
     function choose(callback) { if (closed) return; if(!canPresent()){close(false);return;} close(); if(canPresent())callback?.(); }
@@ -129,6 +130,14 @@ const SessionCompletionModule = (() => {
       }
       if (breakState === 'ready') {
         breakClock.hidden = false;
+        if(typeof BreakWindowModule!=='undefined'){
+          const host=dialog.querySelector('.completion-break-window'),controlsHost=dialog.querySelector('.completion-break-window-controls');
+          if(host&&controlsHost){
+            windowHandle=BreakWindowModule.mount(host,{controlsHost});
+            host.hidden=false;controlsHost.hidden=false;
+            dialog.classList.add('completion-scenic');
+          }
+        }
         dialog.removeAttribute?.('data-showcase-reveal');
         dialog.querySelector('.completion-eyebrow').textContent = 'You have earned a breather';
         dialog.querySelector('h2').textContent = 'Your café break';

@@ -22,3 +22,21 @@
 #pomoBreakWindowControls { margin:12px auto 0; min-width:0; width:100%; }
 #timerPage.timer-break #drinkProgressLabel { text-wrap:balance; }
 #drinkSwapBtn:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+
+/* Optional five-minute rest after a completed custom/Pomodoro session. The
+   actual cloned artwork stays frozen and the existing modal owns its timer. */
+.completion-break-window[hidden],.completion-break-window-controls[hidden] { display:none!important; }
+.session-completion.completion-scenic .completion-window {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"view"; align-items:end; isolation:isolate;
+}
+.session-completion.completion-scenic .completion-break-window {
+  grid-area:view; align-self:stretch; min-width:0; width:100%; position:relative; z-index:0;
+}
+.session-completion.completion-scenic .completion-break-window .break-window-art { height:100%; aspect-ratio:3/2; }
+.session-completion.completion-scenic .completion-break-window .break-window-caption { display:none; }
+.session-completion.completion-scenic .completion-drink { grid-area:view; align-self:end; position:relative; z-index:1; pointer-events:none; }
+.session-completion.completion-scenic .completion-drink [data-brew-room] { display:none!important; }
+.session-completion.completion-scenic .completion-drink svg[data-latte-craft] { width:100%!important;height:auto!important; }
+.session-completion.completion-scenic .completion-drink svg:not([data-drink-craft]):not([data-latte-craft]) { width:min(45%,185px)!important;height:auto!important;align-self:end; }
+.completion-break-window-controls { text-align:left; }
+.completion-break-window-controls .break-window-control { justify-content:center; }
