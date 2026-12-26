@@ -87,11 +87,13 @@ for(const mood of modes.slice(1)){
   assert(css.includes(`[data-cafe-atmosphere="${mood}"]`));
   assert(css.includes(`[data-appearance="dark"][data-cafe-atmosphere="${mood}"]`));
   const path=`assets/cafe-atmospheres/${mood}.svg`;
+  assert(css.includes(`assets/break-window/${mood==='midnight'?'moonlit':mood}.webp`),'uses same photo as break window');
   assert(css.includes(path));
   const svg=fs.readFileSync(path,'utf8');
   assert.match(svg,/^<svg\b/);
   assert.doesNotMatch(svg,/<(?:script|animate|animateTransform|foreignObject|image)\b|https?:\/\/(?!www\.w3\.org\/2000\/svg)/i);
   bytes+=Buffer.byteLength(svg);
 }
+assert.match(css,/--cafe-photo-veil:/,'photo backdrop preserves text contrast');
 assert(bytes<15000,'entire original asset set is under 15 KB');
 console.log(`Café atmosphere assets: ${bytes} bytes across four local static SVGs; responsive style and menu/toolbar entry points verified.`);

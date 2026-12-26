@@ -86,6 +86,40 @@
   --cafe-atmosphere-niche:#4a5b5b;
 }
 
+/* The same local photo as the corresponding break view, not a second
+   download. A strong color veil keeps text readable even over white snow or
+   dark roofs; the drawer swatch shows the actual unmasked photograph.
+   No photo is applied to the original Classic setting. */
+@supports (background-image: image-set(url("assets/break-window/rainy.webp") type("image/webp"))) {
+  :root[data-cafe-atmosphere="rainy"] { --cafe-atmosphere-photo:image-set(url("assets/break-window/rainy.webp") type("image/webp"),url("assets/cafe-atmospheres/rainy.svg") type("image/svg+xml")); }
+  :root[data-cafe-atmosphere="morning"] { --cafe-atmosphere-photo:image-set(url("assets/break-window/morning.webp") type("image/webp"),url("assets/cafe-atmospheres/morning.svg") type("image/svg+xml")); }
+  :root[data-cafe-atmosphere="midnight"] { --cafe-atmosphere-photo:image-set(url("assets/break-window/moonlit.webp") type("image/webp"),url("assets/cafe-atmospheres/midnight.svg") type("image/svg+xml")); }
+  :root[data-cafe-atmosphere="snowy"] { --cafe-atmosphere-photo:image-set(url("assets/break-window/snowy.webp") type("image/webp"),url("assets/cafe-atmospheres/snowy.svg") type("image/svg+xml")); }
+  :root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
+    --cafe-photo-veil:linear-gradient(90deg,#f3e4d0f8 0%,#f3e4d0ed 40%,#f3e4d0d9 100%);
+    --cafe-photo-bottom:linear-gradient(0deg,#f3e4d0 0%,#f3e4d000 55%);
+  }
+  :root[data-appearance="dark"][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
+    --cafe-photo-veil:linear-gradient(90deg,#241915f8 0%,#241915ed 40%,#241915d9 100%);
+    --cafe-photo-bottom:linear-gradient(0deg,#241915 0%,#24191500 55%);
+  }
+  :root[data-appearance][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage,
+  :root[data-appearance][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage.brew-spotlight-theme {
+    background:var(--cafe-photo-veil),var(--cafe-photo-bottom),var(--cafe-atmosphere-photo) center top/max(100%,880px) auto no-repeat,var(--ui-bg)!important;
+  }
+  :root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
+    background:var(--cafe-atmosphere-photo) center/cover no-repeat;
+  }
+}
+@media(max-width:799px) {
+  :root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
+    --cafe-photo-veil:linear-gradient(180deg,#f3e4d0ea,#f3e4d0ea);
+  }
+  :root[data-appearance="dark"][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
+    --cafe-photo-veil:linear-gradient(180deg,#241915ea,#241915ea);
+  }
+}
+
 /* Same composition in Calm, Full, and Brew Spotlight. Do not paint on top of
    the existing cup/rarity layers, or change the frame's physical dimensions. */
 :root[data-appearance][data-cafe-atmosphere] #timerPage,
@@ -175,8 +209,11 @@
 }
 @media (forced-colors:active) {
   :root[data-appearance][data-cafe-atmosphere] #timerPage,
-  :root[data-appearance][data-cafe-atmosphere] #timerPage.brew-spotlight-theme { background:Canvas!important; }
-  #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview { background:Canvas; border-color:CanvasText; box-shadow:none; }
+  :root[data-appearance][data-cafe-atmosphere] #timerPage.brew-spotlight-theme,
+  :root[data-appearance][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage,
+  :root[data-appearance][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage.brew-spotlight-theme { background:Canvas!important; }
+  #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview,
+  :root[data-cafe-atmosphere] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview { background:Canvas!important; border-color:CanvasText; box-shadow:none; }
 }
 
 /* Preserve a readable stage caption even over winter frost/window muntins. */
