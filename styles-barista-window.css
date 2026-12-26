@@ -61,20 +61,23 @@
   }
 }
 
-/* Real photographic prep station for the live, staged brew art only.
+/* Real photographic prep station for the live brew and completed serve art.
    The image sits behind, never in place of, the moving vessel and tools.
    Old browsers or old renderers keep their self-contained SVG backgrounds. */
 @supports (background-image: image-set(url("assets/break-window/prep-station.webp") type("image/webp"))) and selector(svg:has([data-brew-counter])) {
-  #timerPage:not(.timer-break) #drinkScene :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]) {
+  #timerPage:not(.timer-break) #drinkScene :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]),
+  .session-completion:not(.completion-scenic) .completion-drink :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]) {
     --prep-station-light:linear-gradient(180deg,#fff7e200,#fff7e200);
     box-sizing:border-box;
     border-radius:clamp(10px,1.6vw,16px);
     background:var(--prep-station-light),image-set(url("assets/break-window/prep-station.webp") type("image/webp")) center/100% 100% no-repeat,#bd986e;
   }
-  :root[data-appearance="dark"] #timerPage:not(.timer-break) #drinkScene :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]) {
+  :root[data-appearance="dark"] #timerPage:not(.timer-break) #drinkScene :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]),
+  :root[data-appearance="dark"] .session-completion:not(.completion-scenic) .completion-drink :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]) {
     --prep-station-light:linear-gradient(180deg,#38231918,#38231918);
   }
-  #timerPage:not(.timer-break) #drinkScene :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]) :is([data-brew-room],[data-brew-counter]) {
+  #timerPage:not(.timer-break) #drinkScene :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]) :is([data-brew-room],[data-brew-counter]),
+  .session-completion:not(.completion-scenic) .completion-drink :is(svg[data-drink-craft],svg[data-latte-craft]):has([data-brew-counter]) :is([data-brew-room],[data-brew-counter]) {
     display:none!important;
   }
 }

@@ -11,5 +11,6 @@ assert.match(css,/selector\(svg:has\(\[data-brew-counter\]\)\)/,'do not hide the
 assert.match(css,/#timerPage:not\(\.timer-break\) #drinkScene :is\(svg\[data-drink-craft\],svg\[data-latte-craft\]\)/);
 assert.match(css,/:is\(\[data-brew-room\],\[data-brew-counter\]\)\s*\{\s*display:none!important;/);
 assert.doesNotMatch(css,/animation:|@keyframes|transition:|filter:/,'no extra movement or repeated effects');
-assert(html.includes('styles-barista-window.css?v=2'));
+assert.match(css,/\.session-completion:not\(\.completion-scenic\) \.completion-drink :is\(svg\[data-drink-craft\],svg\[data-latte-craft\]\)/,'normal completion keeps the same photo without interfering with scenic rest');
+assert(html.includes('styles-barista-window.css?v=3'));
 console.log(`Prep station: ${image.length} B original local photo; scoped to live brew SVGs with existing illustrated fallback.`);
