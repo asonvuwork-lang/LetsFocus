@@ -1,0 +1,15 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const css=fs.readFileSync('styles-barista-window.css','utf8');
+const html=fs.readFileSync('index.html','utf8');
+const image=fs.readFileSync('assets/break-window/prep-station.webp');
+assert.equal(image.subarray(0,4).toString(),'RIFF');
+assert.equal(image.subarray(8,12).toString(),'WEBP');
+assert(image.length<135000,'only one lightweight photo for both native renderers');
+assert(css.includes('assets/break-window/prep-station.webp'));
+assert.match(css,/@supports \(background-image: image-set/);
+assert.match(css,/selector\(svg:has\(\[data-brew-counter\]\)\)/,'do not hide the SVG art on old cached renderers');
+assert.match(css,/#timerPage:not\(\.timer-break\) #drinkScene :is\(svg\[data-drink-craft\],svg\[data-latte-craft\]\)/);
+assert.match(css,/:is\(\[data-brew-room\],\[data-brew-counter\]\)\s*\{\s*display:none!important;/);
+assert.doesNotMatch(css,/animation:|@keyframes|transition:|filter:/,'no extra movement or repeated effects');
+assert(html.includes('styles-barista-window.css?v=2'));
+console.log(`Prep station: ${image.length} B original local photo; scoped to live brew SVGs with existing illustrated fallback.`);
