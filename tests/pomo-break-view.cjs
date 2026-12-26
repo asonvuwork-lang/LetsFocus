@@ -28,3 +28,10 @@ assert.equal(progress.at(-1),100);assert.equal(refreshes,1);assert.equal(mounts,
 a.set({work:false,cycle:4,ms:0,total:300,elapsed:6000000});a.onTimerComplete();
 assert.equal(finished,1);assert.equal(nodes.get('pomoBreakWindow').hidden,true);assert.equal(state().focusElapsedMs,6000000);
 console.log('Pomodoro live phase: first break, auto-start, pause, persisted break, next work reset, recovered final rest, one terminal route, visual cup only.');
+
+// The dedicated Latte SVG is 360:250, not 420:280: a fixed-height 3:2
+// background with auto width could grow wider than the actual grid stage.
+const scenicCss=fs.readFileSync('styles-pomo-break.css','utf8');
+assert.match(scenicCss,/#pomoBreakWindow \.break-window-art \{ width:100%; height:100%; aspect-ratio:3\/2; \}/);
+assert.match(scenicCss,/\.completion-break-window \.break-window-art \{ width:100%; height:100%; aspect-ratio:3\/2; \}/);
+assert.match(fs.readFileSync('index.html','utf8'),/styles-pomo-break\.css\?v=4/);

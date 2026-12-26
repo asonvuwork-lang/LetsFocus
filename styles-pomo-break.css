@@ -7,7 +7,7 @@
 }
 #timerPage.timer-break #drinkProgressBox .drink-content-row #drinkRecipeBill { display:none!important; }
 #timerPage.timer-break #pomoBreakWindow { grid-area:view; align-self:stretch; min-width:0; width:100%; position:relative; z-index:0; }
-#timerPage.timer-break #pomoBreakWindow .break-window-art { height:100%; aspect-ratio:3/2; }
+#timerPage.timer-break #pomoBreakWindow .break-window-art { width:100%; height:100%; aspect-ratio:3/2; }
 #timerPage.timer-break #pomoBreakWindow .break-window-caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 #timerPage.timer-break #drinkScene {
   grid-area:view; align-self:end; position:relative; z-index:1; width:100%; min-width:0; min-height:0; padding:0; opacity:1;
@@ -32,7 +32,7 @@
 .session-completion.completion-scenic .completion-break-window {
   grid-area:view; align-self:stretch; min-width:0; width:100%; position:relative; z-index:0;
 }
-.session-completion.completion-scenic .completion-break-window .break-window-art { height:100%; aspect-ratio:3/2; }
+.session-completion.completion-scenic .completion-break-window .break-window-art { width:100%; height:100%; aspect-ratio:3/2; }
 .session-completion.completion-scenic .completion-break-window .break-window-caption { display:none; }
 .session-completion.completion-scenic .completion-drink { grid-area:view; align-self:end; position:relative; z-index:1; pointer-events:none; }
 .session-completion.completion-scenic .completion-drink [data-brew-room] { display:none!important; }
