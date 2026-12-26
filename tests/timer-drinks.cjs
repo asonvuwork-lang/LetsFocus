@@ -20,7 +20,7 @@ console.log('Timer/drink integration passed: fractional pause/resume, breaks, po
 
 const popout=a.buildPopOutHTML({}, {running:false,remaining:150,total:300,h:0,m:2,s:30,drinkPct:25}, null);
 assert(!/<script>/.test(popout),'popup must not require inline JavaScript');
-assert(popout.includes('src="script-timer.js?v=pomo-break-1"'));assert(popout.includes('src="script-timer-popout.js?v=guest-rc-20261224"'));assert(popout.indexOf('script-drink-rarity-effects.js')<popout.indexOf('script-drink-craft.js'));
+assert(popout.includes('src="script-timer.js?v=realism-1"'));assert(popout.includes('src="script-timer-popout.js?v=guest-rc-20261224"'));assert(popout.indexOf('script-drink-rarity-effects.js')<popout.indexOf('script-drink-craft.js'));
 const initialMarkup=popout.match(/id="poInitialState" hidden>([\s\S]*?)<\/div>/)[1];
 const initial=JSON.parse(initialMarkup.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&gt;','>').replaceAll('&lt;','<').replaceAll('&amp;','&'));
 assert.equal(initial.drinkPct,25);
