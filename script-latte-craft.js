@@ -74,11 +74,17 @@ const LatteCraft = (() => {
       <linearGradient id="${n}_machine" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#fff5e5"/><stop offset=".38" stop-color="#e2ceb1"/><stop offset=".68" stop-color="#bda185"/><stop offset="1" stop-color="#94735a"/></linearGradient>
       <linearGradient id="${n}_metal" x2="1" y2="0"><stop stop-color="#8b8177"/><stop offset=".18" stop-color="#f2e7d8"/><stop offset=".38" stop-color="#bcafa2"/><stop offset=".59" stop-color="#faf3e6"/><stop offset=".82" stop-color="#9c8876"/><stop offset="1" stop-color="#6e5d4f"/></linearGradient>
       <linearGradient id="${n}_recess" x2="0" y2="1"><stop stop-color="#3f3028"/><stop offset="1" stop-color="#897057"/></linearGradient>
-      <linearGradient id="${n}_glass" x2="1" y2=".1"><stop stop-color="#fff9eb" stop-opacity=".73"/><stop offset=".16" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#eecfa5" stop-opacity=".04"/><stop offset=".84" stop-color="#fff1d6" stop-opacity=".24"/><stop offset="1" stop-color="#b2845e" stop-opacity=".58"/></linearGradient>
-      <linearGradient id="${n}_saucer" x2="0" y2="1"><stop stop-color="#fff9ec"/><stop offset=".6" stop-color="#eee1ca"/><stop offset="1" stop-color="#b89c7b"/></linearGradient>
+      <linearGradient id="${n}_glass" x2="1" y2="0"><stop stop-color="#6f6659" stop-opacity=".30"/><stop offset=".025" stop-color="#fffdf6" stop-opacity=".62"/><stop offset=".09" stop-color="#fff8e9" stop-opacity=".30"/><stop offset=".16" stop-color="#fff" stop-opacity=".035"/><stop offset=".66" stop-color="#fff" stop-opacity=".015"/><stop offset=".89" stop-color="#e6d1ab" stop-opacity=".12"/><stop offset=".97" stop-color="#fbf7ee" stop-opacity=".48"/><stop offset="1" stop-color="#655749" stop-opacity=".34"/></linearGradient>
+      <linearGradient id="${n}_refract" x2="1" y2="0"><stop stop-color="#1c1512" stop-opacity=".32"/><stop offset=".09" stop-color="#1e1613" stop-opacity=".055"/><stop offset=".25" stop-color="#fff8e0" stop-opacity=".13"/><stop offset=".56" stop-color="#fff8ed" stop-opacity=".015"/><stop offset=".88" stop-color="#201813" stop-opacity=".08"/><stop offset="1" stop-color="#241811" stop-opacity=".35"/></linearGradient>
+      <linearGradient id="${n}_glassbase" x2="0" y2="1"><stop stop-color="#35291d" stop-opacity=".12"/><stop offset=".46" stop-color="#fffaf3" stop-opacity=".57"/><stop offset=".78" stop-color="#fffaf3" stop-opacity=".18"/><stop offset="1" stop-color="#33231b" stop-opacity=".53"/></linearGradient>
+      <linearGradient id="${n}_rim" x2="0" y2="1"><stop stop-color="#fffef8" stop-opacity=".92"/><stop offset=".4" stop-color="#c6baa6" stop-opacity=".55"/><stop offset=".75" stop-color="#6b5b4b" stop-opacity=".68"/><stop offset="1" stop-color="#faf2de" stop-opacity=".92"/></linearGradient>
+      <linearGradient id="${n}_glint" x2="0" y2="1"><stop stop-color="#fffaf0" stop-opacity=".84"/><stop offset=".52" stop-color="#fffaf0" stop-opacity=".43"/><stop offset="1" stop-color="#fffaf0" stop-opacity=".055"/></linearGradient>
+      <radialGradient id="${n}_contact"><stop stop-color="#21140e" stop-opacity=".72"/><stop offset=".36" stop-color="#2a1911" stop-opacity=".49"/><stop offset=".73" stop-color="#38271c" stop-opacity=".2"/><stop offset="1" stop-color="#38271c" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${n}_saucer" cx=".39" cy=".20" r=".8"><stop stop-color="#fffdf7"/><stop offset=".59" stop-color="#eadcc9"/><stop offset=".82" stop-color="#c7b7a2"/><stop offset=".94" stop-color="#ecdfcd"/><stop offset="1" stop-color="#92806b"/></radialGradient>
+      <linearGradient id="${n}_saucerlip" x2="0" y2="1"><stop stop-color="#f0e5d4"/><stop offset=".53" stop-color="#d6c3ac"/><stop offset="1" stop-color="#8d7a63"/></linearGradient>
       <radialGradient id="${n}_crema" cx="49%" cy="40%" r="66%"><stop stop-color="#d49b55"/><stop offset=".58" stop-color="#b8753b"/><stop offset=".87" stop-color="#955329"/><stop offset="1" stop-color="#593019"/></radialGradient>
       <radialGradient id="${n}_foam" cx="40%" cy="26%" r="70%"><stop stop-color="#fffcf2"/><stop offset=".72" stop-color="#f6e6ca"/><stop offset="1" stop-color="#d9c09d"/></radialGradient>
-      <clipPath id="${n}_cup"><path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0 Z"/></clipPath>
+      <clipPath id="${n}_cup"><path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0 Z"/><ellipse rx="46" ry="17"/></clipPath>
       <clipPath id="${n}_surface"><ellipse rx="42" ry="17"/></clipPath>
       <clipPath id="${n}_milkSurface"><ellipse cx="-2" cy="-25" rx="34" ry="10"/></clipPath>
     </defs>`;
@@ -123,33 +129,48 @@ const LatteCraft = (() => {
     const level=fmt(54-54*total), rx=fmt(mix(28,42,clamp(total)));
     const drinkColor=colour('321a10','ac7344',s.milk);
     const surfaceColor=colour('6e3619','b7783d',s.milk);
-    const yBlend=fmt(level+4);
+
     // The glass silhouette stays identical from preheat through final serve.
     return `<g data-object="latte-cup" transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(zoom)})">
-      <ellipse cx="0" cy="65" rx="67" ry="9" fill="#694b36" opacity=".21"/>
-      <ellipse cx="0" cy="61" rx="65" ry="14" fill="url(#${n}_saucer)" stroke="#aa8b69" stroke-width="1"/>
-      <ellipse cx="0" cy="59" rx="49" ry="8" fill="#ecd9b9" stroke="#bda582" opacity=".8"/>
-      <path d="M41 4 C70 -3 77 13 67 27 Q62 35 43 40" fill="none" stroke="#b59876" stroke-width="12" stroke-linecap="round"/>
-      <path d="M42 4 C70 -3 77 13 67 27 Q62 35 43 40" fill="none" stroke="url(#${n}_glass)" stroke-width="9" stroke-linecap="round"/>
-      <path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="#f7ebd7" fill-opacity=".48" stroke="#bc9673" stroke-width="1.2"/>
-      <ellipse cx="0" cy="0" rx="46" ry="18" fill="#a77f58" fill-opacity=".26" stroke="#fff4df" stroke-width="1.4"/>
-      <ellipse cx="0" cy="0" rx="42" ry="15.7" fill="#715139" fill-opacity=".23"/>
-      <g data-layer="espresso-milk" clip-path="url(#${n}_cup)" opacity="${fmt(clamp(total*10))}">
-        <rect x="-48" y="${level}" width="96" height="${fmt(65-level)}" fill="${drinkColor}"/>
-        <path d="M-52 ${fmt(level+15)} Q-15 ${fmt(level+2)} 5 ${fmt(level+14)} T52 ${fmt(level+11)} V66H-52Z" fill="${colour('20110a','80502e',s.milk)}" opacity=".34"/>
-        <ellipse cx="0" cy="${level}" rx="${rx}" ry="${fmt(mix(8,16,total))}" fill="${surfaceColor}"/>
-        <path d="M-44 ${yBlend} Q0 ${fmt(level+16)} 44 ${yBlend}" fill="none" stroke="#f3c583" stroke-width="${fmt(mix(1.6,4,s.milk))}" opacity=".78"/>
-        <path d="M-26 ${fmt(level+8)} C-12 ${fmt(level+19)} 13 ${fmt(level+15)} 32 ${fmt(level+25)} S-12 ${fmt(level+37)} -14 ${fmt(level+48)}" fill="none" stroke="#f1cb96" stroke-width="3.4" opacity="${fmt(.38*s.milk*(1-s.art*.4))}"/>
+      <defs>
+        <linearGradient id="${n}_bodyTone" x2=".18" y2="1"><stop stop-color="${colour('6e4328','c08d57',s.milk)}"/><stop offset=".35" stop-color="${drinkColor}"/><stop offset="1" stop-color="${colour('1c0e06','7b4829',s.milk)}"/></linearGradient>
+        <radialGradient id="${n}_levelTone" cx=".36" cy=".22" r=".78"><stop stop-color="${colour('bb7736','e5b475',s.milk)}"/><stop offset=".60" stop-color="${surfaceColor}"/><stop offset="1" stop-color="${colour('512811','8f582e',s.milk)}"/></radialGradient>
+      </defs>
+      <ellipse data-contact-shadow="true" cx="7" cy="66" rx="78" ry="13" fill="url(#${n}_contact)"/>
+      <g data-material="porcelain">
+        <ellipse cx="0" cy="63" rx="65" ry="13.5" fill="url(#${n}_saucerlip)"/>
+        <ellipse cx="0" cy="59.5" rx="65" ry="14" fill="url(#${n}_saucer)" stroke="#f3e4d2" stroke-width=".7"/>
+        <ellipse cx="0" cy="58" rx="43" ry="8" fill="#9c8268" opacity=".27"/>
+        <path d="M-58 62Q0 81 58 62" fill="none" stroke="#fff7e4" stroke-width="1" opacity=".56"/>
       </g>
-      <path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="url(#${n}_glass)" stroke="#a98b70" stroke-width=".8"/>
-      <path d="M-38 6 Q-35 33 -26 49" fill="none" stroke="#fffdfa" stroke-width="3.4" stroke-linecap="round" opacity=".67"/>
-      <path d="M37 7 Q36 27 28 45" fill="none" stroke="#fff4e1" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
-      <ellipse cx="0" cy="0" rx="47" ry="18" fill="none" stroke="#fff9eb" stroke-width="2.1"/>
-      <path d="M-45 1 A45 17 0 0 0 45 1" fill="none" stroke="#b89b79" stroke-width="1.1" opacity=".8"/>
+      <g data-material="glass-handle">
+        <path d="M41 4 C70 -3 77 13 67 27 Q62 35 43 40" fill="none" stroke="#4c4134" stroke-opacity=".43" stroke-width="12" stroke-linecap="round"/>
+        <path d="M42 4 C70 -3 77 13 67 27 Q62 35 43 40" fill="none" stroke="url(#${n}_glass)" stroke-width="9" stroke-linecap="round"/>
+        <path d="M43 1 C64 -4 77 11 69 23" fill="none" stroke="#fffdf2" stroke-opacity=".66" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+      <path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="url(#${n}_glass)" stroke="#8f7d6a" stroke-opacity=".66" stroke-width="1.05"/>
+      <ellipse cx="0" cy="0" rx="46" ry="18" fill="#5a4433" fill-opacity=".13" stroke="url(#${n}_rim)" stroke-width="1.4"/>
+      <g data-layer="espresso-milk" clip-path="url(#${n}_cup)" opacity="${fmt(clamp(total*10))}">
+        <rect x="-48" y="${level}" width="96" height="${fmt(65-level)}" fill="url(#${n}_bodyTone)"/>
+        <path d="M-52 ${fmt(level+15)} Q-15 ${fmt(level+2)} 5 ${fmt(level+14)} T52 ${fmt(level+11)} V66H-52Z" fill="${colour('20110a','80502e',s.milk)}" opacity=".16"/>
+        <ellipse data-liquid-surface="true" cx="0" cy="${level}" rx="${rx}" ry="${fmt(mix(8,16,total))}" fill="url(#${n}_levelTone)"/>
+        <path d="M-${rx} ${level} A${rx} ${fmt(mix(8,16,total))} 0 0 0 ${rx} ${level}" fill="none" stroke="#f3c583" stroke-width="1" opacity=".51"/>
+        <path d="M-26 ${fmt(level+8)} C-12 ${fmt(level+19)} 13 ${fmt(level+15)} 32 ${fmt(level+25)} S-12 ${fmt(level+37)} -14 ${fmt(level+48)}" fill="none" stroke="#f1cb96" stroke-width="3.4" opacity="${fmt(.23*s.milk*(1-s.art*.7))}"/>
+        <path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="url(#${n}_refract)"/>
+      </g>
+      <path data-material="glass" d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="url(#${n}_glass)" fill-opacity=".75" stroke="#a89680" stroke-opacity=".74" stroke-width=".8"/>
+      <g clip-path="url(#${n}_cup)" data-glass-reflection="true">
+        <path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="none" stroke="url(#${n}_rim)" stroke-width="2.5" stroke-opacity=".36"/>
+        <path d="M-38 6 Q-35 33 -26 49" fill="none" stroke="url(#${n}_glint)" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M37 7 Q36 27 28 45" fill="none" stroke="#fff4e1" stroke-width="1.2" stroke-linecap="round" opacity=".38"/>
+        <path d="M-36 49 Q0 66 36 49 L32 62 H-32Z" fill="url(#${n}_glassbase)" opacity=".65"/>
+      </g>
+      <ellipse cx="0" cy="0" rx="47" ry="18" fill="none" stroke="url(#${n}_rim)" stroke-width="1.7"/>
+      <path d="M-45 1 A45 17 0 0 0 45 1" fill="none" stroke="#fff7e6" stroke-width=".95" opacity=".68"/>
       <g data-layer="finished-surface" opacity="${fmt(eased(phase(s.p,74,80)))}">
-        <ellipse rx="42.4" ry="16.6" fill="url(#${n}_crema)" stroke="#f2c888" stroke-width=".8"/>
-        <ellipse rx="36" ry="12.5" fill="none" stroke="#eed0a2" stroke-width=".8" opacity=".62"/>
-        <path d="M-35 -3 C-22 -15 18 -14 36 -3 M-36 4 C-17 15 18 15 34 4" fill="none" stroke="#e9bc80" stroke-width=".75" opacity=".57"/>
+        <ellipse rx="42.4" ry="16.6" fill="url(#${n}_crema)" stroke="#bb9465" stroke-width=".65"/>
+        <path d="M-38 3 A39 13 0 0 0 38 3" fill="none" stroke="#f4d5a5" stroke-width=".85" opacity=".68"/>
+        <g data-microfoam="true">${Array.from({length:13},(_,i)=>{const angle=i*2.399,xx=Math.cos(angle)*(35+i%2*3),yy=Math.sin(angle)*(11+i%3);return `<circle cx="${fmt(xx)}" cy="${fmt(yy)}" r="${fmt(.38+(i%4)*.18)}" fill="#67381d" opacity=".32" stroke="#fff4dc" stroke-width=".28" stroke-opacity=".85"/>`;}).join('')}</g>
         ${artPattern(s,n)}
       </g>
     </g>`;
@@ -273,16 +294,16 @@ const LatteCraft = (() => {
     const streamWidth=fmt(mix(3.2,1.35,phase(p,85,94)));
     const warmAlpha=eased(phase(p,0,4))*(1-eased(phase(p,12,16)));
     const wandAlpha=eased(phase(p,41,45))*(1-eased(phase(p,60,63)));
-    const machineOpacity=1-present*.75;
+    const machineOpacity=1-present;
     const spoonAlpha=present;
     // Statically composed SVG; geometry reflects focus progress, not wall-clock time.
     return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250" role="img" aria-labelledby="${n}_title ${n}_desc" data-latte-craft="true" data-stage="${s.stage}" data-progress="${actual.p}" data-tier="${s.tier}" data-reduced-motion="${s.reduced}">
       <title id="${n}_title">Latte · ${xml(s.title)}</title><desc id="${n}_desc">${xml(s.description)}</desc>
       ${defs(n)}
       <rect data-brew-room="true" x="1" y="1" width="358" height="248" rx="14" fill="url(#${n}_room)" stroke="#ad8d6a"/>
-      <path d="M15 174 H345 Q359 174 359 187 V233Q359 249 344 249H16Q1 249 1 233V187Q1 174 15 174Z" fill="url(#${n}_counter)"/>
-      <path d="M2 177 H358" stroke="#9f7653" stroke-width="1.2" opacity=".55"/>
-      <path d="M17 225 Q176 214 343 225 M38 239 Q180 229 319 236" fill="none" stroke="#9b744d" stroke-width=".7" opacity=".2"/>
+      <path data-brew-counter="true" d="M15 174 H345 Q359 174 359 187 V233Q359 249 344 249H16Q1 249 1 233V187Q1 174 15 174Z" fill="url(#${n}_counter)"/>
+      <path data-brew-counter="true" d="M2 177 H358" stroke="#9f7653" stroke-width="1.2" opacity=".55"/>
+      <path data-brew-counter="true" d="M17 225 Q176 214 343 225 M38 239 Q180 229 319 236" fill="none" stroke="#9b744d" stroke-width=".7" opacity=".2"/>
       <g data-brew-room="true" opacity="${fmt(.74*(1-present*.6))}"><rect x="241" y="33" rx="4" width="91" height="55" fill="#c2a989" stroke="#8f7356"/><rect x="246" y="38" width="81" height="45" rx="1" fill="#5c5144"/><path d="M257 49 H316 M257 59 H306 M257 69 H314" stroke="#bea27d" stroke-width="1.3" stroke-linecap="round" opacity=".78"/><path d="M281 27 v6" stroke="#80664f" stroke-width="1.4"/></g>
       ${s.gear.machine?machine(s,n,machineOpacity):manualPot(s,n,machineOpacity)}
       ${s.gear.wand?`<g data-action="steam-wand" opacity="${fmt(wandAlpha)}">

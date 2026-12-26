@@ -1167,10 +1167,10 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <script src="script-workshop-renderer.js?v=guest-rc-20261224"><\/script>
 <script src="script-workshop.js?v=guest-rc-20261224"><\/script>
 <script src="script-drink-recipes.js?v=guest-rc-20261224"><\/script>
-<script src="script-latte-craft.js?v=brew-spotlight-2"><\/script>
+<script src="script-latte-craft.js?v=realistic-material-1"><\/script>
 <script src="script-drink-craft-profiles.js?v=2"><\/script>
 <script src="script-drink-rarity-effects.js?v=3"><\/script>
-<script src="script-drink-craft.js?v=rarity-3"><\/script>
+<script src="script-drink-craft.js?v=realistic-material-1"><\/script>
 <script src="script-timer.js?v=pomo-break-1"><\/script>
 <script src="script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
