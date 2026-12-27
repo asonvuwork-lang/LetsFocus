@@ -348,6 +348,88 @@ const DrinkCraft=(()=>{
     // The pale top facet refracts light; the face stays partially transparent.
     return `<g data-ice-facet="true" transform="scale(${size})"><path d="M-8 -5L-4 -9 5 -8 9 -3 8 5 3 9 -6 7 -9 2Z" fill="url(#${n}_ice)" stroke="#f6fff8" stroke-opacity=".55" stroke-width=".65" stroke-linejoin="round"/><path d="M-8 -5L-4 -9 5 -8 9 -3 2 -1Z" fill="#fffdf7" opacity=".32"/><path d="M2 -1L3 9 8 5 9 -3Z" fill="#548988" opacity=".16"/><path d="M-4 -6L2 -3 6 -4" fill="none" stroke="#fff" stroke-opacity=".91" stroke-width="1.05" stroke-linecap="round"/></g>`;
   }
+  // Solids have a seeded physical layout, not index-based rows. Generate
+  // the full pack once per recipe/kind; previously landed pieces never
+  // reshuffle when the next piece appears, and earned tiers share the same
+  // recipe positions. Candidate centers fall as far as adjacent pieces and
+  // the curved interior floor allow, like a tiny bounded gravity packing.
+  function solidRandom(key){
+    let n=2166136261;
+    for(const char of String(key))n=Math.imul(n^char.charCodeAt(0),16777619);
+    n=(n>>>0)||1;
+    return ()=>{n^=n<<13;n^=n>>>17;n^=n<<5;return (n>>>0)/4294967296;};
+  }
+  const solidPacks=new Map();
+  function solidCount(s,kind){
+    return kind==='pearls'?8:cleanHigh(s.id)?(s.id==='aurora_brew'?1:2):4;
+  }
+  function baseSolidPack(s,kind){
+    const key=s.id+'|'+kind,prior=solidPacks.get(key);
+    if(prior)return prior;
+    const g=vesselShape(s.profile),r=g.width,h=g===shapes.flute?75:g.height,
+      ice=kind==='ice',quiet=ice&&cleanHigh(s.id),random=solidRandom(key),pack=[];
+    // Brown-sugar boba can contain both solids. Its ice must rest above
+    // already-deposited dense pearls rather than intersect their pile.
+    const support=ice&&s.profile.stages.some(step=>step.action==='pearls')?baseSolidPack(s,'pearls'):[];
+    const innerHalf=r*(g===shapes.tall||g===shapes.glass?.75:.66)-1.5;
+    for(let i=0;i<solidCount(s,kind);i++){
+      const size=ice?(quiet?(s.id==='aurora_brew'?.86:.98):1)*mix(.85,1.03,random()):mix(4.7,5.55,random());
+      const radius=ice?size*10.4:size;
+      const limit=Math.max(2,innerHalf-radius),angle=ice?mix(-55,55,random()):mix(-15,15,random()),depthOffset=ice?0:mix(0,4.2,random());
+      let best=null;
+      // The best of bounded, reproducible trial x positions settles against
+      // the floor or the nearest lower solids. A small seeded score jitter
+      // avoids unnaturally even spacing on a nearly flat bottom.
+      for(let k=0;k<48;k++){
+        const x=mix(-limit,limit,random());
+        const floor=h-6-(Math.abs(x)/limit)**2*2.6-radius-depthOffset;
+        let y=floor;
+        for(const other of [...support,...pack]){
+          const gap=radius+other.radius-(ice?.55:.18),dx=Math.abs(x-other.x);
+          if(dx<gap)y=Math.min(y,other.y-Math.sqrt(Math.max(0,gap*gap-dx*dx)));
+        }
+        const score=y-random()*(ice?4.2:2.6);
+        if(!best||score>best.score)best={x,y,score};
+      }
+      pack.push(Object.freeze({x:best.x,y:best.y,size,radius,angle}));
+    }
+    const frozen=Object.freeze(pack);
+    solidPacks.set(key,frozen);
+    return frozen;
+  }
+  function visibleLiquid(s){
+    const hasLiquid=s.stages.slice(0,s.index+1).some((step,i)=>liquidActions.has(step.action)&&!['ice','pearls'].includes(step.action)&&s.fill>(i?s.fills[i-1]:0)&&s.fills[i]>(i?s.fills[i-1]:0));
+    return hasLiquid||s.done?clamp(s.fill):0;
+  }
+  function solidLayout(s,kind,liquid=visibleLiquid(s)){
+    const pack=baseSolidPack(s,kind);
+    if(kind==='pearls')return pack; // dense tapioca never floats with the milk
+    const g=vesselShape(s.profile),h=g===shapes.flute?75:g.height;
+    // The seeded ice pile lifts together as the liquid surface reaches it.
+    // Its top facet stays beneath the rim (where the vessel clip begins).
+    const highest=Math.min(...pack.map(v=>v.y-v.radius)),surface=h*(1-clamp(liquid)*.94),
+      lift=Math.max(0,highest-Math.max(2,surface-4));
+    return pack.map(v=>({...v,y:v.y-lift}));
+  }
+  function solidArt(n,kind,v,settled=false){
+    if(kind==='ice')return iceFacet(n,v.size);
+    const r=v.size;
+    return `<circle${settled?' data-material="tapioca"':''} r="${fmt(r)}" fill="url(#${n}_pearl)" stroke="#412b22" stroke-width=".35"/><ellipse cx="${fmt(-r*.29)}" cy="${fmt(-r*.37)}" rx="${fmt(r*.24)}" ry="${fmt(r*.125)}" fill="#f2d4ad" opacity=".45"/>`;
+  }
+  function solidOpacity(s,kind,liquid){
+    if(kind==='pearls')return 1;
+    if(!cleanHigh(s.id))return .83;
+    return mix(.83,s.id==='aurora_brew'?.50:.64,ease(phase(liquid,.04,.2)));
+  }
+  function scatterTray(seed,count,rx,ry){
+    // A shallower source bowl/scoop uses seeded loose scatter, not a grid.
+    const random=solidRandom(seed),out=[];
+    for(let i=0;i<count;i++){
+      const theta=random()*Math.PI*2,dist=Math.sqrt(random());
+      out.push({x:Math.cos(theta)*dist*rx,y:Math.sin(theta)*dist*ry,angle:mix(-52,52,random())});
+    }
+    return out.sort((a,b)=>a.y-b.y);
+  }
   function liquidSurface(n,radius,y,ry,tone){
     // A single apparent liquid surface. The front arc is the meniscus, not
     // another stripe through the cup; both are clipped to the same vessel.
@@ -361,8 +443,7 @@ const DrinkCraft=(()=>{
   function vessel(s,n,x,baseY,scale=1){
     if(s.id==='birthday_cake')return birthdayCake(s,n,x,baseY,scale);
     const g=vesselShape(s.profile),r=g.width,h=g.height,depth=g===shapes.flute?75:h,colors=palette(s);
-    const hasLiquid=s.stages.slice(0,s.index+1).some((step,i)=>liquidActions.has(step.action)&&!['ice','pearls'].includes(step.action)&&s.fill>(i?s.fills[i-1]:0)&&s.fills[i]>(i?s.fills[i-1]:0));
-    const liquid=hasLiquid||s.done?clamp(s.fill):0,surface=fmt(depth*(1-liquid*.94)),
+    const liquid=visibleLiquid(s),surface=fmt(depth*(1-liquid*.94)),
       topRx=fmt(mix(r*(g===shapes.flute?.20:.64),r*.925,liquid)),topRy=fmt(mix(r*.19,r*.28,liquid)), finishStage=s.stages.findIndex(v=>['art','garnish','serve'].includes(v.action)),
       finish=finishStage<0?ease(phase(s.p,83,100)):clamp((s.index-finishStage+s.fraction)/Math.max(1,s.stageCount-finishStage));
     const clean=cleanHigh(s.id),bands=clean?cleanLiquidBands(s):null,fillColor=clean?(bands.find(b=>liquid<=b.end+1e-9)||bands[bands.length-1]).fill:layerTone(s),k=keywords(s),ice=s.id!=='affogato'&&s.stages.some(step=>step.action==='ice'),pearls=s.stages.some(step=>step.action==='pearls'),cake=/birthday.cake/.test(k);
@@ -430,14 +511,14 @@ const DrinkCraft=(()=>{
         for(let i=0;i<5;i++)content+=motion('bubble',i,{x:-r*.5+i*r*.25,y:h-5,span:Math.max(1,h-surface-7),scale:1.4+(i%2)},s,colors.foam);
       }
     }
-    if(ice&&iceAmount>0&&clean){
-      const goal=s.id==='aurora_brew'?1:2;
-      for(let i=0;i<Math.floor(iceAmount*goal+1e-8);i++){
-        const ix=(i?1:-1)*r*.48,iy=liquid>.12?Math.max(10,surface+6+i*12):h-16-i*9;
-        content+=`<g data-quiet-ice="true" transform="translate(${fmt(ix)} ${fmt(iy)}) rotate(${i?14:-19})" opacity="${liquid>.12?(s.id==='aurora_brew'?.5:.64):.83}">${iceFacet(n,s.id==='aurora_brew'?.86:.98)}</g>`;
+    for(const [kind,amount] of [['ice',ice?iceAmount:0],['pearls',pearls?pearlsAmount:0]]){
+      if(amount<=0)continue;
+      const layout=solidLayout(s,kind,liquid),count=Math.floor(amount*layout.length+1e-8),opacity=solidOpacity(s,kind,liquid);
+      for(let i=0;i<count;i++){
+        const v=layout[i],quiet=kind==='ice'&&clean?' data-quiet-ice="true"':'';
+        content+=`<g data-deposited-solid="${kind}" data-solid-index="${i}" data-craft-key="settled-${kind}-${i}"${quiet} transform="translate(${fmt(v.x)} ${fmt(v.y)}) rotate(${fmt(v.angle)})" opacity="${fmt(opacity)}">${solidArt(n,kind,v,true)}</g>`;
       }
-    }else if(ice&&iceAmount>0){for(let i=0;i<Math.floor(iceAmount*4+1e-8);i++){const q=(i+1)/4,x=(i-1.5)*r*.39,y=mix(h-18,Math.max(8,surface+9),q);content+=`<g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${i*13-22})" opacity=".83">${iceFacet(n,1)}</g>`;}}
-    if(pearls&&pearlsAmount>0){for(let i=0;i<Math.floor(pearlsAmount*8+1e-8);i++){const x=(i%4-1.5)*r*.34,y=h-10-Math.floor(i/4)*10;content+=`<circle data-material="tapioca" cx="${fmt(x)}" cy="${fmt(y)}" r="5.2" fill="url(#${n}_pearl)" stroke="#412b22" stroke-width=".35"/><ellipse cx="${fmt(x-1.5)}" cy="${fmt(y-2)}" rx="1.25" ry=".65" fill="#f2d4ad" opacity=".45"/>`;}}
+    }
     if(cake&&liquid>.5)content+=`<path d="M-60 ${fmt(h*.42)} Q0 ${fmt(h*.49)} 60 ${fmt(h*.42)} M-60 ${fmt(h*.69)} Q0 ${fmt(h*.76)} 60 ${fmt(h*.69)}" stroke="${colors.foam}" stroke-width="5" fill="none"/>`;
     return `<g data-object="serving-vessel" data-vessel="${esc(s.profile.vessel)}" transform="translate(${fmt(x)} ${fmt(baseY-h*scale)}) scale(${fmt(scale)})">
       <defs>
@@ -742,7 +823,7 @@ const DrinkCraft=(()=>{
       }else{
         v=`${contact(n,112,224,67,8)}<path d="M72 65Q116 56 151 65Q163 68 163 85V177H60V85Q60 68 72 65Z" fill="${steel}" stroke="#81715e"/><path d="M153 71Q161 74 161 86V171H151Z" fill="${curve}" stroke="#847563" stroke-width=".65"/><path d="M71 75Q111 67 151 75" stroke="#fff1de" stroke-width="1.2" fill="none"/><path d="M75 83Q112 77 148 83L146 134Q112 143 77 134Z" fill="url(#${n}_glass)" stroke="#a6ada5" stroke-width="1.1"/><path d="M79 98Q112 92 144 98L143 130Q112 136 79 130Z" fill="#b6cfc9" opacity=".65"/><path d="M82 88V129M141 89V128" stroke="#fff4dd" stroke-width="1.1" stroke-opacity=".75"/><path d="M75 137H147V172H75Z" fill="${bay}" stroke="#9f8d76"/><path d="M94 137V148Q94 153 100 153H122Q128 153 128 148V137Z" fill="${edge}" stroke="#827666"/><path d="M94 154H128" stroke="#55473a" stroke-width="2"/><path d="M65 174Q111 166 159 174L153 216Q111 223 71 216Z" fill="url(#${n}_glass)" stroke="#8e9f98"/><path d="M68 185Q111 177 156 185L151 214Q111 221 73 214Z" fill="#acc7c6" opacity=".52"/><path d="M72 180L78 211" stroke="#fff4df" stroke-width="1.6"/>${platform(n,61,220,102,8)}`;
       }
-      v+=Array.from({length:6},(_,i)=>`<g transform="translate(${85+i%3*24} ${t==='ice_bucket'?124+Math.floor(i/3)*9:190+Math.floor(i/3)*10}) rotate(${i*9-17})">${iceFacet(n,1.0)}</g>`).join('');
+      v+=scatterTray(s.id+'|'+t,6,t==='ice_bucket'?36:30,t==='ice_bucket'?7:12).map((v,i)=>`<g transform="translate(${fmt(113+v.x)} ${fmt((t==='ice_bucket'?128:195)+v.y)}) rotate(${fmt(v.angle)})">${iceFacet(n,.82+i%3*.07)}</g>`).join('');
       if(t==='ice_bucket')v+='<path d="M59 132Q113 159 167 132" fill="none" stroke="#fff4df" stroke-width="1.25" stroke-opacity=".8"/>';
     }else if(t==='petal_press'){
       v=`${stand(n,49,215,125,139,18)}<path d="M67 194H157V201H67Z" fill="url(#${n}_walnut)" stroke="#76553a"/><path d="M69 195H155" stroke="#d1a675" stroke-width="1.2"/><g data-equipment-part="press-frame"><rect x="88" y="66" width="48" height="24" rx="9" fill="${edge}" stroke="#806951"/><path d="M92 71H132" stroke="#fff1d8" stroke-width="1.1"/><path d="M112 49V122" stroke="${curve}" stroke-width="9" stroke-linecap="round"/>${Array.from({length:13},(_,i)=>`<path d="M108 ${57+i*4}l8 -3" stroke="#6d5c49" stroke-width=".7"/>`).join('')}<path d="M82 55H142" stroke="${rubber}" stroke-width="7" stroke-linecap="round"/><circle cx="82" cy="55" r="4.2" fill="url(#${n}_walnut)" stroke="#6e4f36"/><circle cx="142" cy="55" r="4.2" fill="url(#${n}_walnut)" stroke="#6e4f36"/></g><g data-craft-key="press-plate"><path d="M112 118V${fmt(103+q*35)}" stroke="${curve}" stroke-width="7"/><ellipse cx="112" cy="${fmt(103+q*35)}" rx="37" ry="8" fill="${edge}" stroke="#806e5b"/><path d="M75 ${fmt(103+q*35)}q37 15 74 0" fill="none" stroke="#f6ebd3" stroke-width="1.15"/></g>${bowl(n,112,151,c.accent,s,false)}${ingredientProp(s,79,145,.55)}${ingredientProp(s,137,145,.55)}`;
@@ -858,17 +939,24 @@ const DrinkCraft=(()=>{
   function solidTransfer(s,n,cupX,cupTop,kind,fromGear){
     const q=s.fraction,ice=kind==='ice',gelato=kind==='gelato',c=palette(s);
     if(s.id==='affogato'&&ice)return `<g data-method="chill-bowl">${contact(n,108,223,50,8)}${bowl(n,108,176,'#b8d1d4',s,false)}<g transform="translate(108 174)">${iceFacet(n,1)}</g><path d="M242 215q52 20 104 0" fill="none" stroke="#c8dce0" stroke-width="3" opacity="${fmt(engage(q))}"/></g>`;
-    const piece=ice?iceFacet(n,.85):gelato?`<circle r="17" fill="url(#${n}_foam)" stroke="#bd9e77"/>`:`<circle r="4.8" fill="url(#${n}_pearl)" stroke="#b18a62" stroke-width=".8"/>`;
     const take=engage(q,0,.18,.83,1),sx=mix(132,cupX-14,take),sy=mix(167,cupTop-30,take);
     const tilt=32*engage(q,.13,.28,.7,.88);
-    const count=gelato?2:ice?(cleanHigh(s.id)?(s.id==='aurora_brew'?1:2):4):8;
-    const active=ease(phase(q,.17,.86)),nFloat=count*active,i=Math.min(count-1,Math.floor(nFloat)),flight=nFloat-i;
-    const landingY=cupTop+(gelato?9:vesselShape(s.profile).height-Math.min(14+i*3,vesselShape(s.profile).height*.35));
-    const flyX=mix(sx+3,cupX+(gelato?(i?13:-13):(i%3-1)*9),flight),flyY=mix(sy,landingY,flight*flight);
+    const layout=gelato?null:solidLayout(s,kind),count=gelato?2:layout.length;
+    const active=ease(phase(q,.17,.86)),nFloat=count*active,i=Math.min(count-1,Math.floor(nFloat+(gelato?0:1e-8))),flight=clamp(nFloat-i);
+    const v=layout?.[i],scale=s.servingScale||1;
+    const targetX=cupX+(gelato?(i?13:-13):v.x*scale),
+      targetY=cupTop+(gelato?9:v.y*scale);
+    const flyX=mix(sx+3,targetX,flight),flyY=mix(sy,targetY,flight*flight);
+    // The final flight transform is precisely the same vessel translation,
+    // scale, rotation, piece size and opacity as the deposited solid.
+    const rotate=gelato?flight*40:mix(tilt,v.angle,ease(flight)),
+      piece=gelato?`<circle r="17" fill="url(#${n}_foam)" stroke="#bd9e77"/>`:solidArt(n,kind,v),
+      landedOpacity=gelato?1:solidOpacity(s,kind,visibleLiquid(s));
     return `<g data-method="${ice?'add-ice':gelato?'scoop-gelato':'add-pearls'}">${fromGear?'':bowl(n,108,174,ice?'#cbdedb':gelato?'#eee1ca':'#67442d',s,false)}
-      ${fromGear?'':Array.from({length:gelato?2:5},(_,j)=>`<g transform="translate(${87+j%3*22} ${165+Math.floor(j/3)*10})" opacity="${fmt(Math.max(.15,1-active))}">${piece}</g>`).join('')}
+      ${fromGear?'':gelato?Array.from({length:2},(_,j)=>`<g transform="translate(${87+j%3*22} ${165+Math.floor(j/3)*10})" opacity="${fmt(Math.max(.15,1-active))}">${piece}</g>`).join(''):scatterTray(s.id+'|source|'+kind,5,29,8).map((point,j)=>`<g transform="translate(${fmt(108+point.x)} ${fmt(168+point.y)}) rotate(${fmt(point.angle)})" opacity="${fmt(Math.max(.15,1-active))}">${solidArt(n,kind,layout[j%count])}</g>`).join('')}
       ${motion('scoop',0,{x:sx,y:sy,span:tilt},s,'',`<path d="M-14 0H-58" stroke="#897764" stroke-width="6" stroke-linecap="round"/><ellipse rx="20" ry="8.5" fill="url(#${n}_metal)" stroke="#9e856d"/>${(active===0||flight<.07)&&active<.99?`<g transform="translate(2 -5)">${piece}</g>`:''}`)}
-      ${active>0&&active<1?`<g data-solid-in-flight="true" transform="translate(${fmt(flyX)} ${fmt(flyY)}) rotate(${fmt(flight*40)})" opacity="${fmt(Math.min(1,flight*6,(1-flight)*8))}">${piece}</g>`:''}</g>`;
+      ${active>0&&active<1?`<g data-solid-in-flight="true"${gelato?'':` data-solid-kind="${kind}" data-solid-index="${i}" data-craft-key="flight-${kind}-${i}" data-flight-target="${fmt(targetX)} ${fmt(targetY)}"`} transform="translate(${fmt(flyX)} ${fmt(flyY)}) rotate(${fmt(rotate)})${gelato?'':` scale(${fmt(scale)})`}" opacity="${fmt(gelato?Math.min(1,flight*6,(1-flight)*8):landedOpacity*Math.min(1,flight*8))}">${piece}</g>`:''}</g>`;
+
   }
   function garnishTool(s,n,cupX,cupTop){
     const q=s.fraction,c=palette(s),a=engage(q,0,.18,.78,1),x=mix(132,cupX-10,a),y=mix(174,cupTop-25,a),angle=23*a;
@@ -918,6 +1006,7 @@ const DrinkCraft=(()=>{
       /juice|smoothie|soda/.test(family)?'<circle cx="274" cy="46" r="13" fill="#d8aa5d" stroke="#f8e4b8" stroke-width="2"/><path d="M274 37v18M265 46h18" stroke="#f8e4b8" stroke-width="1.3"/>':
       family==='dessert'?'<path d="M264 50h25l-4 -16h-16Z" fill="#c9957f" stroke="#e6c7a8"/><path d="M268 34q7 -11 15 0" stroke="#fff1d4" stroke-width="3" fill="none"/>':
       '<path d="M260 40q-3 15 12 15q15 0 12-15Z" fill="#d1ab83" stroke="#edd4ad"/><path d="M284 41q13 -3 10 5q-2 5-10 5" fill="none" stroke="#dfbc92" stroke-width="2"/>';
+    s.servingScale=scale;
     const gear=gearTool(s,n,serving);
     // A physical premium prep method may accompany a separate pour or a
     // garnish; display corresponding handheld action when that applies.
