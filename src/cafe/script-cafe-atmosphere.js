@@ -31,7 +31,7 @@ const CafeAtmosphereModule = (() => {
   const normalizeSketch=value=>normalizeHex(value,DEFAULT_SKETCH);
   const normalizePhotoStyle=value=>['sketch','outline'].includes(value)?value:'original';
   let preference='classic', clarity='soft', solidColor=DEFAULT_SOLID, photoStyle='original', sketchColor=DEFAULT_SKETCH, status='', photoUrl='', busy=false, photoStarted=false, photoGeneration=0, selectionGeneration=0;
-  const RENDER_EDGE=1536,RENDER_PIXELS=1600000,RENDER_DEBOUNCE=100,CHUNK_PIXELS=65536;
+  const RENDER_EDGE=1536,RENDER_PIXELS=1600000,RENDER_DEBOUNCE=100,CHUNK_PIXELS=32768;
   const PHOTO_SOURCES=Object.freeze({
     rainy:['assets/break-window/rainy.webp','assets/cafe-atmospheres/rainy.svg'],
     morning:['assets/break-window/morning.webp','assets/cafe-atmospheres/morning.svg'],
@@ -61,7 +61,6 @@ const CafeAtmosphereModule = (() => {
     if(rendered)URL.revokeObjectURL(rendered.url);
     rendered=null;
   }
-  const clamp=value=>Math.max(0,Math.min(1,value));
   function renderDimensions(width,height){
     if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return null;
     const scale=Math.min(1,RENDER_EDGE/Math.max(width,height),Math.sqrt(RENDER_PIXELS/(width*height)));
@@ -92,17 +91,17 @@ const CafeAtmosphereModule = (() => {
     if(!await chunks(width,height,current,(start,end)=>{
       if(style==='outline'){
         for(let y=start;y<end;y++){
-          const row=y*width,top=Math.max(0,y-1)*width,bottom=Math.min(height-1,y+1)*width;
+          const row=y*width,top=y===0?row:row-width,bottom=y===height-1?row:row+width;
           for(let x=0;x<width;x++){
-            const l=Math.max(0,x-1),r=Math.min(width-1,x+1),i=row+x;
+            const l=x===0?x:x-1,r=x===width-1?x:x+1,i=row+x;
             // Identical biased 3×3 Laplacian. Duplicate edge pixels so a
             // uniform image is pure white, not surrounded by a false frame.
             const edge=8*luma[i]-(luma[top+l]+luma[top+x]+luma[top+r]+luma[row+l]+luma[row+r]+luma[bottom+l]+luma[bottom+x]+luma[bottom+r]);
-            tone[i]=255*clamp(1+edge);
+            tone[i]=255*(1+edge); // Uint8ClampedArray clips to [0,255].
           }
         }
       }else{
-        for(let i=start*width;i<end*width;i++)tone[i]=255*clamp(1.14*luma[i]-.055);
+        for(let i=start*width;i<end*width;i++)tone[i]=255*(1.14*luma[i]-.055);
       }
     }))return null;
     return tone;
