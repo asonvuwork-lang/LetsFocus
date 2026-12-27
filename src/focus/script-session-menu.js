@@ -102,6 +102,7 @@ const SessionMenuModule=(()=>{
     const header=document.createElement('div');header.className='session-calm-header';
     menuButton=document.createElement('button');menuButton.id='sessionMenuBtn';menuButton.type='button';menuButton.textContent='☰ Session menu';
     menuButton.setAttribute('aria-haspopup','dialog');menuButton.setAttribute('aria-controls','sessionMenuDialog');menuButton.setAttribute('aria-expanded','false');
+    if(typeof CafeAtmosphereModule!=='undefined')header.append(CafeAtmosphereModule.makeClarityButton());
     header.append(menuButton);grid.before(header);
     calmButton=document.createElement('button');calmButton.id='sessionCalmViewBtn';calmButton.type='button';calmButton.textContent='Calm view';toolbar.prepend(calmButton);
     mainDisplay=document.createElement('div');mainDisplay.id='sessionMainDisplay';mainDisplay.hidden=true;

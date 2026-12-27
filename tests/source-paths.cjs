@@ -75,11 +75,11 @@ const popup = vm.runInContext(
   context);
 const pop = localEntry(popup, 'index.html');
 assert.deepEqual(pop.scripts.map(fileName), [
-  'script-appearance.js','script-workshop-renderer.js','script-workshop.js',
+  'script-appearance.js','script-cafe-atmosphere.js','script-workshop-renderer.js','script-workshop.js',
   'script-drink-recipes.js','script-latte-craft.js','script-drink-craft-profiles.js',
   'script-drink-rarity-effects.js','script-drink-craft.js','script-timer.js','script-timer-popout.js'
 ]);
-assert.deepEqual(pop.styles.map(fileName), ['styles-appearance.css']);
+assert.deepEqual(pop.styles.map(fileName), ['styles-appearance.css','styles-cafe-atmosphere.css']);
 
 // CSS image URLs are relative to their stylesheet, not index.html. Include
 // image-set fallbacks as well as the preferred WebP and prep-station assets.

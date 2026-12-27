@@ -86,38 +86,39 @@
   --cafe-atmosphere-niche:#4a5b5b;
 }
 
-/* The same local photo as the corresponding break view, not a second
-   download. A strong color veil keeps text readable even over white snow or
-   dark roofs; the drawer swatch shows the actual unmasked photograph.
-   No photo is applied to the original Classic setting. */
+/* Only the outer room image changes; never apply a filter to the timer, drink
+   SVG, or its photographic worktop/window. One static, clipped paint layer
+   fills the viewport with an undistorted crop in either orientation. */
+:root[data-cafe-atmosphere="rainy"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/rainy.svg"); }
+:root[data-cafe-atmosphere="morning"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/morning.svg"); }
+:root[data-cafe-atmosphere="midnight"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/midnight.svg"); }
+:root[data-cafe-atmosphere="snowy"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/snowy.svg"); }
 @supports (background-image: image-set(url("../../assets/break-window/rainy.webp") type("image/webp"))) {
   :root[data-cafe-atmosphere="rainy"] { --cafe-atmosphere-photo:image-set(url("../../assets/break-window/rainy.webp") type("image/webp"),url("../../assets/cafe-atmospheres/rainy.svg") type("image/svg+xml")); }
   :root[data-cafe-atmosphere="morning"] { --cafe-atmosphere-photo:image-set(url("../../assets/break-window/morning.webp") type("image/webp"),url("../../assets/cafe-atmospheres/morning.svg") type("image/svg+xml")); }
   :root[data-cafe-atmosphere="midnight"] { --cafe-atmosphere-photo:image-set(url("../../assets/break-window/moonlit.webp") type("image/webp"),url("../../assets/cafe-atmospheres/midnight.svg") type("image/svg+xml")); }
   :root[data-cafe-atmosphere="snowy"] { --cafe-atmosphere-photo:image-set(url("../../assets/break-window/snowy.webp") type("image/webp"),url("../../assets/cafe-atmospheres/snowy.svg") type("image/svg+xml")); }
-  :root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
-    --cafe-photo-veil:linear-gradient(90deg,#f3e4d0f8 0%,#f3e4d0ed 40%,#f3e4d0d9 100%);
-    --cafe-photo-bottom:linear-gradient(0deg,#f3e4d0 0%,#f3e4d000 55%);
-  }
-  :root[data-appearance="dark"][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
-    --cafe-photo-veil:linear-gradient(90deg,#241915f8 0%,#241915ed 40%,#241915d9 100%);
-    --cafe-photo-bottom:linear-gradient(0deg,#241915 0%,#24191500 55%);
-  }
-  :root[data-appearance][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage,
-  :root[data-appearance][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage.brew-spotlight-theme {
-    background:var(--cafe-photo-veil),var(--cafe-photo-bottom),var(--cafe-atmosphere-photo) center top/max(100%,880px) auto no-repeat,var(--ui-bg)!important;
-  }
-  :root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
-    background:var(--cafe-atmosphere-photo) center/cover no-repeat;
-  }
 }
-@media(max-width:799px) {
-  :root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
-    --cafe-photo-veil:linear-gradient(180deg,#f3e4d0ea,#f3e4d0ea);
-  }
-  :root[data-appearance="dark"][data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
-    --cafe-photo-veil:linear-gradient(180deg,#241915ea,#241915ea);
-  }
+:root[data-cafe-atmosphere="lantern-library"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/lantern-library.webp"); --cafe-atmosphere-window:#34251f; }
+:root[data-cafe-atmosphere="starlit-cafe"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/starlit-cafe.webp"); --cafe-atmosphere-window:#1e263d; }
+:root[data-cafe-atmosphere="enchanted-greenhouse"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/enchanted-greenhouse.webp"); --cafe-atmosphere-window:#244034; }
+:root[data-cafe-atmosphere="sky-islands"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/sky-islands.webp"); --cafe-atmosphere-window:#42536a; }
+:root[data-cafe-atmosphere="moonlit-city"] { --cafe-atmosphere-photo:url("../../assets/cafe-atmospheres/moonlit-city.webp"); --cafe-atmosphere-window:#252a40; }
+:root[data-cafe-atmosphere="custom"] { --cafe-atmosphere-photo:var(--cafe-custom-photo,none); }
+
+:root[data-cafe-photo-active="true"] {
+  --cafe-photo-blur:blur(12px);
+  --cafe-photo-veil:linear-gradient(160deg,#f3e4d088,#f3e4d0ad);
+}
+:root[data-appearance="dark"][data-cafe-photo-active="true"] {
+  --cafe-photo-veil:linear-gradient(160deg,#24191566,#241915a8);
+}
+:root[data-cafe-photo-active="true"][data-cafe-clarity="clear"] {
+  --cafe-photo-blur:none;
+  --cafe-photo-veil:linear-gradient(160deg,#f3e4d025,#f3e4d055);
+}
+:root[data-appearance="dark"][data-cafe-photo-active="true"][data-cafe-clarity="clear"] {
+  --cafe-photo-veil:linear-gradient(160deg,#24191520,#24191550);
 }
 
 /* Same composition in Calm, Full, and Brew Spotlight. Do not paint on top of
@@ -126,12 +127,12 @@
 :root[data-appearance][data-cafe-atmosphere] #timerPage.brew-spotlight-theme {
   background:var(--cafe-atmosphere-bg)!important;
 }
-:root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage {
+:root:is([data-cafe-atmosphere="rainy"],[data-cafe-atmosphere="morning"],[data-cafe-atmosphere="midnight"],[data-cafe-atmosphere="snowy"]) #timerPage {
   --barista-wood:var(--cafe-atmosphere-wood);
-  --barista-wood-light:var(--cafe-atmosphere-edge);
-  --barista-wood-deep:var(--cafe-atmosphere-deep);
-  --barista-niche-light:var(--cafe-atmosphere-niche-light);
-  --barista-niche:var(--cafe-atmosphere-niche);
+  --barista-wood-light:var(--cafe-atmosphere-edge,#a17a52);
+  --barista-wood-deep:var(--cafe-atmosphere-deep,#3e2c21);
+  --barista-niche-light:var(--cafe-atmosphere-niche-light,#d0b89c);
+  --barista-niche:var(--cafe-atmosphere-niche,#8b735d);
 }
 
 /* One accessible native select; in Calm it moves near the top of Session menu.
@@ -172,14 +173,14 @@
 #sessionMenuDialog #timerAtmosphereControl {
   display:grid;
   grid-template-columns:minmax(0,1fr) 72px;
-  grid-template-areas:"name preview" "select preview" "desc desc" "status status";
+  grid-template-areas:"name preview" "select preview" "desc desc" "photo photo" "status status";
   padding:12px 14px;
   background:var(--ui-surface);
   border:1px solid var(--ui-border);
   border-radius:14px;
   gap:6px 12px;
 }
-#sessionMenuDialog #timerAtmosphereControl label { grid-area:name; font-size:.95rem; font-weight:600; }
+#sessionMenuDialog #timerAtmosphereControl > label { grid-area:name; font-size:.95rem; font-weight:600; }
 #sessionMenuDialog #timerAtmosphereControl select { grid-area:select;width:100%; }
 #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
   grid-area:preview;
@@ -198,7 +199,41 @@
 }
 #sessionMenuDialog #timerAtmosphereControl [data-cafe-atmosphere-status] { grid-area:status;margin:0; }
 
-/* Keep the window drawing visible without stretching it to the height of an
+/* Header toggle has a stable accessible name and pressed state. The main
+   button remains next to Session menu at the smallest supported viewport. */
+#timerPage.session-calm .session-calm-header { gap:8px; }
+#timerPage .cafe-clarity-btn {
+  min-width:44px; min-height:44px; padding:8px 12px;
+  background:var(--ui-surface); color:var(--ui-ink); border:1px solid var(--ui-border);
+  font:600 .9rem/1.2 'Source Sans Pro',sans-serif; border-radius:12px; cursor:pointer;
+}
+#timerPage .cafe-clarity-btn[aria-pressed="true"] {
+  background:var(--ui-primary); border-color:var(--ui-primary); color:var(--ui-primary-ink);
+}
+#timerPage .cafe-clarity-btn:focus-visible { outline:3px solid var(--ui-focus); outline-offset:3px; }
+#timerPage.session-calm #timerAtmosphereControl .cafe-clarity-btn { display:none; }
+#timerAtmosphereControl .cafe-photo-controls {
+  display:flex; flex:1 0 100%; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; max-width:100%;
+  font:400 .83rem/1.3 'Source Sans Pro',sans-serif;
+}
+#sessionMenuDialog #timerAtmosphereControl .cafe-photo-controls { grid-area:photo; display:grid; gap:6px; }
+#timerAtmosphereControl .cafe-photo-controls label { grid-area:auto; flex-basis:100%; font-weight:600; }
+#timerAtmosphereControl .cafe-photo-controls small { font:inherit; color:var(--ui-muted); flex-basis:100%; }
+#timerAtmosphereControl input[type="file"] { max-width:100%; min-width:0; width:100%; min-height:44px; font:inherit; color:var(--ui-ink); }
+#timerAtmosphereControl input[type="file"]::file-selector-button,
+#timerAtmosphereControl [data-cafe-photo-remove] {
+  min-height:44px; border:1px solid var(--ui-border); border-radius:9px;
+  background:var(--ui-raised); color:var(--ui-ink); font:600 .87rem 'Source Sans Pro',sans-serif; padding:6px 10px; cursor:pointer;
+}
+#timerAtmosphereControl [data-cafe-photo-remove][hidden] { display:none!important; }
+#timerAtmosphereControl input[type="file"]:focus-visible { outline:3px solid var(--ui-focus); outline-offset:3px; }
+@media(max-width:420px) {
+  #timerPage.session-calm .session-calm-header { padding-left:108px; gap:6px; }
+  #timerPage.session-calm #sessionMenuBtn { padding-inline:8px; font-size:.86rem; white-space:nowrap; }
+  #timerPage.session-calm .session-calm-header .cafe-clarity-btn { padding-inline:8px; font-size:.86rem; }
+}
+
+ /* Keep the window drawing visible without stretching it to the height of an
    arbitrarily long, scrollable pinned-panel layout. */
 @media (max-width:799px) {
   :root { --cafe-atmosphere-art-size:auto 660px; }
@@ -221,4 +256,64 @@
   display:table; max-width:100%; margin-inline:auto;
   padding:4px 12px; border-radius:999px;
   background:var(--ui-surface); color:var(--ui-ink)!important;
+}
+
+/* Last in the component: override only photo-backed surfaces. The small
+   clock scrim affords contrast against arbitrary personal photography, even
+   a solid-white image in dark mode. The café window itself remains intact. */
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage,
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage.brew-spotlight-theme,
+:root[data-appearance][data-cafe-photo-active="true"] body:has(.po-header) {
+  position:relative; isolation:isolate; background:var(--ui-bg)!important;
+}
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage::before,
+:root[data-appearance][data-cafe-photo-active="true"] body:has(.po-header)::before {
+  content:""!important; display:block!important; position:absolute; inset:-16px;
+  width:auto; height:auto; opacity:1; pointer-events:none; z-index:-2;
+  background:var(--cafe-atmosphere-photo,none) center/cover no-repeat;
+  filter:var(--cafe-photo-blur);
+}
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage::after,
+:root[data-appearance][data-cafe-photo-active="true"] body:has(.po-header)::after {
+  content:""!important; display:block!important; position:absolute; inset:0;
+  width:auto;height:auto;opacity:1;pointer-events:none;z-index:-1;
+  background:var(--cafe-photo-veil);
+}
+:root[data-cafe-photo-active="true"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
+  background:var(--cafe-atmosphere-photo,none) center/cover no-repeat;
+}
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .customizable-layout > .layout-panel > .focus-session-box {
+  padding:clamp(12px,2vw,22px)!important;
+  background:color-mix(in srgb,var(--ui-bg) 90%,transparent)!important;
+  border-radius:22px!important;
+  box-shadow:0 0 20px 5px color-mix(in srgb,var(--ui-bg) 32%,transparent)!important;
+}
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .customizable-layout .drink-progress-title,
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .sign-wood,
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .pomo-session-indicator {
+  background:var(--ui-surface)!important; color:var(--ui-ink)!important;
+  border-radius:10px; padding:5px 10px;
+}
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .sign-wood { padding:10px 16px; }
+:root[data-appearance][data-cafe-photo-active="true"] #timerPage:not(.session-calm) .timer-layout-toolbar {
+  background:var(--ui-bg)!important;
+}
+:root[data-appearance][data-cafe-photo-active="true"] body:has(.po-header) :is(.po-header,.po-pct,.po-sync-status) {
+  background:var(--ui-surface); border-radius:9px;
+}
+
+@media(forced-colors:active) {
+  :root[data-appearance][data-cafe-photo-active="true"] :is(#timerPage,body:has(.po-header))::before,
+  :root[data-appearance][data-cafe-photo-active="true"] :is(#timerPage,body:has(.po-header))::after {
+    display:none!important;
+  }
+  :root[data-appearance][data-cafe-photo-active="true"] :is(#timerPage,#timerPage.brew-spotlight-theme,body:has(.po-header)),
+  :root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .customizable-layout > .layout-panel > .focus-session-box {
+    background:Canvas!important; color:CanvasText!important;box-shadow:none!important;
+  }
+}
+@media(forced-colors:active) {
+  :root[data-cafe-photo-active="true"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
+    background:Canvas!important;border-color:CanvasText;
+  }
 }

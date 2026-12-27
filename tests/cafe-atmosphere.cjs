@@ -1,7 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const code=fs.readFileSync('src/cafe/script-cafe-atmosphere.js','utf8');
 const KEY='letsfocus_cafe_atmosphere_v1';
-const modes=['classic','rainy','morning','midnight','snowy'];
+const originals=['classic','rainy','morning','midnight','snowy'];
+const worlds=['lantern-library','starlit-cafe','enchanted-greenhouse','sky-islands','moonlit-city'];
+const modes=[...originals,...worlds];
+const clarityKey='letsfocus_cafe_clarity_v1';
 
 function harness({initial=null,owner=true,failRead=false,failWrite=false}={}){
   const values=new Map(initial===null?[]:[[KEY,initial]]),writes=[],events={},windowEvents={};
@@ -13,7 +16,7 @@ function harness({initial=null,owner=true,failRead=false,failWrite=false}={}){
   let tour=false;
   const doc={
     documentElement:{dataset:{appearance:'dark'}},
-    querySelectorAll:selector=>selector.includes('select')?[select]:selector.includes('description')?[description]:[status],
+    querySelectorAll:selector=>selector.includes('select')?[select]:selector.includes('description')?[description]:selector.includes('status')?[status]:[],
     getElementById:id=>id==='sessionMenuDialog'?{hasAttribute:()=>tour}:null,
     addEventListener:(name,fn)=>events[name]=fn
   };
@@ -40,7 +43,7 @@ for(const initial of [null,'invalid',...modes]){
   assert.equal(h.select.handlers.length,1,'one listener across ready/interactive');
 }
 const h=harness();h.boot();
-for(const mode of modes.slice(1)){
+for(const mode of originals.slice(1)){
   h.change(mode);
   assert.equal(h.api.getPreference(),mode);
   assert.equal(h.root.dataset.cafeAtmosphere,mode);
@@ -64,13 +67,21 @@ h.windowEvents.pageshow({persisted:true});assert.equal(h.select.value,'morning')
 h.failWrite(true);h.change('midnight');assert.equal(h.select.value,'midnight');assert.match(h.status.textContent,/this visit/);
 const blocked=harness({failRead:true,failWrite:true});assert.equal(blocked.root.dataset.cafeAtmosphere,'classic');
 assert.equal(blocked.api.setPreference('snowy'),true);assert.equal(blocked.api.getPreference(),'snowy');
-console.log('Café atmosphere: read-only first paint, 5 valid choices, persistence, appearance/pins/timer isolation, storage events, writer/tour guards, storage failure verified.');
+for(const world of worlds){assert.equal(h.api.normalize(world),world);}
+assert.equal(h.api.setPreference('custom'),false,'must upload a photo before selecting it');
+const clarity=harness();clarity.boot();assert.equal(clarity.api.getClarity(),'soft');
+assert.equal(clarity.api.setClarity('clear'),true);assert.equal(clarity.root.dataset.cafeClarity,'clear');
+assert.deepEqual(clarity.writes.at(-1),[clarityKey,'clear']);clarity.setTour(true);
+assert.equal(clarity.api.setClarity('soft'),false);clarity.setTour(false);clarity.setOwner(false);
+assert.equal(clarity.api.setClarity('soft'),false);clarity.setOwner(true);clarity.values.set(clarityKey,'soft');
+clarity.windowEvents.storage({key:clarityKey});assert.equal(clarity.api.getClarity(),'soft');
+console.log('Café atmosphere: read-only first paint, 10 built-in choices and photo opt-in, clarity, persistence, appearance/pins/timer isolation, storage events, writer/tour guards, storage failure verified.');
 
 const src=fs.readFileSync('index.html','utf8');
 assert(src.indexOf('src/cafe/script-cafe-atmosphere.js')<src.indexOf('src/ui/styles-main.css'));
 assert(src.indexOf('src/cafe/styles-cafe-atmosphere.css')>src.indexOf('src/cafe/styles-barista-window.css'));
 const selectMarkup=src.match(/<select id="timerAtmosphereSelect"[^>]*>(.*?)<\/select>/s)[1];
-assert.deepEqual([...selectMarkup.matchAll(/value="([^"]+)"/g)].map(m=>m[1]),modes);
+assert.deepEqual([...selectMarkup.matchAll(/value="([^"]+)"/g)].map(m=>m[1]),[...modes,'custom']);
 assert.match(src,/<label for="timerAtmosphereSelect">Café atmosphere<\/label>/);
 const layout=fs.readFileSync('src/focus/script-timer-layout.js','utf8');
 assert.match(layout,/getElementById\('timerAtmosphereControl'\);if\(atmosphere\)bar\.append\(atmosphere\)/);
@@ -83,7 +94,7 @@ assert.match(css,/--cafe-atmosphere-bg:var\(--cafe-hero\)/,'default stays exactl
 assert.doesNotMatch(css,/animation:|@keyframes|transition:|background-attachment:\s*fixed|backdrop-filter/,'no added animation or scroll repaint tricks');
 assert.doesNotMatch(code,/requestAnimationFrame|setInterval|setTimeout|Audio\(/,'no animation/timer/audio loop');
 let bytes=0;
-for(const mood of modes.slice(1)){
+for(const mood of originals.slice(1)){
   assert(css.includes(`[data-cafe-atmosphere="${mood}"]`));
   assert(css.includes(`[data-appearance="dark"][data-cafe-atmosphere="${mood}"]`));
   const path=`assets/cafe-atmospheres/${mood}.svg`;
@@ -95,5 +106,9 @@ for(const mood of modes.slice(1)){
   bytes+=Buffer.byteLength(svg);
 }
 assert.match(css,/--cafe-photo-veil:/,'photo backdrop preserves text contrast');
+assert.match(css,/--cafe-photo-blur:blur\(12px\)/);
+assert.match(css,/--cafe-photo-blur:none/);
+assert.match(css,/#timerPage::before/,'blur layer is isolated from timer and cup');
+for(const world of worlds)assert(css.includes(`assets/cafe-atmospheres/${world}.webp`));
 assert(bytes<15000,'entire original asset set is under 15 KB');
 console.log(`Café atmosphere assets: ${bytes} bytes across four local static SVGs; responsive style and menu/toolbar entry points verified.`);
