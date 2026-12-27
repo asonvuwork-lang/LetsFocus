@@ -123,6 +123,10 @@ const GsapDrinkCraft=(()=>{
     if(['pour','layer','brew','mix','foam'].includes(s.action)){[.18,.27,.54,.79,.92].forEach(add);}
     const solids=['ice','pearls'].includes(s.action)||s.id==='affogato'&&s.action==='layer'&&/gelato/i.test(s.ingredient);
     if(solids){
+      // Include the first launch and final landing, not only the intermediate
+      // deposit edges. Otherwise the last keyed flight can freeze at its
+      // last sampled midair pose before its visibility switches to settled.
+      event(.17);event(.86);
       const count=s.action==='pearls'?8:s.id==='aurora_brew'?1:s.id==='affogato'||s.profile.rarity==='rare'||s.profile.rarity==='epic'||s.profile.rarity==='legendary'?2:4;
       for(let i=1;i<count;i++)event(.17+.69*inverseSmooth(i/count));
       for(let i=0;i<count;i++)add(.17+.69*inverseSmooth((i+.5)/count));
