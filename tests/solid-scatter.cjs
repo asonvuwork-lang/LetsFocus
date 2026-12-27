@@ -6,8 +6,8 @@ const number=/[-+]?[\d.]+/g;
 const parseTransform=s=>s.match(number).map(Number);
 const deposits=(svg,kind)=>[...svg.matchAll(/<g data-deposited-solid="([^"]+)"[^>]*>(?:<g data-ice-facet="true" transform="scale\(([^)]+)\)"|<circle data-material="tapioca" r="([^"]+)")/g)].filter(m=>m[1]===kind).map(m=>{
  const tag=m[0].split('>')[0], [x,y,angle]=parseTransform(attr(tag,'transform'));
- return {id:Number(attr(tag,'data-solid-index')),x,y,angle,radius:Number(m[2]?Number(m[2])*10.4:m[3]),opacity:Number(attr(tag,'opacity'))};
-});
+ return {id:Number(attr(tag,'data-solid-index')),x,y,angle,radius:Number(m[2]?Number(m[2])*10.4:m[3]),opacity:Number(attr(tag,'opacity')),z:Number(attr(tag,'data-solid-depth'))};
+}).sort((a,b)=>a.id-b.id);
 const flight=svg=>svg.match(/<g data-solid-in-flight="true"[^>]*>/)?.[0];
 const vessel=svg=>parseTransform(attr(svg.match(/<g data-object="serving-vessel"[^>]*>/)[0],'transform'));
 const stages=(p,tier)=>tier==='house'?p.stages:p.variants[tier]?.stages;
@@ -27,18 +27,24 @@ for(const p of Object.values(profiles)){
    assert.deepEqual(final.map(x=>x.id),final.map((_,i)=>i),'stable deposited IDs');
    const keys=p.id+'|'+kind,prior=finalVariants.get(keys);
    if(prior)assert.deepEqual(final,prior,'same recipe positions across owned tiers');else finalVariants.set(keys,final);
-   if(kind==='pearls')assert.equal(final.length,8);
+   if(kind==='pearls'){
+     assert.equal(final.length,8);
+     assert(new Set(final.map(piece=>piece.radius)).size>=5,'depth varies apparent pearl size');
+     const painted=[...render(p,tier,100).matchAll(/data-deposited-solid="pearls"[^>]* data-solid-depth="([^"]+)"/g)].map(m=>Number(m[1]));
+     assert(painted.every((z,i)=>i===0||z<=painted[i-1]),'rear pearls painted before the front of the curved base');
+   }
    if(kind==='ice')assert.equal(final.length,profileIceCount(p));
    if(final.length>=4)assert(new Set(final.map(x=>Math.round(x.y))).size>=3,'irregular vertical offsets instead of rows');
    const depth=p.vessel==='tall'?123:84,r=p.vessel==='tall'?41:42;
    for(const piece of final){
     assert(Math.abs(piece.x)+piece.radius<=r*.76+1e-6,'within conservative vessel interior');
-    assert(piece.y-piece.radius>=1.97&&piece.y+piece.radius<=depth-5.7,'no rim/floor overflow');
+    assert(piece.y-piece.radius>=1.97&&piece.y+piece.radius<=depth-(kind==='pearls'?4.25:5.7),'no rim/floor overflow');
     if(kind==='pearls')assert(piece.y>depth-42,'pearls settle in bottom area');
    }
    for(let i=0;i<final.length;i++)for(let j=0;j<i;j++){
     const a=final[i],b=final[j];
-    assert(Math.hypot(a.x-b.x,a.y-b.y)>=a.radius+b.radius-.75,'packed solid collision');
+    const overlap=kind==='pearls'?Math.min(a.radius,b.radius)*.34+.05:.75;
+    assert(Math.hypot(a.x-b.x,a.y-b.y)>=a.radius+b.radius-overlap,'bounded projected overlap, not intersecting solids');
    }
    seen.set(keys,final);
    let previous=[];

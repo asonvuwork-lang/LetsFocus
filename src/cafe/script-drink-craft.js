@@ -372,26 +372,34 @@ const DrinkCraft=(()=>{
     // already-deposited dense pearls rather than intersect their pile.
     const support=ice&&s.profile.stages.some(step=>step.action==='pearls')?baseSolidPack(s,'pearls'):[];
     const innerHalf=r*(g===shapes.tall||g===shapes.glass?.75:.66)-1.5;
+    const clusterX=ice?0:mix(-r*.18,r*.18,random());
     for(let i=0;i<solidCount(s,kind);i++){
-      const size=ice?(quiet?(s.id==='aurora_brew'?.86:.98):1)*mix(.85,1.03,random()):mix(4.7,5.55,random());
+      // Pearls occupy different depths of the curved glass base. Rear
+      // pearls project higher and slightly smaller than those at the front.
+      const z=ice?0:i===0?mix(.03,.2,random()):random();
+      const size=ice?(quiet?(s.id==='aurora_brew'?.86:.98):1)*mix(.85,1.03,random()):mix(4.7,5.7,random())*mix(1,.83,z);
       const radius=ice?size*10.4:size;
-      const limit=Math.max(2,innerHalf-radius),angle=ice?mix(-55,55,random()):mix(-15,15,random()),depthOffset=ice?0:mix(0,4.2,random());
+      const limit=Math.max(2,innerHalf-radius),angle=ice?mix(-55,55,random()):mix(-15,15,random()),
+        depthOffset=ice?0:mix(.5,9.5,z);
       let best=null;
       // The best of bounded, reproducible trial x positions settles against
       // the floor or the nearest lower solids. A small seeded score jitter
       // avoids unnaturally even spacing on a nearly flat bottom.
       for(let k=0;k<48;k++){
         const x=mix(-limit,limit,random());
-        const floor=h-6-(Math.abs(x)/limit)**2*2.6-radius-depthOffset;
+        const floor=h-(ice?6:4)-(Math.abs(x)/limit)**2*2.6-radius-depthOffset;
         let y=floor;
         for(const other of [...support,...pack]){
-          const gap=radius+other.radius-(ice?.55:.18),dx=Math.abs(x-other.x);
+          // Front/rear pearls can overlap slightly in projection, even
+          // though they remain separate physical spheres in the cup.
+          const overlap=ice?.55:Math.min(radius,other.radius)*.34;
+          const gap=radius+other.radius-overlap,dx=Math.abs(x-other.x);
           if(dx<gap)y=Math.min(y,other.y-Math.sqrt(Math.max(0,gap*gap-dx*dx)));
         }
-        const score=y-random()*(ice?4.2:2.6);
+        const score=y-random()*(ice?4.2:3.6)-(ice?0:Math.abs(x-clusterX)*.20);
         if(!best||score>best.score)best={x,y,score};
       }
-      pack.push(Object.freeze({x:best.x,y:best.y,size,radius,angle}));
+      pack.push(Object.freeze({x:best.x,y:best.y,size,radius,angle,z}));
     }
     const frozen=Object.freeze(pack);
     solidPacks.set(key,frozen);
@@ -414,7 +422,7 @@ const DrinkCraft=(()=>{
   function solidArt(n,kind,v,settled=false){
     if(kind==='ice')return iceFacet(n,v.size);
     const r=v.size;
-    return `<circle${settled?' data-material="tapioca"':''} r="${fmt(r)}" fill="url(#${n}_pearl)" stroke="#412b22" stroke-width=".35"/><ellipse cx="${fmt(-r*.29)}" cy="${fmt(-r*.37)}" rx="${fmt(r*.24)}" ry="${fmt(r*.125)}" fill="#f2d4ad" opacity=".45"/>`;
+    return `<circle${settled?' data-material="tapioca"':''} r="${fmt(r)}" fill="url(#${n}_pearl)" stroke="#412b22" stroke-width=".35"/><ellipse cx="${fmt(-r*.29)}" cy="${fmt(-r*.37)}" rx="${fmt(r*.24)}" ry="${fmt(r*.125)}" fill="#f2d4ad" opacity="${fmt(.45*(1-.3*(v.z||0)))}"/>`;
   }
   function solidOpacity(s,kind,liquid){
     if(kind==='pearls')return 1;
@@ -514,9 +522,13 @@ const DrinkCraft=(()=>{
     for(const [kind,amount] of [['ice',ice?iceAmount:0],['pearls',pearls?pearlsAmount:0]]){
       if(amount<=0)continue;
       const layout=solidLayout(s,kind,liquid),count=Math.floor(amount*layout.length+1e-8),opacity=solidOpacity(s,kind,liquid);
-      for(let i=0;i<count;i++){
-        const v=layout[i],quiet=kind==='ice'&&clean?' data-quiet-ice="true"':'';
-        content+=`<g data-deposited-solid="${kind}" data-solid-index="${i}" data-craft-key="settled-${kind}-${i}"${quiet} transform="translate(${fmt(v.x)} ${fmt(v.y)}) rotate(${fmt(v.angle)})" opacity="${fmt(opacity)}">${solidArt(n,kind,v,true)}</g>`;
+      const items=layout.slice(0,count).map((v,i)=>({v,i}));
+      // Painter's order follows depth, not arrival; retained keys preserve
+      // each piece's identity even when a later front pearl covers it.
+      if(kind==='pearls')items.sort((a,b)=>b.v.z-a.v.z);
+      for(const {v,i} of items){
+        const quiet=kind==='ice'&&clean?' data-quiet-ice="true"':'';
+        content+=`<g data-deposited-solid="${kind}" data-solid-index="${i}" data-craft-key="settled-${kind}-${i}"${quiet} data-solid-depth="${fmt(v.z||0)}" transform="translate(${fmt(v.x)} ${fmt(v.y)}) rotate(${fmt(v.angle)})" opacity="${fmt(opacity)}">${solidArt(n,kind,v,true)}</g>`;
       }
     }
     if(cake&&liquid>.5)content+=`<path d="M-60 ${fmt(h*.42)} Q0 ${fmt(h*.49)} 60 ${fmt(h*.42)} M-60 ${fmt(h*.69)} Q0 ${fmt(h*.76)} 60 ${fmt(h*.69)}" stroke="${colors.foam}" stroke-width="5" fill="none"/>`;
