@@ -95,8 +95,133 @@ const CategoriesModule = (function () {
   }
 
   function save(cats) {
+    requireWriter();
+    if (hasPendingRename()) throw Error('Finish saving the pending category rename first.');
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cats));
     document.dispatchEvent(new CustomEvent('letsfocus:datasave', { detail: { key: STORAGE_KEY } }));
+  }
+
+  // Category names are the persisted association in existing goals. Preserve that
+  // schema and record only the old/new category identity, not a second copy of
+  // all goals. A single-writer replay changes matching associations idempotently.
+  const RENAME_KEY = 'letsfocus_pending_category_rename_v1';
+  const nameKey = value => typeof value === 'string' ? value.toLowerCase() : null;
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  function requireWriter() {
+    if (typeof TabGuardModule !== 'undefined' && !TabGuardModule.canWrite())
+      throw Error('Editing access was lost. Reload before saving your category.');
+  }
+  function hasPendingRename() {
+    try { return localStorage.getItem(RENAME_KEY) !== null; } catch (_) { return true; }
+  }
+  function readRename() {
+    const raw = localStorage.getItem(RENAME_KEY);
+    if (raw === null) return null;
+    const entry = JSON.parse(raw);
+    const valid = c => c && !Array.isArray(c) &&
+      (typeof c.id === 'string' || Number.isFinite(c.id)) &&
+      typeof c.name === 'string' && !!c.name.trim();
+    if (entry?.version !== 1 || !valid(entry.before) || !valid(entry.after) ||
+        entry.before.id !== entry.after.id || entry.before.name === entry.after.name)
+      throw Error('The saved category rename cannot be read.');
+    return entry;
+  }
+  function loadRenameCategories() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return JSON.parse(JSON.stringify(DEFAULTS));
+    const cats = JSON.parse(raw);
+    if (!Array.isArray(cats) || cats.some(c=>!c || typeof c.name!=='string'))
+      throw Error('The saved categories cannot be read safely.');
+    return cats;
+  }
+  function checkedCategory(cats, before, after) {
+    const candidates = cats.filter(c => c.id === before.id);
+    if (candidates.length !== 1 ||
+        (!same(candidates[0],before) && !same(candidates[0],after)))
+      throw Error('The category changed since editing began. Reopen the editor before saving.');
+    if (cats.some(c => c.id !== before.id && nameKey(c.name) === nameKey(before.name)))
+      throw Error('Another category has the original name. No goal associations were changed because they are ambiguous.');
+    if (cats.some(c => c.id !== before.id && nameKey(c.name) === nameKey(after.name)))
+      throw Error('That category name is already in use.');
+    return candidates[0];
+  }
+  function replayRename() {
+    requireWriter();
+    const entry = readRename();
+    if (!entry) return null;
+    const {before,after} = entry;
+    // Re-read durable records, never replace them with a stale editor snapshot.
+    const cats = loadRenameCategories();
+    const current = checkedCategory(cats,before,after);
+    const oldName = nameKey(before.name);
+    let changed = false;
+    function updateGoal(goal) {
+      if (!goal || typeof goal !== 'object' || Array.isArray(goal))
+        throw Error('The saved goals cannot be read safely.');
+      if (nameKey(goal.category) === oldName && goal.category !== after.name) { goal.category = after.name; changed = true; }
+      if (Array.isArray(goal.subgoals)) goal.subgoals.forEach(updateGoal);
+    }
+    const raw = localStorage.getItem('goals');
+    if (raw !== null) {
+      const goals = JSON.parse(raw);
+      if (!Array.isArray(goals)) throw Error('The saved goals cannot be read safely.');
+      goals.forEach(updateGoal);
+      if (changed) {
+        requireWriter(); localStorage.setItem('goals',JSON.stringify(goals));
+      }
+    }
+    // The early deadline shift is also a live category-name selection. Keep
+    // the user's selection intact without rewriting history or deadlines.
+    const shiftRaw = localStorage.getItem('letsfocus_early_shift');
+    if (shiftRaw !== null) {
+      let shift;
+      try { shift = JSON.parse(shiftRaw); } catch (_) {}
+      if (Array.isArray(shift?.categories) && shift.categories.some(c=>nameKey(c)===oldName && c!==after.name)) {
+        shift.categories = shift.categories.map(c=>nameKey(c)===oldName?after.name:c);
+        requireWriter(); localStorage.setItem('letsfocus_early_shift',JSON.stringify(shift));
+      }
+    }
+    if (!same(current,after)) {
+      requireWriter();
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(cats.map(c=>c.id===before.id?after:c)));
+    }
+    requireWriter(); localStorage.removeItem(RENAME_KEY);
+    if (hasPendingRename()) throw Error('Could not finalize the saved category rename.');
+    return entry;
+  }
+  function blockRename(error) {
+    if (typeof TabGuardModule !== 'undefined') TabGuardModule.block(
+      'Your category rename is waiting to be saved. '+(error?.message||'Check browser storage.')+
+      ' Reload to finish it before changing any study data.');
+  }
+  function saveExistingCategory(existing, changes) {
+    requireWriter();
+    if (hasPendingRename()) throw Error('Finish saving the pending category rename first.');
+    const cats = loadRenameCategories();
+    const updated = {...existing,...changes,id:existing.id};
+    if (existing.name === updated.name) {
+      if (cats.filter(c=>c.id===existing.id).length !== 1 ||
+          !cats.some(c=>same(c,existing))) throw Error('Reopen the editor; this category changed.');
+      save(cats.map(c=>c.id===existing.id?updated:c)); return null;
+    }
+    checkedCategory(cats,existing,existing);
+    if (cats.some(c=>c.id!==existing.id&&nameKey(c.name)===nameKey(updated.name)))
+      throw Error('That category name is already in use.');
+    if ((typeof CompletionJournalModule !== 'undefined' && CompletionJournalModule.hasPending()) ||
+        (typeof GoalsModule !== 'undefined' && (!GoalsModule.canMutate() || GoalsModule.hasUncommittedGoalReward())) ||
+        (typeof MainControlsModule !== 'undefined' && MainControlsModule.hasPendingUndo?.()) ||
+        (typeof TimerModule !== 'undefined' && (TimerModule.hasActiveSession?.() || TimerModule.getPendingSession?.() || TimerModule.hasPendingCompletion?.())))
+      throw Error('Finish or discard any saved session, and finish any pending goal action before renaming.');
+    const entry = {version:1,before:existing,after:updated};
+    // No live record changes before the durable intent succeeds.
+    requireWriter(); localStorage.setItem(RENAME_KEY,JSON.stringify(entry));
+    let result;
+    try { result = replayRename(); }
+    catch (error) { blockRename(error); throw error; }
+    if (typeof GoalsModule !== 'undefined') GoalsModule.onCategoryRenamed(existing.name,updated.name);
+    for (const key of ['goals',STORAGE_KEY])
+      document.dispatchEvent(new CustomEvent('letsfocus:datasave',{detail:{key}}));
+    return result;
   }
 
   function getAll() { return load(); }
@@ -361,7 +486,13 @@ const CategoriesModule = (function () {
       const updated = isNew
         ? [...cats, { id: current.id, name, color: chosenColor, drink: chosenDrink, stage: chosenStage }]
         : cats.map(c => c.id === current.id ? { ...c, name, color: chosenColor, drink: chosenDrink, stage: chosenStage } : c);
-      save(updated);
+      try {
+        if (isNew) save(updated);
+        else saveExistingCategory(current,{name,color:chosenColor,drink:chosenDrink,stage:chosenStage});
+      } catch (error) {
+        if (!hasPendingRename()) showCustomAlert(error.message || 'Could not save category. Check browser storage.');
+        return;
+      }
       closeEditor();
       renderTab();
       document.getElementById('catAddBtn')?.focus();
@@ -396,5 +527,5 @@ const CategoriesModule = (function () {
     });
   }
 
-  return { init, getAll, getByName, getColor, getDrink, isDrinkAvailable, getStage, renderTab, injectCategoryStyles, DRINKS, ALL_DRINKS };
+  return { init, getAll, getByName, getColor, getDrink, isDrinkAvailable, getStage, renderTab, injectCategoryStyles, hasPendingRename, replayRename, blockRename, DRINKS, ALL_DRINKS };
 })();

@@ -214,7 +214,7 @@ const CloudSaveModule = (() => {
   }
   function rawRecoveryArchive(){
     const saved={};
-    for(const key of [pendingRecoveryKey,recoveryKey,quarantinePrefix,archivePrefix,'letsfocus_pending_completion_v1','letsfocus_session_recovery_v1','letsfocus_codes_redeemed']){
+    for(const key of [pendingRecoveryKey,recoveryKey,quarantinePrefix,archivePrefix,'letsfocus_pending_completion_v1','letsfocus_pending_category_rename_v1','letsfocus_session_recovery_v1','letsfocus_codes_redeemed']){
       const value=localStorage.getItem(key);if(value!==null)saved[key]=value;
     }
     for(let i=0;i<localStorage.length;i++){

@@ -24,6 +24,7 @@ const GoalsModule = (function() {
   function canMutate() {
     if (typeof TabGuardModule !== 'undefined' && !TabGuardModule.canWrite()) return false;
     if(typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending())return false;
+    if(typeof CategoriesModule!=='undefined'&&CategoriesModule.hasPendingRename?.())return false;
     try {
       if (snapshotValid && localStorage.getItem('goals') === lastSavedGoals) return true;
     } catch (_) {}
@@ -168,6 +169,17 @@ const GoalsModule = (function() {
   }
   function refreshRecurringGoals(){
     if(checkRecurringGoals()){renderGoals();updateMainProgress();renderDeadlinesTab();}
+  }
+
+  function onCategoryRenamed(oldName,newName) {
+    reloadSnapshot();
+    const rename = value => typeof value === 'string' && value.toLowerCase() === oldName.toLowerCase() ? newName : value;
+    selectedCategory = rename(selectedCategory);
+    activeFilters = [...new Set(activeFilters.map(rename))];
+    renderPickCategories(); renderFilterCategories(); renderGoals();
+    renderDeadlinesTab(); updateMainProgress();
+    if (typeof DrinkModule !== 'undefined') DrinkModule.renderBillBoard();
+    if (typeof CategoriesModule !== 'undefined') CategoriesModule.injectCategoryStyles();
   }
 
   function onCategoryDeleted(catName) {
@@ -1784,6 +1796,6 @@ const GoalsModule = (function() {
 
   return { init, renderGoals, updateMainProgress, getGoals, getCompletionRate,
            completeGoalByIndex, setGoalCompleted, setSubgoalCompleted, renderDeadlinesTab, addGoalProgrammatic,
-           onCategoryDeleted, renderPickCategories, renderFilterCategories,
+           onCategoryDeleted, onCategoryRenamed, renderPickCategories, renderFilterCategories,
            applyPriorityOutlinesToBoard, reloadSnapshot, canMutate, prepareTimerGoal,validateTimerGoal,applyTimerGoalOnce,hasUncommittedGoalReward,resumePendingGoalRewards };
 })();

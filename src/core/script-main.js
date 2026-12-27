@@ -383,6 +383,7 @@ document.addEventListener('letsfocus:ready', function() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function backupBlocksRestore(includeTimer=true){
+    if(typeof CategoriesModule!=='undefined'&&CategoriesModule.hasPendingRename?.())return 'Finish saving the pending category rename before changing or exporting study data.';
     if((typeof CompletionJournalModule!=='undefined'&&CompletionJournalModule.hasPending())||(typeof TimerModule!=='undefined'&&TimerModule.hasPendingCompletion?.()))return 'Save the pending focus completion before changing or exporting study data.';
     if(typeof MainControlsModule!=='undefined'&&MainControlsModule.hasPendingUndo?.())return 'Wait for the pending goal action to finish or choose Undo before using backups.';
     if(typeof GoalsModule!=='undefined'&&GoalsModule.hasUncommittedGoalReward?.())return 'Save the pending goal reward before using backups.';
@@ -494,6 +495,13 @@ document.addEventListener('letsfocus:ready', function() {
     CompletionJournalModule.showBlocked(error.message||'Your saved focus progress could not finish.',()=>location.reload());
     return;
   }
+  // Replay category associations after previous completion and manual goal
+  // rewards, before any interactive view reads or edits its goal snapshot.
+  try {
+    if (CategoriesModule.hasPendingRename()) {
+      CategoriesModule.replayRename(); GoalsModule.reloadSnapshot();
+    }
+  } catch (error) { CategoriesModule.blockRename(error); return; }
   // Initialize auxiliary controls only once safe, writable guest startup is confirmed.
   migrateOldTourKey();
   document.dispatchEvent(new Event('letsfocus:interactive'));
