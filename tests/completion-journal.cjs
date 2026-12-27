@@ -112,3 +112,60 @@ cc.goals.setGoalCompleted('g1',true);cc.goals.setGoalCompleted('g2',true);cc.con
 assert(consecutive.data('goals').every(goal=>goal.completed&&goal.completionRewarded),'committing previous Undo preserves the next goal reference');
 assert.equal(consecutive.data('letsfocus_stats').goalsCompleted,2);assert.equal(consecutive.data('letsfocus_xp').goalsCompleted,2);
 console.log('Consecutive checkbox actions preserve live goal identity during the previous reward commit.');
+
+// Board subtask transitions share the same zero-focus durable goal reward.
+// Partial checklist edits never grant rewards; reopening preserves other tasks.
+function twoTasks(){
+  const f=fixture(true),list=f.data('goals');
+  list[0].subgoals.push({id:'s2',text:'Notes',completed:false});
+  f.storage.set('goals',JSON.stringify(list));
+  f.selected.subgoals=[{id:'s1',text:'Chapter',done:false,initialDone:false},{id:'s2',text:'Notes',done:false,initialDone:false}];
+  return f;
+}
+const board=twoTasks(),bs=board.boot();
+bs.goals.setSubgoalCompleted('g1','s1',true);bs.controls.commitUndo();
+assert.deepEqual(board.data('goals')[0].subgoals.map(s=>s.completed),[true,false]);
+assert.equal(board.data('goals')[0].completed,false);assert(!board.storage.has('letsfocus_xp'));
+bs.goals.setSubgoalCompleted('g1','s2',true);
+assert(board.data('goals')[0].pendingGoalRewardId);assert(!board.storage.has('letsfocus_xp'));
+board.undo();assert.deepEqual(board.data('goals')[0].subgoals.map(s=>s.completed),[true,false]);assert.equal(board.data('goals')[0].pendingGoalRewardId,undefined);
+bs.goals.setSubgoalCompleted('g1','s2',true);
+const reload=board.boot();reload.goals.resumePendingGoalRewards();
+assert.equal(board.data('letsfocus_stats').goalsCompleted,1);assert.equal(board.data('letsfocus_xp').goalsCompleted,1);assert.equal(board.data('letsfocus_shop').bean_balance,35);
+reload.goals.setSubgoalCompleted('g1','s1',false);reload.controls.commitUndo();
+assert.deepEqual(board.data('goals')[0].subgoals.map(s=>s.completed),[false,true]);assert.equal(board.data('goals')[0].completed,false);
+reload.goals.setSubgoalCompleted('g1','s1',true);reload.controls.commitUndo();
+assert.equal(board.data('letsfocus_stats').goalsCompleted,1);assert.equal(board.data('letsfocus_xp').goalsCompleted,1);assert.equal(board.data('letsfocus_shop').bean_balance,35);
+
+// Natural timer finish + reboot retry after the partial goal write fails.
+// Recovery keeps selected checkboxes and baseline until the journal is durably sealed.
+const partial=twoTasks(),pt=partial.boot();
+partial.selected.subgoals[0].done=true;
+pt.timer.set(120,'session_partial');pt.timer.saveRecovery();
+assert.equal(partial.data(RECOVERY).selectedGoal.subgoals[0].done,true);
+assert.equal(partial.data(RECOVERY).selectedGoal.subgoals[0].initialDone,false);
+partial.setFail('goals');pt.timer.showTimerEndModal();
+assert(partial.blocked());assert(!partial.shown());assert.equal(partial.data(KEY).goal.mode,'partial');assert.equal(partial.data(KEY).goal.award,false);
+partial.unblock();const pr=partial.boot();const result=pr.journal.applyPending();
+assertComplete(partial,false);
+assert.deepEqual(partial.data('goals')[0].subgoals.map(s=>s.completed),[true,false]);assert.equal(partial.data('goals')[0].completed,false);
+assert(!partial.data('letsfocus_stats').goalsCompleted);assert(!partial.data('letsfocus_xp').goalsCompleted);
+pr.journal.begin(result.entry);pr.journal.applyPending();assertComplete(partial,false);
+
+// On pause/resume, a newer board checkbox is not erased by an untouched
+// timer checkbox; deliberate unchecks are applied at natural completion.
+const merge=twoTasks(),mt=merge.boot();
+mt.timer.set(120,'session_merge');mt.timer.saveRecovery();
+mt.goals.setSubgoalCompleted('g1','s1',true);mt.controls.commitUndo();
+merge.selected.subgoals[1].done=true;
+mt.timer.showTimerEndModal();assertComplete(merge,true);assert(merge.shown().goalComplete);
+const uncheck=twoTasks(),ul=uncheck.data('goals');ul[0].subgoals[0].completed=true;uncheck.storage.set('goals',JSON.stringify(ul));
+uncheck.selected.subgoals[0].initialDone=true;uncheck.selected.subgoals[0].done=false;
+const ut=uncheck.boot();ut.timer.set(120,'session_uncheck');ut.timer.saveRecovery();ut.timer.showTimerEndModal();
+assertComplete(uncheck,false);assert.deepEqual(uncheck.data('goals')[0].subgoals.map(s=>s.completed),[false,false]);assert(!uncheck.shown().goalComplete);
+
+// A different subtask ID with identical text is not the original selected goal.
+const identity=twoTasks(),it=identity.boot();identity.selected.subgoals[0].id='replacement';identity.selected.subgoals[0].done=true;
+it.timer.set(120,'session_replaced_sub');it.timer.showTimerEndModal();assertComplete(identity,false);
+assert.deepEqual(identity.data('goals')[0].subgoals.map(s=>s.completed),[false,false]);
+console.log('Subgoal checklist: last-board-checkbox journal/Undo/reopen, natural partial progress, reload retry, paused board merge and stable identity without duplicate rewards.');

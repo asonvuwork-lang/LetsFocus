@@ -27,9 +27,9 @@ const CompletionJournalModule = (() => {
          !Array.isArray(goal.doneStates)||!goal.doneStates.every(v=>typeof v==='boolean')||!object(goal.rewardGoal))throw Error('The saved completion goal cannot be read.');
       const expected=JSON.parse(goal.expected),reward=goal.rewardGoal;
       const subs=expected?.subgoals||[];
-      const manual=goal.mode==='manual';
+      const manual=goal.mode==='manual',partial=goal.mode==='partial';
       if(!object(expected)||(!manual&&expected.completed)||(manual&&(!expected.completed||expected.pendingGoalRewardId!==entry.id||expected.pendingGoalRewardAt!==entry.completedAt||entry.focusedSeconds!==0||entry.cup!==null||entry.isFullPomodoro||!goal.award))||!text(expected.text)||!Array.isArray(subs)||
-         goal.award!==!expected.completionRewarded||goal.doneStates.length!==subs.length||
+         (goal.mode!==undefined&&!manual&&!partial)||(partial&&(!goal.doneStates.length||goal.doneStates.every(Boolean)))||goal.award!==(partial?false:!expected.completionRewarded)||goal.doneStates.length!==subs.length||
          reward.text!==expected.text||reward.category!==(expected.category||null)||reward.deadline!==(expected.deadline||null)||
          !Array.isArray(reward.subgoals)||reward.subgoals.length!==subs.length||
          reward.subgoals.some((sub,i)=>!object(sub)||sub.text!==subs[i].text||sub.completed!==goal.doneStates[i]))throw Error('The saved completion goal no longer matches its original snapshot.');

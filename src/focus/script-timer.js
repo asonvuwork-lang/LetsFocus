@@ -339,7 +339,7 @@ const TimerModule = (function() {
         document.querySelectorAll('.goal-picker-item').forEach(el => { el.classList.remove('selected'); el.setAttribute('aria-pressed','false'); });
         item.classList.add('selected');
         item.setAttribute('aria-pressed','true');
-        selectedGoal = { id: goal.id, index: i, text: goal.text, category: goal.category || null, recurring:goal.recurring||null, recurrencePeriod:goal.recurring==='daily'?goal.lastResetDate:goal.recurring==='weekly'?goal.lastResetWeek:null, subgoals: (goal.subgoals || []).map(s => ({ text: s.text || s, done: s.completed || false })) };
+        selectedGoal = { id: goal.id, index: i, text: goal.text, category: goal.category || null, recurring:goal.recurring||null, recurrencePeriod:goal.recurring==='daily'?goal.lastResetDate:goal.recurring==='weekly'?goal.lastResetWeek:null, subgoals: (goal.subgoals || []).map(s => ({ id:s.id, text: s.text || s, done:!!s.completed, initialDone:!!s.completed })) };
         if (nextBtn) nextBtn.disabled = false;
         const preview = document.getElementById('selectedGoalPreview');
         if (preview) preview.textContent = '🎯 ' + goal.text;
@@ -365,6 +365,7 @@ const TimerModule = (function() {
       item.className = 'focus-subgoal-item' + (sub.done ? ' done' : '');
       item.innerHTML = `<label class="focus-subgoal-label"><input type="checkbox" class="focus-subgoal-check" ${sub.done ? 'checked' : ''}><span>${escapeHTML(sub.text)}</span></label>`;
       item.querySelector('input').addEventListener('change', (e) => {
+        if(!canWrite()||completionPending()){e.target.checked=!!selectedGoal.subgoals[i].done;return;}
         selectedGoal.subgoals[i].done = e.target.checked;
         saveRecovery();
         item.classList.toggle('done', e.target.checked);
@@ -397,7 +398,7 @@ const TimerModule = (function() {
         if(existing){if(existing.id!==currentSessionId())throw Error('Another completion must finish before this timer can be saved.');completionDraft=existing;}
         else{
           const focusedSeconds=syncElapsedSeconds(),completedAt=Date.now();
-          const goal=wantsGoalComplete&&typeof GoalsModule!=='undefined'?GoalsModule.prepareTimerGoal(selectedGoal,completedAt):null;
+          const goal=typeof GoalsModule!=='undefined'?GoalsModule.prepareTimerGoal(selectedGoal,completedAt,wantsGoalComplete):null;
           const goalName=selectedGoal?.text||'',category=selectedGoal?.category||null;
           if(focusedSeconds<=0&&!goal){sessionStatsRecorded=true;completionBoundary=false;clearRecovery();return true;}
           const cup=focusedSeconds>0&&typeof DrinkShelfModule!=='undefined'?DrinkShelfModule.snapshotCup(focusedSeconds,goalName,category,completedAt):null;
@@ -414,7 +415,7 @@ const TimerModule = (function() {
       }
       CompletionJournalModule.begin(completionDraft);
       const result=CompletionJournalModule.applyPending();
-      sessionStatsRecorded=true;sessionBeansEarned=result.beanDelta;sessionOrderBonus=result.orderBonus||0;sessionRewardResult=result;recordedGoalCompleted=!!result.entry.goal;
+      sessionStatsRecorded=true;sessionBeansEarned=result.beanDelta;sessionOrderBonus=result.orderBonus||0;sessionRewardResult=result;recordedGoalCompleted=!!result.entry.goal&&result.entry.goal.mode!=='partial';
       completionDraft=null;completionBoundary=false;
       CompletionJournalModule.present(result);
       return true;
@@ -474,7 +475,7 @@ const TimerModule = (function() {
   function presentTimerEndModal(){
     if (typeof SessionCompletionModule !== 'undefined') {
       SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned, dailyOrderBonus:sessionOrderBonus, completionResult:sessionRewardResult,
-        goal: selectedGoal?.text || '', goalComplete: false, onFinish: hideTimerPage,
+        goal: selectedGoal?.text || '', goalComplete: recordedGoalCompleted, onFinish: hideTimerPage,
         onContinue: () => {
           const saved = loadTimerData();
           configHours = saved.hours ?? 0; configMinutes = saved.minutes ?? 25; configSeconds = saved.seconds ?? 0;
@@ -1301,7 +1302,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     const index=GoalsModule.getGoals().findIndex(g=>String(g.id)===String(id)&&!g.completed);
     if(index<0)return;
     const goal=GoalsModule.getGoals()[index];
-    selectedGoal={id:goal.id,index,text:goal.text,category:goal.category||null,recurring:goal.recurring||null,recurrencePeriod:goal.recurring==='daily'?goal.lastResetDate:goal.recurring==='weekly'?goal.lastResetWeek:null,subgoals:(goal.subgoals||[]).map(s=>({text:s.text||s,done:s.completed||false}))};
+    selectedGoal={id:goal.id,index,text:goal.text,category:goal.category||null,recurring:goal.recurring||null,recurrencePeriod:goal.recurring==='daily'?goal.lastResetDate:goal.recurring==='weekly'?goal.lastResetWeek:null,subgoals:(goal.subgoals||[]).map(s=>({id:s.id,text:s.text||s,done:!!s.completed,initialDone:!!s.completed}))};
     pomodoroMode=false;
     const configured=loadTimerData();if(!((configured.hours||0)*3600+(configured.minutes||0)*60+(configured.seconds||0)))saveTimerData(0,25,0);
     if(!showTimerPage())return;updatePomoIndicator();toggleTimer();document.dispatchEvent(new Event('letsfocus:sessionchange'));

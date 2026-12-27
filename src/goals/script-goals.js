@@ -272,12 +272,12 @@ const GoalsModule = (function() {
     }
     return results;
   }
-  function applyGoalCompletion(goal, checked, reversible=true) {
+  function applyGoalCompletion(goal, checked, reversible=true, doneStates=null) {
     if (!canMutate()) return;
     if(typeof MainControlsModule!=='undefined')MainControlsModule.commitUndo();
     if (!canMutate()) return;
     const previous={completed:goal.completed,subs:(goal.subgoals||[]).map(s=>s.completed),pendingId:goal.pendingGoalRewardId,pendingAt:goal.pendingGoalRewardAt};
-    goal.completed=checked;(goal.subgoals||[]).forEach(s=>s.completed=checked);
+    goal.completed=checked;(goal.subgoals||[]).forEach((s,i)=>s.completed=doneStates?.[i]??checked);
     const journaled=typeof CompletionJournalModule!=='undefined';
     if(journaled&&checked&&!previous.completed&&!goal.completionRewarded&&!goal.pendingGoalRewardId){
       // The pending award belongs to the same durable goal write as the
@@ -308,6 +308,28 @@ const GoalsModule = (function() {
       if(previous.pendingId===undefined)delete goal.pendingGoalRewardId;else goal.pendingGoalRewardId=previous.pendingId;
       if(previous.pendingAt===undefined)delete goal.pendingGoalRewardAt;else goal.pendingGoalRewardAt=previous.pendingAt;
     },award);
+  }
+
+  // A subgoal can reopen its parent without unchecking unrelated tasks.
+  // Last subgoal completion shares the same durable pending award and Undo
+  // as the parent checkbox, including reload/retry before Undo expires.
+  function setSubgoalCompleted(goalId,subgoalId,checked){
+    if(!canMutate())return false;
+    if(typeof MainControlsModule!=='undefined')MainControlsModule.commitUndo();
+    if(!canMutate())return false;
+    const goal=typeof goalId==='object'?goals.find(g=>g===goalId):goals.find(g=>String(g.id)===String(goalId));
+    const sub=typeof subgoalId==='object'?goal?.subgoals?.find(s=>s===subgoalId):goal?.subgoals?.find(s=>String(s.id)===String(subgoalId));
+    checked=!!checked;
+    if(!sub||!!sub.completed===checked)return false;
+    const states=goal.subgoals.map(s=>s===sub?checked:!!s.completed);
+    const complete=states.every(Boolean);
+    if(!!goal.completed!==complete)applyGoalCompletion(goal,complete,true,states);
+    else{
+      const previous=sub.completed;
+      sub.completed=checked;
+      offerUndo('Subgoal updated',()=>{if(goals.includes(goal)&&goal.subgoals.includes(sub))sub.completed=previous;});
+    }
+    refreshGoalViews();return true;
   }
 
   // ---- Rendering ----
@@ -520,11 +542,7 @@ const GoalsModule = (function() {
           const sChk = document.createElement('input'); sChk.type = 'checkbox'; sChk.className = 'goal-checkbox'; sChk.checked = sg.completed;
           sChk.setAttribute('aria-label',`Complete subgoal ${sg.text}`); sChk.dataset.control='sub-complete:'+sg.id;
           sChk.addEventListener('change', function() {
-            const previous={completed:goal.completed,sub:sg.completed};
-            offerUndo('Subgoal updated',()=>{if(goals.includes(goal)){goal.completed=previous.completed;sg.completed=previous.sub;}});
-            sg.completed = this.checked;
-            goal.completed = goal.subgoals.every(s => s.completed);
-            saveData(); updateMainProgress(); renderGoals(); renderDeadlinesTab();
+            if(!setSubgoalCompleted(goal,sg,this.checked))this.checked=!!sg.completed;
           });
           const sSpan = document.createElement('span'); sSpan.className = `goal-text ${sg.completed ? 'completed' : ''}`; sSpan.textContent = sg.text;
           const sDel = document.createElement('button'); sDel.className = 'delete-goal-btn'; sDel.innerHTML = '&times;';
@@ -1696,7 +1714,7 @@ const GoalsModule = (function() {
 
   // Timer completion uses a stable goal snapshot and the same durable journal
   // as the session rewards. A changed, deleted or ambiguous goal is not completed.
-  function prepareTimerGoal(selected,completedAt){
+  function prepareTimerGoal(selected,completedAt,wantsGoalComplete=true){
     if(!selected)return null;
     if(!canMutate())throw Error('Goal data changed. Reload before saving this completion.');
     const matches=goals.filter(goal=>!goal.completed&&(selected.id!=null?goal.id===selected.id:goal.text===selected.text));
@@ -1707,11 +1725,19 @@ const GoalsModule = (function() {
     // or week's new goal. Legacy recurring saves without a period only earn focus.
     if(recurrence?(selected.recurring!==recurrence||!selected.recurrencePeriod||selected.recurrencePeriod!==period):!!selected.recurring)return null;
     if(goal.pendingGoalRewardId)return null;
-    if(goal.text!==selected.text||subs.length!==selectedSubs.length||subs.some((sub,i)=>sub.text!==selectedSubs[i].text))return null;
-    const doneStates=selectedSubs.map(sub=>!!sub.done);
+    if(goal.text!==selected.text||subs.length!==selectedSubs.length||subs.some((sub,i)=>sub.text!==selectedSubs[i].text||(selectedSubs[i].id!=null&&sub.id!==selectedSubs[i].id)))return null;
+    // New recovery snapshots track the starting checkbox state. When the
+    // visitor edits the board while a timer is paused, untouched timer
+    // checkboxes retain those newer board values. Legacy snapshots can
+    // safely add a checked task, but cannot infer an intentional uncheck.
+    const doneStates=selectedSubs.map((sub,i)=>typeof sub.initialDone==='boolean'
+      ?(!!sub.done!==sub.initialDone?!!sub.done:!!subs[i].completed)
+      :wantsGoalComplete?!!sub.done:!!sub.done||!!subs[i].completed);
+    const complete=wantsGoalComplete||(subs.length>0&&doneStates.every(Boolean));
+    if(!complete&&!doneStates.some((done,i)=>done!==!!subs[i].completed))return null;
     const today=new Date(completedAt);today.setHours(0,0,0,0);
     const rewardGoal={text:goal.text,category:goal.category||null,deadline:goal.deadline||null,subgoals:subs.map((sub,i)=>({text:sub.text,completed:doneStates[i]}))};
-    return {expected:JSON.stringify(goal),award:!goal.completionRewarded,isLate:!!(goal.deadline&&new Date(goal.deadline+'T00:00:00')<today),doneStates,rewardGoal};
+    return {...(!complete?{mode:'partial'}:{}),expected:JSON.stringify(goal),award:complete&&!goal.completionRewarded,isLate:!!(goal.deadline&&new Date(goal.deadline+'T00:00:00')<today),doneStates,rewardGoal};
   }
   function findTimerGoal(entry){
     if(!entry.goal)return null;
@@ -1726,9 +1752,9 @@ const GoalsModule = (function() {
   function validateTimerGoal(entry){findTimerGoal(entry);}
   function applyTimerGoalOnce(entry){
     const match=findTimerGoal(entry);if(!match||match.alreadyApplied)return;
-    const {raw,current,goal}=match,index=current.indexOf(goal),manual=entry.goal.mode==='manual';
+    const {raw,current,goal}=match,index=current.indexOf(goal),manual=entry.goal.mode==='manual',partial=entry.goal.mode==='partial';
     const patch=(target,preserveChecks=false)=>{
-      if(!preserveChecks){target.completed=true;(target.subgoals||[]).forEach((sub,i)=>{sub.completed=entry.goal.doneStates[i]??true;});}
+      if(!preserveChecks){target.completed=!partial;(target.subgoals||[]).forEach((sub,i)=>{sub.completed=entry.goal.doneStates[i]??true;});}
       if(entry.goal.award)target.completionRewarded=true;
       target._lastTimerCompletionId=entry.id;
       if(manual){delete target.pendingGoalRewardId;delete target.pendingGoalRewardAt;}
@@ -1757,7 +1783,7 @@ const GoalsModule = (function() {
   }
 
   return { init, renderGoals, updateMainProgress, getGoals, getCompletionRate,
-           completeGoalByIndex, setGoalCompleted, renderDeadlinesTab, addGoalProgrammatic,
+           completeGoalByIndex, setGoalCompleted, setSubgoalCompleted, renderDeadlinesTab, addGoalProgrammatic,
            onCategoryDeleted, renderPickCategories, renderFilterCategories,
            applyPriorityOutlinesToBoard, reloadSnapshot, canMutate, prepareTimerGoal,validateTimerGoal,applyTimerGoalOnce,hasUncommittedGoalReward,resumePendingGoalRewards };
 })();
