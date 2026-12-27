@@ -604,12 +604,25 @@ const DrinkCraft=(()=>{
   // The fluid plane is counter-rotated so that it remains level in world
   // coordinates, then clipped by the true local vessel silhouette/mouth.
   function sourceFluid(n,kind,angle,fill,amount,pitcher=false){
-    const key=n+'_'+kind+'_sourceFluid',a=clamp(amount),level=pitcher?sourceLevel(27,22,-12,36,angle,a):sourceLevel(19,16,0,41,angle,a);
-    const clip=pitcher?'<ellipse cy="-12" rx="27" ry="6.8"/>':'<path d="M-19 0L-16 40Q0 44 16 40L19 0Z"/>';
-    const opacity=fmt(ease(phase(a,0,.06))),surfaceRx=pitcher?32:25;
+    const key=n+'_'+kind+'_sourceFluid',a=clamp(amount);
+    const opacity=fmt(ease(phase(a,0,.06)));
+    // Steel is opaque: only the mouth reveals its contents. A full
+    // pitcher has a broad coloured surface; as it empties, the visible
+    // crescent recedes into the deep well, leaving the dark interior.
+    // This projected aperture avoids pretending the opaque walls are glass.
+    if(pitcher){
+      const recess=1-a,rx=27*Math.sqrt(a),ry=6.8*Math.sqrt(a),cx=angle/46*6*recess,cy=-12+4*recess;
+      return `<defs><clipPath id="${key}"><ellipse cy="-12" rx="27" ry="6.8"/></clipPath></defs><g clip-path="url(#${key})" data-craft-key="${kind}-source-liquid"><g transform="rotate(0)" opacity="${opacity}">
+        <ellipse cx="${fmt(cx)}" cy="${fmt(cy)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="${fill}" stroke="#dbc0a0" stroke-opacity=".54" stroke-width=".6"/>
+        <path d="M${fmt(cx-rx*.65)} ${fmt(cy-ry*.18)}Q${fmt(cx)} ${fmt(cy-ry*.76)} ${fmt(cx+rx*.65)} ${fmt(cy-ry*.18)}" stroke="#fff4df" stroke-opacity=".42" fill="none" stroke-width=".7"/>
+      </g></g>`;
+    }
+    const level=sourceLevel(19,16,0,41,angle,a);
+    const clip='<path d="M-19 0L-16 40Q0 44 16 40L19 0Z"/>';
+    const surfaceRx=25;
     return `<defs><clipPath id="${key}">${clip}</clipPath></defs><g clip-path="url(#${key})" data-craft-key="${kind}-source-liquid"><g transform="rotate(${fmt(-angle)})" opacity="${opacity}">
       <rect x="-90" y="${fmt(level)}" width="180" height="120" fill="${fill}" opacity=".9"/>
-      <ellipse cy="${fmt(level)}" rx="${surfaceRx}" ry="${pitcher?3.2:4.0}" fill="${fill}" stroke="#dbc0a0" stroke-opacity=".68" stroke-width=".6"/>
+      <ellipse cy="${fmt(level)}" rx="${surfaceRx}" ry="4" fill="${fill}" stroke="#dbc0a0" stroke-opacity=".68" stroke-width=".6"/>
       <path d="M-12 ${fmt(level+.4)}Q0 ${fmt(level+2)} 12 ${fmt(level+.4)}" stroke="#fff4df" stroke-opacity=".42" fill="none" stroke-width=".7"/>
     </g></g>`;
   }
