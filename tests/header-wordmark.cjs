@@ -16,7 +16,7 @@ assert.doesNotMatch(main,/\bVara\b|initHandwriting|welcome-art|visually-hidden-b
 assert.match(html,/script-src 'self'; script-src-attr 'none';/);
 assert.match(html,/connect-src 'self';/);
 assert.match(html,/src\/ui\/styles-accessibility\.css\?v=wordmark-1/);
-assert.match(html,/src\/core\/script-main\.js\?v=category-rename-1/);
+assert.match(html,/src\/core\/script-main\.js\?v=acceptance-1/);
 
 // Header wordmark and actions remain in flow. Higher-specificity :root
 // selectors beat the older width/min-width rules at every breakpoint.

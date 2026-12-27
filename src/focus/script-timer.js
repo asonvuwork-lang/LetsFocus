@@ -1235,11 +1235,11 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <script src="src/cafe/script-workshop.js?v=guest-rc-20261224"><\/script>
 <script src="src/cafe/script-drink-recipes.js?v=guest-rc-20261224"><\/script>
 <script src="src/cafe/script-latte-craft.js?v=choreography-1"><\/script>
-<script src="src/cafe/script-drink-craft-profiles.js?v=choreography-1"><\/script>
-<script src="src/cafe/script-drink-rarity-effects.js?v=quiet-rare-1"><\/script>
-<script src="src/cafe/script-drink-craft.js?v=all-motion-2"><\/script>
-<script src="src/focus/script-timer.js?v=onboarding-focus-1"><\/script>
-<script src="src/focus/script-timer-popout.js?v=popup-ack-1"><\/script></body></html>`;
+<script src="src/cafe/script-drink-craft-profiles.js?v=acceptance-1"><\/script>
+<script src="src/cafe/script-drink-rarity-effects.js?v=acceptance-1"><\/script>
+<script src="src/cafe/script-drink-craft.js?v=acceptance-1"><\/script>
+<script src="src/focus/script-timer.js?v=acceptance-1"><\/script>
+<script src="src/focus/script-timer-popout.js?v=acceptance-1"><\/script></body></html>`;
   }
 
   // Listen for commands from pop-out
