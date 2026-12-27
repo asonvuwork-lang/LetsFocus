@@ -17,7 +17,7 @@ const effects=require('../src/cafe/script-drink-rarity-effects');
 const profileIceCount=p=>p.id==='aurora_brew'?1:effects.has(p.id)?2:4;
 let checked=0,landings=0;
 for(const p of Object.values(profiles)){
- if(p.id==='affogato'||p.id==='latte')continue; // chilling / hot pilot; no deposited ice
+ if(p.id==='affogato'||p.id==='latte'||p.id==='🥤 Smoothie')continue; // chilling / hot pilot; no deposited ice
  for(const tier of ['house','signature','mastercraft']){
   const st=stages(p,tier);if(!st)continue;
   for(const kind of kinds){
@@ -87,3 +87,34 @@ assert.notDeepEqual(milk,boba,'each drink uses its own deterministic pattern');
 const mixed=render(profiles.boba,'mastercraft',100);
 for(const a of deposits(mixed,'ice'))for(const b of deposits(mixed,'pearls'))assert(Math.hypot(a.x-b.x,a.y-b.y)>=a.radius+b.radius-.75,'both solids sit separately');
 console.log('Solid scatter: '+checked+' drink/tier kinds across '+landings+' exact landings, stable seeded profiles, distinct piles, buoyancy and interior limits verified.');
+
+// Smoothie ice is an ingredient in its blender, not served intact. The
+// exact same jar is open during loading, closed during blending and becomes
+// the physical purée source while the serving glass gradually fills.
+const smoothie=profiles['🥤 Smoothie'];
+const ss=(stage,q)=>render(smoothie,'house',(stage+q)*20);
+for(const q of [0,.25,.5,.75,.94,.999]){
+ const prep=ss(0,q),blend=ss(1,q);
+ for(const svg of [prep,blend]){
+  assert(svg.includes('data-object="blender-jar"')&&svg.includes('data-equipment-part="blender-base"'));
+  assert(!svg.includes('data-deposited-solid="ice"'));
+  assert(!svg.includes('data-liquid-surface="true"'),'serving glass remains empty until pour');
+ }
+}
+const prepared=ss(0,.94);
+assert.equal([...prepared.matchAll(/data-blender-ice="true"/g)].length,4);
+assert.match(prepared,/data-craft-key="smoothie-lid" transform="translate\(0 0\)" opacity="1"/);
+const blended=ss(1,.99);
+assert.match(blended,/data-craft-key="smoothie-puree"[^>]*opacity="1"/);
+const pouring=ss(2,.5),jar=pouring.match(/data-object="blender-jar"[^>]*transform="translate\(([-.\d]+) ([-.\d]+)\) rotate\(([-.\d]+)\)"/);
+const stream=pouring.match(/data-fluid-transfer="true"[^>]*>\s*<path d="M([-.\d]+) ([-.\d]+)/);
+assert(jar&&stream);
+const [jx,jy,jdeg]=jar.slice(1).map(Number),jangle=jdeg*Math.PI/180;
+assert(Math.hypot(jx+38*Math.cos(jangle)-Number(stream[1]),jy+38*Math.sin(jangle)-Number(stream[2]))<.03);
+assert(pouring.includes('data-liquid-surface="true"')&&!pouring.includes('data-blender-ice'));
+const empty=ss(2,.999);
+assert.match(empty,/data-craft-key="smoothie-puree"[^>]*opacity="0"/);
+const finished=render(smoothie,'house',100);
+assert(!finished.includes('data-blender-ice')&&!finished.includes('data-deposited-solid="ice"')&&!finished.includes('data-ice-facet="true"'));
+assert(finished.includes('data-liquid-surface="true"'));
+console.log('Smoothie jar loading, blending, connected pour, and no whole ice in the finished glass verified.');

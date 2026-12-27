@@ -123,6 +123,7 @@ const GsapDrinkCraft=(()=>{
     if(['pour','layer','brew','mix','foam'].includes(s.action)){[.18,.27,.54,.79,.92].forEach(add);}
     const solids=['ice','pearls'].includes(s.action)||s.id==='affogato'&&s.action==='layer'&&/gelato/i.test(s.ingredient);
     if(solids){
+      if(s.id==='🥤 Smoothie'){add(.90);add(.94);}
       // Include the first launch and final landing, not only the intermediate
       // deposit edges. Otherwise the last keyed flight can freeze at its
       // last sampled midair pose before its visibility switches to settled.
@@ -149,7 +150,7 @@ const GsapDrinkCraft=(()=>{
     if(['steep','grind','press','blend'].includes(s.action))return {duration:5.8,a:.19,b:.82};
     return {duration:5.5,a:.21,b:.8};
   };
-  const strictDeposit=a=>['stationary-collector','stationary-pitcher','serving-transfer'].includes(a['data-craft-key'])||['data-liquid-star','data-deposited-scoop','data-deposited-solid','data-cake-tier','data-quiet-ice','data-liquid-band'].some(k=>Object.hasOwn(a,k))||a['data-material']==='tapioca'||(Object.hasOwn(a,'data-solid-in-flight')&&!!a['data-craft-key']);
+  const strictDeposit=a=>['stationary-collector','stationary-pitcher','serving-transfer'].includes(a['data-craft-key'])||['data-liquid-star','data-deposited-scoop','data-deposited-solid','data-blender-ice','data-cake-tier','data-quiet-ice','data-liquid-band'].some(k=>Object.hasOwn(a,k))||a['data-material']==='tapioca'||(Object.hasOwn(a,'data-solid-in-flight')&&!!a['data-craft-key']);
   const defTags=new Set(['defs','clipPath','linearGradient','radialGradient','stop','pattern','mask','filter']);
   function stageBuilder(s,ns,gs){
     const knots=knotsFor(s),records=[],ids=new Set(),keyframes=knots.length;
@@ -250,7 +251,7 @@ const GsapDrinkCraft=(()=>{
     atlas.transfers=atlas.records.filter(r=>r.base['data-fluid-transfer']==='true').map(group=>{
       let parent=group.parent,pot=null;
       while(parent&&!pot&&!parent.base['data-stage-props']){
-        pot=parent.children.find(n=>['kettle','pouring-pitcher','layer-pitcher','ganache-pitcher','coffee-pot','brew-collector'].includes(n.base['data-object']));
+        pot=parent.children.find(n=>['kettle','pouring-pitcher','layer-pitcher','ganache-pitcher','coffee-pot','brew-collector','blender-jar'].includes(n.base['data-object']));
         if(!pot)parent=parent.parent;
       }
       const paths=group.children.filter(x=>x.tag==='path'),drops=group.children.filter(x=>x.kind==='drop'),ripple=group.children.find(x=>x.kind==='ripple');

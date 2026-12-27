@@ -461,7 +461,7 @@ const DrinkCraft=(()=>{
     const liquid=visibleLiquid(s),surface=fmt(depth*(1-liquid*.94)),
       topRx=fmt(mix(r*(g===shapes.flute?.20:.64),r*.925,liquid)),topRy=fmt(mix(r*.19,r*.28,liquid)), finishStage=s.stages.findIndex(v=>['art','garnish','serve'].includes(v.action)),
       finish=finishStage<0?ease(phase(s.p,83,100)):clamp((s.index-finishStage+s.fraction)/Math.max(1,s.stageCount-finishStage));
-    const clean=cleanHigh(s.id),bands=clean?cleanLiquidBands(s):null,fillColor=clean?(bands.find(b=>liquid<=b.end+1e-9)||bands[bands.length-1]).fill:layerTone(s),k=keywords(s),ice=s.id!=='affogato'&&s.stages.some(step=>step.action==='ice'),pearls=s.stages.some(step=>step.action==='pearls'),cake=/birthday.cake/.test(k);
+    const clean=cleanHigh(s.id),bands=clean?cleanLiquidBands(s):null,fillColor=clean?(bands.find(b=>liquid<=b.end+1e-9)||bands[bands.length-1]).fill:layerTone(s),k=keywords(s),ice=!['affogato','🥤 Smoothie'].includes(s.id)&&s.stages.some(step=>step.action==='ice'),pearls=s.stages.some(step=>step.action==='pearls'),cake=/birthday.cake/.test(k);
     const actionAmount=kind=>s.stages.slice(0,s.index).some(i=>i.action===kind)?1:s.action===kind?ease(phase(s.fraction,.17,.86)):0;
     const iceAmount=actionAmount('ice'),pearlsAmount=actionAmount('pearls');
     const artAt=s.done?1:finish;
@@ -872,8 +872,62 @@ const DrinkCraft=(()=>{
     }
     return `<g data-tool="${esc(t)}" data-object="equipment">${v}</g>`;
   }
+  // Smoothie ingredients belong to the blender jar, never the serving
+  // glass. The same jar sits on its motor in preparation and blending,
+  // then lifts off as the actual purée source for the pour.
+  function smoothieAction(s,n,cupX,cupTop){
+    const c=palette(s),q=s.fraction,prep=s.action==='ice',blend=s.action==='blend',pour=s.action==='pour';
+    const base=`<g data-equipment-part="blender-base"><path d="M78 184Q108 178 138 184L146 213Q148 223 135 225H81Q68 223 70 213Z" fill="url(#${n}_steelCase)" stroke="#957b62"/><ellipse cx="108" cy="186" rx="32" ry="7.2" fill="url(#${n}_steelEdge)" stroke="#968067"/><path d="M83 197Q108 191 133 197V217Q108 223 83 217Z" fill="url(#${n}_brewBay)" stroke="#b29e82"/>${knob(n,108,207,7.4)}<circle cx="125" cy="207" r="2.1" fill="#caa170"/><path d="M78 225h14v3H78ZM124 225h14v3h-14Z" fill="#4e4033"/></g>`;
+    const lift=pour?engage(q,0,.19,.83,1):0,tilt=pour?engage(q,.12,.30,.76,.91):0,
+      x=mix(108,cupX-54,lift),y=mix(102,cupTop-55,lift),angle=56*tilt,rad=angle*Math.PI/180;
+    const amount=pour?1-ease(phase(q,.22,.88)):blend?ease(phase(q,.08,.64)):0,
+      level=sourceLevel(35,25,0,86,angle,amount),ink='#ae4d97',clip=n+'_smoothieJar';
+    const rough=prep?1:blend?1-ease(phase(q,.10,.66)):0,active=prep?ease(phase(q,.17,.86)):1;
+    const positions=[[-13,77,-17],[12,72,21],[-17,57,12],[12,54,-24]];
+    const fruit=[[-18,69,6],[5,81,7],[20,63,5],[-9,49,6],[12,40,5],[-17,43,5]];
+    const count=Math.floor(4*active+1e-8);
+    const lidLift=prep?1-ease(phase(q,.86,.94)):pour?1:0;
+    const jar=`<g data-object="blender-jar" data-spout-x="38" data-spout-y="0" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)})">
+      <defs><clipPath id="${clip}"><path d="M-34 1Q0 -6 34 1L24 85Q0 91 -24 85Z"/></clipPath></defs>
+      <path d="M-38 0Q0 -9 38 0L27 88Q0 96 -27 88Z" fill="url(#${n}_glass)" stroke="#a3876a" stroke-width="1.2"/>
+      <g clip-path="url(#${clip})">
+        <g data-craft-key="smoothie-puree" transform="rotate(${fmt(-angle)})" opacity="${fmt(ease(phase(amount,0,.09)))}">
+          <rect x="-140" y="${fmt(level)}" width="280" height="180" fill="${ink}"/>
+          <ellipse cy="${fmt(level)}" rx="38" ry="7" fill="#be64ab" stroke="#efc0df" stroke-width="1"/>
+        </g>
+        ${pour?'':`<g opacity="${fmt(rough)}">
+          ${fruit.map(([xx,yy,r],i)=>`<circle cx="${xx}" cy="${yy}" r="${r}" fill="${i%2?'#783c78':'#a14472'}" stroke="#62385e" stroke-width=".7"/><circle cx="${xx-1.6}" cy="${yy-2}" r="1.3" fill="#e2a3c1" opacity=".7"/>`).join('')}
+          ${positions.slice(0,count).map(([xx,yy,a],i)=>`<g data-blender-ice="true" data-craft-key="smoothie-settled-${i}" transform="translate(${xx} ${yy}) rotate(${a})">${iceFacet(n,.72)}</g>`).join('')}
+        </g>`}
+        <g opacity="${fmt(blend?engage(q,.05,.18,.81,.98):0)}" data-craft-key="smoothie-vortex">${motion('spin',0,{x:0,y:Math.max(26,level+7)},s,'',`<path d="M-23 0Q-10 -17 12 -8T19 8Q2 18 -15 3" fill="none" stroke="${c.foam}" stroke-width="2.5" opacity=".68"/>`)}</g>
+      </g>
+      <path d="M38 15Q66 11 62 43Q57 57 33 57" fill="none" stroke="#817766" stroke-width="8" stroke-linecap="round"/>
+      <path d="M38 15Q63 13 60 42Q54 55 33 56" fill="none" stroke="#d7c9b5" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M-35 9L-25 83M35 9L25 83" stroke="#fff4df" stroke-width="1.5" opacity=".7" stroke-linecap="round"/>
+      <ellipse rx="38" ry="8" fill="none" stroke="url(#${n}_rim)" stroke-width="1.3"/>
+      <path d="M27 -4L38 0L29 6" fill="url(#${n}_glassbase)" stroke="#b8a68e" stroke-width=".8"/>
+      <g data-craft-key="smoothie-lid" transform="translate(0 ${fmt(-lidLift*49)})" opacity="${fmt(1-lidLift)}"><path d="M-40 -9Q0 -18 40 -9Q46 -6 43 2Q0 12 -43 2Z" fill="url(#${n}_rubber)" stroke="#8a7763"/><ellipse cy="-9" rx="40" ry="6.8" fill="url(#${n}_steelEdge)" stroke="#9a796d" stroke-width=".7"/><ellipse cy="-9" rx="12" ry="4" fill="#6e6256"/></g>
+    </g>`;
+    let transfer='';
+    if(prep){
+      const take=engage(q,0,.17,.86,.94),sx=mix(46,108,take),sy=mix(185,75,take),
+        nFloat=4*active,i=Math.min(3,Math.floor(nFloat+1e-8)),f=clamp(nFloat-i),[tx,ty,a]=positions[i];
+      transfer=`<g data-method="load-blender">
+        <ellipse cx="44" cy="207" rx="28" ry="7" fill="url(#${n}_contact)"/><path d="M17 194Q20 218 44 221Q68 218 71 194Z" fill="url(#${n}_ceramic)" stroke="#aa967c"/><ellipse cx="44" cy="194" rx="27" ry="7.8" fill="#c5d7d8" stroke="#e8dfce"/>
+        ${positions.slice(count).map((_,j)=>`<g transform="translate(${27+j*11} ${190+(j%2)*4})">${iceFacet(n,.51)}</g>`).join('')}
+        ${motion('scoop',0,{x:sx,y:sy,span:18*take},s,'',`<path d="M-10 0H-48" stroke="#897764" stroke-width="6" stroke-linecap="round"/><ellipse rx="16" ry="7" fill="url(#${n}_metal)" stroke="#9e856d"/>${active<1&&f<.07?`<g transform="translate(2 -5)">${iceFacet(n,.72)}</g>`:''}`)}
+        ${active>0&&active<1?`<g data-solid-in-flight="true" data-craft-key="smoothie-flight-${i}" transform="translate(${fmt(mix(sx+2,108+tx,f))} ${fmt(mix(sy,102+ty,f*f))}) rotate(${fmt(mix(18*take,a,ease(f)))})" opacity="${fmt(Math.min(1,f*8))}">${iceFacet(n,.72)}</g>`:''}
+      </g>`;
+    }else if(pour){
+      const sx=x+38*Math.cos(rad),sy=y+38*Math.sin(rad),target=cupTop+vesselShape(s.profile).height*(1-s.fill*.94),
+        alpha=tilt*ease(phase(q,.19,.30))*ease(phase(amount,0,.13));
+      transfer=alpha>.005?stream(s,sx,sy,cupX,target,ink,alpha,6.2,'#e8b9d6'):'';
+    }
+    return `<g data-method="${prep?'prepare-smoothie':blend?'blend-ingredients':'pour-smoothie'}">${contact(n,108,228,44,7)}${base}${jar}${transfer}</g>`;
+  }
   function manualTool(s,n,cupX,cupTop,fromGear=false){
     if(s.id==='birthday_cake')return cakeAction(s,n,cupX,cupTop);
+    if(s.id==='🥤 Smoothie'&&['ice','blend','pour'].includes(s.action))return smoothieAction(s,n,cupX,cupTop);
     const c=palette(s),q=s.fraction,action=s.action,liquid=color(s.stages[s.index]?.color,c.base);
     const x=108,y=174,depth=vesselShape(s.profile)===shapes.flute?75:vesselShape(s.profile).height;
     const targetY=cupTop+depth*(1-s.fill*.94);
@@ -930,9 +984,6 @@ const DrinkCraft=(()=>{
       return `<g data-method="hand-press">${contact(n,x,220,49,8)}${bowl(n,x,174,c.accent,s,false)}<g data-equipment-part="citrus-reamer"><ellipse cx="109" cy="169" rx="25" ry="6" fill="url(#${n}_stoneware)" stroke="#6d785e"/><path d="M87 168Q98 144 106 137Q110 132 114 137Q126 148 132 168Z" fill="url(#${n}_ceramic)" stroke="#9a7858"/><path d="M94 166Q102 145 109 138M101 169Q106 149 110 137M116 168Q114 149 112 137M125 166Q119 145 113 138" stroke="#ad9274" stroke-width="1.1" fill="none"/><path d="M99 157Q103 145 108 141" stroke="#fff4d9" stroke-width="1.2" stroke-linecap="round" fill="none"/></g>${motion('press',0,{x:110,y:136,span:7},s,'',ingredientProp(s,0,0,1).replace('data-object="ingredient"',''))}<g opacity="${fmt(a)}">${droplets(s,119,162,120,176,c.accent)}</g>${fruit?ingredientProp(s,56,203,.8):''}</g>`;
     }
     if(action==='ice'||action==='pearls')return solidTransfer(s,n,cupX,cupTop,action,fromGear);
-    if(action==='blend'){
-      return `<g data-method="blend-ingredients">${contact(n,x,228,44,7)}<g data-equipment-part="blender-base"><path d="M78 184Q108 178 138 184L146 213Q148 223 135 225H81Q68 223 70 213Z" fill="url(#${n}_steelCase)" stroke="#957b62"/><ellipse cx="108" cy="186" rx="32" ry="7.2" fill="url(#${n}_steelEdge)" stroke="#968067"/><path d="M83 197Q108 191 133 197V217Q108 223 83 217Z" fill="url(#${n}_brewBay)" stroke="#b29e82"/>${knob(n,108,207,7.4)}<circle cx="125" cy="207" r="2.1" fill="#caa170"/><path d="M78 225h14v3H78ZM124 225h14v3h-14Z" fill="#4e4033"/></g><path d="M70 102Q108 93 146 102L135 190Q108 198 81 190Z" fill="url(#${n}_glass)" stroke="#a3876a"/><path d="M77 134Q108 124 140 134L134 187Q108 195 82 187Z" fill="${blendColor(c.accent,liquid,ease(q))}" opacity=".9"/><ellipse cx="108" cy="134" rx="30" ry="9" fill="${c.base}" opacity=".8"/>${motion('spin',0,{x:108,y:137},s,'',`<path d="M-24 0Q-10 -18 12 -8T19 8Q2 18 -15 3" fill="none" stroke="${c.foam}" stroke-width="2.5" opacity=".65"/>`)}<path d="M146 117Q174 113 170 145Q165 159 141 159" fill="none" stroke="#817766" stroke-width="8" stroke-linecap="round"/><path d="M146 117Q171 115 168 144Q164 157 141 158" fill="none" stroke="#d7c9b5" stroke-width="5.2" stroke-linecap="round"/><path d="M73 111L83 185M143 111L133 185" stroke="#fff4df" stroke-width="1.5" opacity=".7" stroke-linecap="round"/><path d="M68 93Q108 84 148 93Q154 96 151 104Q108 114 65 104Q62 96 68 93Z" fill="url(#${n}_rubber)" stroke="#8a7763"/><ellipse cx="108" cy="93" rx="40" ry="6.8" fill="url(#${n}_steelEdge)" stroke="#a7967d"/><ellipse cx="108" cy="93" rx="12" ry="4" fill="#6e6256" stroke="#e6d8bf"/>${ingredientProp(s,50,205,.72)}</g>`;
-    }
     if(action==='mix'||action==='foam'){
       const intoCup=stageAdds(s),matcha=/matcha/.test(keywords(s)),prepOnly=!intoCup;
       if(fromGear&&intoCup)return pouringTool(s,n,cupX,cupTop,liquid,'pouring-pitcher',phase(q,.3,1),targetY);
