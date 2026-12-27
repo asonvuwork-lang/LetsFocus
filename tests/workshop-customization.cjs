@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const data=new Map();let delegated;
 const context={Date,Math,Set,Number,Object,Array,String,JSON,localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},document:{getElementById:()=>null},window:{dispatchEvent(){},addEventListener(){}},CustomEvent:class{},ShopModule:{getDiscoveredDrinkCount:()=>8},showCustomAlert(){}};
-vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../script-workshop.js'),'utf8')+'\nthis.workshop=WorkshopModule;',context);
+vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/cafe/script-workshop.js'),'utf8')+'\nthis.workshop=WorkshopModule;',context);
 const w=context.workshop, old={name:'Original latte',cup:'glass',base:'coffee',flavor:'vanilla',cream:'foam',topping:'none'};
 const legacy=w.sanitizeRecipe(old);assert.equal(legacy.color,null);assert.equal(legacy.accentColor,null);assert.equal(legacy.effect,'marble');assert.equal(legacy.motion,'gentle');
 for(const field of ['color','accentColor'])for(const value of ['red','#fff','#1234567','url(x)','" onload="bad',{},5])assert.equal(w.sanitizeRecipe({...old,[field]:value}),null);

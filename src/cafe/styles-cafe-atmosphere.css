@@ -14,7 +14,7 @@
   --cafe-atmosphere-wood:#533322;
 }
 :root[data-cafe-atmosphere="rainy"] {
-  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/rainy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 46%,#e9dfca,transparent 58%),linear-gradient(130deg,#d2e0dc,#e4ded2 86%);
+  --cafe-atmosphere-bg:url("../../assets/cafe-atmospheres/rainy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 46%,#e9dfca,transparent 58%),linear-gradient(130deg,#d2e0dc,#e4ded2 86%);
   --cafe-atmosphere-window:linear-gradient(155deg,#90aaaa,#d3ddd1 64%,#c4ac8f);
   --cafe-atmosphere-wood:#685043;
   --cafe-atmosphere-edge:#90745e;
@@ -23,7 +23,7 @@
   --cafe-atmosphere-niche:#b5c3b6;
 }
 :root[data-appearance="dark"][data-cafe-atmosphere="rainy"] {
-  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/rainy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 48%,#464036,transparent 53%),linear-gradient(135deg,#243334,#252b2c 80%);
+  --cafe-atmosphere-bg:url("../../assets/cafe-atmospheres/rainy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 48%,#464036,transparent 53%),linear-gradient(135deg,#243334,#252b2c 80%);
   --cafe-atmosphere-window:linear-gradient(155deg,#3b5558,#52665f 64%,#765a42);
   --cafe-atmosphere-wood:#4d3931;
   --cafe-atmosphere-edge:#745746;
@@ -32,7 +32,7 @@
   --cafe-atmosphere-niche:#414e4b;
 }
 :root[data-cafe-atmosphere="morning"] {
-  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/morning.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 25%,#fff2d3,transparent 65%),linear-gradient(125deg,#f2d8ad,#e4ebd7 95%);
+  --cafe-atmosphere-bg:url("../../assets/cafe-atmospheres/morning.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 25%,#fff2d3,transparent 65%),linear-gradient(125deg,#f2d8ad,#e4ebd7 95%);
   --cafe-atmosphere-window:linear-gradient(145deg,#fff1c7,#eecb84 59%,#bfce9e);
   --cafe-atmosphere-wood:#956440;
   --cafe-atmosphere-edge:#b58d5c;
@@ -41,7 +41,7 @@
   --cafe-atmosphere-niche:#d5c395;
 }
 :root[data-appearance="dark"][data-cafe-atmosphere="morning"] {
-  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/morning.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 25%,#594128,transparent 65%),linear-gradient(125deg,#34261c,#34392b 95%);
+  --cafe-atmosphere-bg:url("../../assets/cafe-atmospheres/morning.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 80% 25%,#594128,transparent 65%),linear-gradient(125deg,#34261c,#34392b 95%);
   --cafe-atmosphere-window:linear-gradient(145deg,#a68349,#6e532f 59%,#5a6546);
   --cafe-atmosphere-wood:#62412b;
   --cafe-atmosphere-edge:#906440;
@@ -50,7 +50,7 @@
   --cafe-atmosphere-niche:#514d35;
 }
 :root[data-cafe-atmosphere="midnight"] {
-  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/midnight.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 78% 40%,#f1dfd0,transparent 50%),linear-gradient(145deg,#d5dde9,#ded8e1 82%);
+  --cafe-atmosphere-bg:url("../../assets/cafe-atmospheres/midnight.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 78% 40%,#f1dfd0,transparent 50%),linear-gradient(145deg,#d5dde9,#ded8e1 82%);
   --cafe-atmosphere-window:linear-gradient(150deg,#a2aec9,#b2acd0 63%,#cbb6a2);
   --cafe-atmosphere-wood:#634a49;
   --cafe-atmosphere-edge:#856768;
@@ -59,7 +59,7 @@
   --cafe-atmosphere-niche:#beb9cf;
 }
 :root[data-appearance="dark"][data-cafe-atmosphere="midnight"] {
-  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/midnight.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 78% 44%,#463732,transparent 53%),linear-gradient(145deg,#232634,#2d2633 82%);
+  --cafe-atmosphere-bg:url("../../assets/cafe-atmospheres/midnight.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 78% 44%,#463732,transparent 53%),linear-gradient(145deg,#232634,#2d2633 82%);
   --cafe-atmosphere-window:linear-gradient(150deg,#38435f,#4a4265 63%,#675244);
   --cafe-atmosphere-wood:#4e3839;
   --cafe-atmosphere-edge:#725354;
@@ -68,7 +68,7 @@
   --cafe-atmosphere-niche:#464354;
 }
 :root[data-cafe-atmosphere="snowy"] {
-  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/snowy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 74% 46%,#f5e3cb,transparent 53%),linear-gradient(155deg,#e1eaea,#ebebe3 80%);
+  --cafe-atmosphere-bg:url("../../assets/cafe-atmospheres/snowy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 74% 46%,#f5e3cb,transparent 53%),linear-gradient(155deg,#e1eaea,#ebebe3 80%);
   --cafe-atmosphere-window:linear-gradient(150deg,#c0dcdf,#e7edeb 60%,#a8c0bc);
   --cafe-atmosphere-wood:#80614c;
   --cafe-atmosphere-edge:#a38870;
@@ -77,7 +77,7 @@
   --cafe-atmosphere-niche:#c4d5d3;
 }
 :root[data-appearance="dark"][data-cafe-atmosphere="snowy"] {
-  --cafe-atmosphere-bg:url("assets/cafe-atmospheres/snowy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 76% 46%,#504234,transparent 56%),linear-gradient(155deg,#29383b,#343b38 80%);
+  --cafe-atmosphere-bg:url("../../assets/cafe-atmospheres/snowy.svg") center top/var(--cafe-atmosphere-art-size) no-repeat,radial-gradient(ellipse at 76% 46%,#504234,transparent 56%),linear-gradient(155deg,#29383b,#343b38 80%);
   --cafe-atmosphere-window:linear-gradient(150deg,#49656a,#788b89 60%,#5c6d66);
   --cafe-atmosphere-wood:#5b4437;
   --cafe-atmosphere-edge:#7e6352;
@@ -90,11 +90,11 @@
    download. A strong color veil keeps text readable even over white snow or
    dark roofs; the drawer swatch shows the actual unmasked photograph.
    No photo is applied to the original Classic setting. */
-@supports (background-image: image-set(url("assets/break-window/rainy.webp") type("image/webp"))) {
-  :root[data-cafe-atmosphere="rainy"] { --cafe-atmosphere-photo:image-set(url("assets/break-window/rainy.webp") type("image/webp"),url("assets/cafe-atmospheres/rainy.svg") type("image/svg+xml")); }
-  :root[data-cafe-atmosphere="morning"] { --cafe-atmosphere-photo:image-set(url("assets/break-window/morning.webp") type("image/webp"),url("assets/cafe-atmospheres/morning.svg") type("image/svg+xml")); }
-  :root[data-cafe-atmosphere="midnight"] { --cafe-atmosphere-photo:image-set(url("assets/break-window/moonlit.webp") type("image/webp"),url("assets/cafe-atmospheres/midnight.svg") type("image/svg+xml")); }
-  :root[data-cafe-atmosphere="snowy"] { --cafe-atmosphere-photo:image-set(url("assets/break-window/snowy.webp") type("image/webp"),url("assets/cafe-atmospheres/snowy.svg") type("image/svg+xml")); }
+@supports (background-image: image-set(url("../../assets/break-window/rainy.webp") type("image/webp"))) {
+  :root[data-cafe-atmosphere="rainy"] { --cafe-atmosphere-photo:image-set(url("../../assets/break-window/rainy.webp") type("image/webp"),url("../../assets/cafe-atmospheres/rainy.svg") type("image/svg+xml")); }
+  :root[data-cafe-atmosphere="morning"] { --cafe-atmosphere-photo:image-set(url("../../assets/break-window/morning.webp") type("image/webp"),url("../../assets/cafe-atmospheres/morning.svg") type("image/svg+xml")); }
+  :root[data-cafe-atmosphere="midnight"] { --cafe-atmosphere-photo:image-set(url("../../assets/break-window/moonlit.webp") type("image/webp"),url("../../assets/cafe-atmospheres/midnight.svg") type("image/svg+xml")); }
+  :root[data-cafe-atmosphere="snowy"] { --cafe-atmosphere-photo:image-set(url("../../assets/break-window/snowy.webp") type("image/webp"),url("../../assets/cafe-atmospheres/snowy.svg") type("image/svg+xml")); }
   :root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) {
     --cafe-photo-veil:linear-gradient(90deg,#f3e4d0f8 0%,#f3e4d0ed 40%,#f3e4d0d9 100%);
     --cafe-photo-bottom:linear-gradient(0deg,#f3e4d0 0%,#f3e4d000 55%);

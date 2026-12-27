@@ -25,10 +25,10 @@ const motionQuery={matches:false,addEventListener:(_k,fn)=>events.motion=fn};
 const context=vm.createContext({Date,Math,console,document:doc,window:{addEventListener:(k,fn)=>events[k]=fn},setTimeout:()=>1,clearTimeout(){},
  localStorage:{getItem:k=>storage.get(k)??null,setItem(k,v){storage.set(k,v);writes.push(k)},removeItem:k=>storage.delete(k)},
  matchMedia:()=>motionQuery,requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),ShopModule:{getOwned:()=>({equipment:owned,drinks:[]})}});
-for(const name of ['script-categories.js','script-drink-recipes.js','script-latte-craft.js','script-drink-craft-profiles.js','script-drink-rarity-effects.js','script-drink-craft.js','script-workshop-renderer.js','script-workshop.js'])
+for(const name of ['src/goals/script-categories.js','src/cafe/script-drink-recipes.js','src/cafe/script-latte-craft.js','src/cafe/script-drink-craft-profiles.js','src/cafe/script-drink-rarity-effects.js','src/cafe/script-drink-craft.js','src/cafe/script-workshop-renderer.js','src/cafe/script-workshop.js'])
   vm.runInContext(read(name),context);
-vm.runInContext(read('script-drink.js').replace('return { init, onSessionStart','return {audit:{setDrink,DRINK_KEY_TO_RECIPE,EQUIP_ID_MAP,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),context);
-vm.runInContext(read('script-timer.js'),context);
+vm.runInContext(read('src/cafe/script-drink.js').replace('return { init, onSessionStart','return {audit:{setDrink,DRINK_KEY_TO_RECIPE,EQUIP_ID_MAP,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),context);
+vm.runInContext(read('src/focus/script-timer.js'),context);
 const api=vm.runInContext('DrinkModule',context),a=api.audit;
 const timer=vm.runInContext('TimerModule',context);
 const catalog=JSON.parse(vm.runInContext("JSON.stringify(CategoriesModule.ALL_DRINKS.filter(x=>x.id!=='🎲 Random'))",context));
@@ -113,9 +113,9 @@ assert(!scene.innerHTML.includes('data-drink-craft'));assert(!scene.innerHTML.in
 assert.equal(api.getCurrentDrinkInfo().tier,'signature');
 assert.equal(JSON.parse(storage.get('letsfocus_drink_sync')).customRecipe.id,custom.id);
 assert(timer.renderPopOutCup(api.getCurrentDrinkVisual(),55).includes('55% brewed'));
-const css=read('styles-drink-craft.css');
+const css=read('src/cafe/styles-drink-craft.css');
 assert(css.includes('drink-craft-scene'));
 const entry=read('index.html');
-assert(entry.indexOf('script-drink-craft-profiles.js')<entry.indexOf('script-drink-craft.js'));
-assert(entry.indexOf('script-drink-craft.js')<entry.indexOf('script-drink.js'));
+assert(entry.indexOf('src/cafe/script-drink-craft-profiles.js')<entry.indexOf('src/cafe/script-drink-craft.js'));
+assert(entry.indexOf('src/cafe/script-drink-craft.js')<entry.indexOf('src/cafe/script-drink.js'));
 console.log('All '+catalog.length+' live IDs, '+cases+' actual tier/ownership/forced preference cases, '+freezeChecks+' pause/break/hidden/reduced/reset/preview checks passed.');

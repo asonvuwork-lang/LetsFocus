@@ -1,6 +1,6 @@
 const vm=require('node:vm'),fs=require('node:fs'),a=require('node:assert/strict');const values=new Map();let failKey=null, failFrom=null, writes=0;
 const storage={getItem:k=>values.get(k)??null,setItem(k,v){writes++;if(failFrom!==null&&writes>=failFrom)throw Error('persistent quota');if(k===failKey){failKey=null;throw Error('quota');}values.set(k,v);},removeItem:k=>values.delete(k)};
-const c={localStorage:storage,TextEncoder};vm.createContext(c);vm.runInContext(fs.readFileSync('script-cloud.js','utf8')+';globalThis.cloud=CloudSaveModule;',c);const api=c.cloud;
+const c={localStorage:storage,TextEncoder};vm.createContext(c);vm.runInContext(fs.readFileSync('src/core/script-cloud.js','utf8')+';globalThis.cloud=CloudSaveModule;',c);const api=c.cloud;
 values.set('goals','[{"text":"original"}]');values.set('letsfocus-auth','secret not to upload');const original=api.capture();a.equal(Object.hasOwn(original.data,'letsfocus-auth'),false);a.equal(Object.keys(original.data).length,9);
 const changed=JSON.parse(JSON.stringify(original));changed.data.goals='[{"text":"new"}]';api.apply(changed);a.equal(storage.getItem('goals'),changed.data.goals);a.equal(JSON.parse(storage.getItem('letsfocus_cloud_recovery')).data.goals,original.data.goals);
 api.apply(original);changed.data.letsfocus_xp='{}';failKey='letsfocus_xp';a.throws(()=>api.apply(changed),/retained/);a.equal(storage.getItem('goals'),original.data.goals);
@@ -127,7 +127,7 @@ function interruptedFixture(){
     removeItem:key=>raw.delete(key),
     get length(){return raw.size;},key:i=>[...raw.keys()][i]
   };
-  function reboot(){const ctx={localStorage:storage,TextEncoder};vm.createContext(ctx);vm.runInContext(fs.readFileSync('script-cloud.js','utf8')+';this.api=CloudSaveModule;',ctx);return ctx.api;}
+  function reboot(){const ctx={localStorage:storage,TextEncoder};vm.createContext(ctx);vm.runInContext(fs.readFileSync('src/core/script-cloud.js','utf8')+';this.api=CloudSaveModule;',ctx);return ctx.api;}
   return {raw,reboot,arm(){armed=true;},unblock(){armed=blocked=false;}};
 }
 const interrupted=interruptedFixture();let repair=interrupted.reboot();

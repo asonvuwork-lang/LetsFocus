@@ -31,7 +31,7 @@ const context=vm.createContext({
   Date:{now:()=>0},setTimeout(){queued++;return 1;},clearTimeout(){},setInterval(){intervals++;return 1;},clearInterval(){},
   localStorage:{getItem(){throw Error('completion must be purely presentational');},setItem(){throw Error('completion must not write storage');}}
 });
-vm.runInContext(fs.readFileSync('script-session-completion.js','utf8')+'\nthis.module=SessionCompletionModule;',context);
+vm.runInContext(fs.readFileSync('src/focus/script-session-completion.js','utf8')+'\nthis.module=SessionCompletionModule;',context);
 const api=context.module;
 for(const rarity of ['rare','epic','legendary']){
   source=artworkSource(rarity,100);api.show({focusedSeconds:15,beansEarned:10,onFinish(){finished++;}});
@@ -63,7 +63,7 @@ for(const config of [['base',100,true],['common',100,true],['uncommon',100,true]
 }
 assert.equal(queued,0,'showcase never adds a reveal timer');assert.equal(intervals,0,'showcase never starts a motion/accounting interval');
 assert.equal(finished,3);
-const css=fs.readFileSync('styles-session-completion.css','utf8');
+const css=fs.readFileSync('src/focus/styles-session-completion.css','utf8');
 assert.match(css,/\.session-completion\s*\{[^}]*width:min\(780px/);
 assert.match(css,/\.completion-drink \.drink-scene \*[^}]*animation:none!important/);
 assert.match(css,/prefers-reduced-motion:reduce/);

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const context = vm.createContext({Date});
-vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../script-workshop-renderer.js'),'utf8')+';globalThis.renderer=WorkshopRenderer;',context);
+vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../src/cafe/script-workshop-renderer.js'),'utf8')+';globalThis.renderer=WorkshopRenderer;',context);
 const render = context.renderer.render;
 const recipe = {name:'Rose & cream',cup:'glass',base:'matcha',flavor:'rose',cream:'whipped',topping:'petals'};
 for (const cup of ['glass','mug','stem']) for (const effect of ['marble','bubbles','shimmer','still']) {

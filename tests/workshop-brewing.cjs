@@ -4,8 +4,8 @@ function node(){return {innerHTML:'',textContent:'',style:{},dataset:{},classLis
 for(const id of ['drinkScene','drinkProgressTitle','drinkProgressLabel','drinkRecipeBill','coffeeCup'])nodes.set(id,node());
 let opened=0;nodes.get('coffeeCup').click=()=>opened++;
 const ctx=vm.createContext({console,Date,Math,setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{getElementById:id=>nodes.get(id),createElement:()=>node(),head:{appendChild(){}}},ShopModule:{getOwned:()=>({equipment:[],activeDrink:'espresso'})}});
-for(const file of ['script-workshop-renderer.js','script-workshop.js','script-drink-recipes.js','script-drink.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
-let timer=fs.readFileSync(path.join(root,'script-timer.js'),'utf8').replace('return { init, showTimerPage','return {audit:{saveRecovery,readRecovery,setActive(v){drinkSessionActive=v;},prepare(){recoveryReady=true;drinkSessionActive=true;totalSeconds=1500;remainingMs=900000;focusElapsedMs=600000;},pending(){return pendingWorkshopRecipe;}}, init, showTimerPage');
+for(const file of ['src/cafe/script-workshop-renderer.js','src/cafe/script-workshop.js','src/cafe/script-drink-recipes.js','src/cafe/script-drink.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+let timer=fs.readFileSync(path.join(root,'src/focus/script-timer.js'),'utf8').replace('return { init, showTimerPage','return {audit:{saveRecovery,readRecovery,setActive(v){drinkSessionActive=v;},prepare(){recoveryReady=true;drinkSessionActive=true;totalSeconds=1500;remainingMs=900000;focusElapsedMs=600000;},pending(){return pendingWorkshopRecipe;}}, init, showTimerPage');
 vm.runInContext(timer,ctx);
 const drink=vm.runInContext('DrinkModule',ctx),api=vm.runInContext('TimerModule',ctx);
 const recipe={id:'recipe_test',name:'Rose cloud <b>',cup:'glass',base:'milk',flavor:'rose',cream:'foam',topping:'none',favorite:true,color:'#934fb1',accentColor:'#f6d99a',effect:'shimmer',motion:'gentle'};
@@ -19,7 +19,7 @@ api.audit.prepare();api.audit.saveRecovery();const saved=api.audit.readRecovery(
 api.audit.setActive(false);assert.equal(api.brewRecipe(recipe),false,'saved session cannot be replaced');
 drink.onSessionStart(null,'espresso');assert.equal(drink.getCurrentDrinkInfo().customRecipe,null);assert.equal(JSON.parse(storage.get('letsfocus_drink_sync')).craftId,'espresso','normal drink replaces previous signature popup');assert.equal(JSON.parse(storage.get('letsfocus_drink_sync')).customRecipe,undefined);drink.onSessionStart(null,saved.drinkKey,saved.customRecipe);assert.equal(drink.getCurrentDrinkInfo().customRecipe.name,'Rose cloud <b>','recovery independent of recipe library');
 const popup=api.renderPopOutCup(drink.getCurrentDrinkInfo(),55);assert(popup.includes('55% brewed'));assert(!popup.includes('<b>'));
-vm.runInContext(fs.readFileSync(path.join(root,'script-shelf.js'),'utf8'),ctx);const shelf=vm.runInContext('DrinkShelfModule',ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'src/progress/script-shelf.js'),'utf8'),ctx);const shelf=vm.runInContext('DrinkShelfModule',ctx);
 // No DOM shelf containers are present, so recording tests storage without UI side effects.
 shelf.addCup(900,'Reading','Study');const stored=JSON.parse(storage.get('letsfocus_shelf'));assert.equal(stored[0].customRecipe.name,'Rose cloud <b>');assert.equal(stored[0].sessionSeconds,900);assert.equal(stored[0].customRecipe.accentColor,'#f6d99a');assert.equal(stored[0].customRecipe.motion,'gentle');
 console.log('Workshop brewing: immutable selection, escaped rendering, progress, saved-session guards, independent recovery, popup and completed shelf snapshots pass.');

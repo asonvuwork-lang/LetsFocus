@@ -3,7 +3,7 @@ function fixture({fail=false,active=false,pending=false,blocked=false}={}){
  const local=new Map([['goals','private'],['letsfocus_cloud_recovery','private'],['letsfocus_timer_sync','private'],['letsfocus_drink_sync','private'],['other-app','keep']]);
  const session=new Map([['letsfocus_tour_step','2'],['other-app-session','keep']]);let signedOut=false,calls=0;
  const context={SupabaseModule:{getUser:()=>({id:'a'}),async signOut(){calls++;if(fail)throw Error('signout failed');signedOut=true;}},TimerModule:{hasActiveSession:()=>active,getPendingSession:()=>pending},localStorage:{removeItem(k){assert.ok(signedOut,'must sign out first');if(blocked)throw Error('blocked');local.delete(k);}},sessionStorage:{removeItem:k=>session.delete(k)}};
- vm.createContext(context);vm.runInContext(fs.readFileSync('script-auth.js','utf8')+';globalThis.api=AuthModule;',context);
+ vm.createContext(context);vm.runInContext(fs.readFileSync('src/integrations/script-auth.js','utf8')+';globalThis.api=AuthModule;',context);
  return {api:context.api,local,session,get calls(){return calls;}};
 }
 (async()=>{

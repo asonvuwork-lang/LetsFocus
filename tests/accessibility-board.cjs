@@ -18,7 +18,7 @@ function element(tag='DIV'){
     querySelector(){return null;},addEventListener(k,fn,capture){this.handlers[k+':'+!!capture]=fn;}};
   for(const el of [root,opener,a,b,c])el.focus=()=>{document.activeElement=el;};
   const context=vm.createContext({document,getComputedStyle:()=>({visibility:'visible'}),MutationObserver:class{observe(){}}});
-  vm.runInContext(read('script-accessibility.js')+';this.a11y=CafeA11y;',context);
+  vm.runInContext(read('src/ui/script-accessibility.js')+';this.a11y=CafeA11y;',context);
   const api=context.a11y;
   let canceled=0;api.open(root,{label:'Test',initial:a,cancel:()=>{canceled++;api.close(root);}});
   assert.equal(document.activeElement,a);assert.equal(before.inert,true);assert.equal(root.attrs.role,'dialog');assert.equal(root.attrs['aria-modal'],'true');
@@ -40,7 +40,7 @@ function element(tag='DIV'){
   const nodes=new Map();for(const id of ['segHours','segMinutes','segSeconds','goalPickerList','goalPickerNextBtn','selectedGoalPreview'])nodes.set(id,element());
   const document={getElementById:id=>nodes.get(id),createElement:tag=>element(tag.toUpperCase()),querySelectorAll:()=>nodes.get('goalPickerList').children};
   const context=vm.createContext({document,localStorage:{getItem:()=>null},GoalsModule:{getGoals:()=>[{id:1,text:'Read chapter',subgoals:[]}]},console});
-  let source=read('script-timer.js').replace('return { init, showTimerPage','return { audit:{initSegmentedInput,populateGoalPicker,segState}, init, showTimerPage');
+  let source=read('src/focus/script-timer.js').replace('return { init, showTimerPage','return { audit:{initSegmentedInput,populateGoalPicker,segState}, init, showTimerPage');
   vm.runInContext(source+';this.timer=TimerModule;',context);const a=context.timer.audit;a.initSegmentedInput();
   const hours=nodes.get('segHours'),seconds=nodes.get('segSeconds');
   hours.value='50';hours.handlers.input();assert.equal(a.segState.hours,23);hours.handlers.blur();assert.equal(hours.value,'23');
@@ -55,7 +55,7 @@ function element(tag='DIV'){
   let action,rewards=0,stats=0;
   const storage=new Map([['goals',JSON.stringify([{id:'g1',text:'Read',completed:false,subgoals:[{id:'s1',text:'Chapter',completed:false}]}])]]);
   const context=vm.createContext({Date,CustomEvent:function(){},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:()=>null,querySelector:()=>null,dispatchEvent(){}},MainControlsModule:{commitUndo(){if(action){const old=action;action=null;old.commit?.();}},offerUndo(msg,undo,commit){action={undo,commit};}},XPModule:{getOverdueStreak:()=>0,onGoalComplete:()=>rewards++},StatsModule:{recordGoalComplete:()=>stats++}});
-  vm.runInContext(read('script-goals.js')+';this.goals=GoalsModule;',context);
+  vm.runInContext(read('src/goals/script-goals.js')+';this.goals=GoalsModule;',context);
   const goals=context.goals;
   assert(goals.setGoalCompleted('g1',true));assert(JSON.parse(storage.get('goals'))[0].completed);assert.equal(rewards,0);assert(action);
   action.undo();action=null;assert(!JSON.parse(storage.get('goals'))[0].completed);
@@ -72,7 +72,7 @@ function element(tag='DIV'){
   board.replaceChildren=()=>{board.children=[];};nodes.set('billBoard',board);nodes.set('billBoardClearBtn',button);
   const goals=[{id:'g1',text:'Read',completed:false},{id:'g2',text:'Write',completed:true}];
   const context=vm.createContext({console,Date,Math,document:{getElementById:id=>nodes.get(id),createElement:tag=>element(tag.toUpperCase()),activeElement:null},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},GoalsModule:{getGoals:()=>goals}});
-  let source=read('script-drink.js');const end=source.lastIndexOf('  return {');source=source.slice(0,end)+'globalThis.audit={clampBillPosition,boardPosition,renderBillBoard,clearDoneBills};\n'+source.slice(end);
+  let source=read('src/cafe/script-drink.js');const end=source.lastIndexOf('  return {');source=source.slice(0,end)+'globalThis.audit={clampBillPosition,boardPosition,renderBillBoard,clearDoneBills};\n'+source.slice(end);
   vm.runInContext(source,context);const a=context.audit;
   assert.equal(a.clampBillPosition({x:800,y:0},220).x,120);
   const first=a.boardPosition({x:800,y:40},220,[]),second=a.boardPosition({x:800,y:40},220,[first]);assert(first.x!==second.x||first.y!==second.y);

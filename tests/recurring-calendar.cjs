@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 function fixture(goal){
   let pending=false,writer=true;const storage=new Map([['goals',JSON.stringify([goal])]]);
   const ctx=vm.createContext({Date,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))},document:{dispatchEvent(){},getElementById:()=>null},CustomEvent:function(){},TabGuardModule:{canWrite:()=>writer},MainControlsModule:{hasPendingUndo:()=>pending}});
-  let src=fs.readFileSync('script-goals.js','utf8').replace('return { init, renderGoals','return {audit:{checkRecurringGoals,setRecurrence,localDayKey,localWeekKey,saveData}, init, renderGoals');
+  let src=fs.readFileSync('src/goals/script-goals.js','utf8').replace('return { init, renderGoals','return {audit:{checkRecurringGoals,setRecurrence,localDayKey,localWeekKey,saveData}, init, renderGoals');
   vm.runInContext(src+';this.api=GoalsModule;',ctx);return {api:ctx.api,a:ctx.api.audit,goal:()=>ctx.api.getGoals()[0],setUndo:v=>pending=v,setWriter:v=>writer=v};
 }
 const beforeMidnight=new Date(2026,11,23,23,59),afterMidnight=new Date(2026,11,24,0,1);

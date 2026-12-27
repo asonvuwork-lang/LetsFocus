@@ -13,7 +13,7 @@ const ctx = {Date,Math,Set,Number,Object,Array,String,JSON,
  TimerModule:{hasActiveSession:()=>false,getPendingSession:()=>pending ? {} : null,brewRecipe:()=>{brewCalls++;return accepted;}}
 };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../script-workshop.js'),'utf8')+'\nthis.workshop=WorkshopModule;',ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/cafe/script-workshop.js'),'utf8')+'\nthis.workshop=WorkshopModule;',ctx);
 const w=ctx.workshop, input={name:'Rose cloud',cup:'glass',base:'milk',flavor:'rose',cream:'whipped',topping:'petals',favorite:true};
 assert.equal(w.saveRecipe(input),null); assert.equal(w.getProgress().unlocked,false);
 count=8; assert.equal(w.getProgress().unlocked,true);

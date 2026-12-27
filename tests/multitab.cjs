@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const path=require('node:path'),root=path.join(__dirname,'..');
-const guardSource=fs.readFileSync(path.join(root,'script-tab-guard.js'),'utf8');
-const goalSource=fs.readFileSync(path.join(root,'script-goals.js'),'utf8')
+const guardSource=fs.readFileSync(path.join(root,'src/core/script-tab-guard.js'),'utf8');
+const goalSource=fs.readFileSync(path.join(root,'src/goals/script-goals.js'),'utf8')
   .replace('return { init, renderGoals','return {audit:{applyGoalCompletion}, init, renderGoals');
 const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
 
@@ -101,8 +101,8 @@ function harness({useLocks=true,initial=[]}={}){
   console.log('Corrupt goals are not replaced by stale or default data.');
 
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert(html.indexOf('script-tab-guard.js')<html.indexOf('script-main.js'),'guard must load before bootstrap');
-  for(const file of ['script-timer-layout.js','script-focus-mode.js','script-main-controls.js']){
+  assert(html.indexOf('src/core/script-tab-guard.js')<html.indexOf('src/core/script-main.js'),'guard must load before bootstrap');
+  for(const file of ['src/focus/script-timer-layout.js','src/focus/script-focus-mode.js','src/ui/script-main-controls.js']){
     const source=fs.readFileSync(path.join(root,file),'utf8');
     assert(source.includes("'letsfocus:interactive'"),file+' must not initialize before guest data validation');
   }

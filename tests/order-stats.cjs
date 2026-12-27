@@ -17,7 +17,7 @@ function fixture(){
       removeItem(k){writes.push(['remove',k]);storage.delete(k);}},
     setTimeout:(fn,delay)=>{const id=++handle;timeouts.set(id,{fn,delay});return id;},
     clearTimeout:id=>timeouts.delete(id),TabGuardModule:{canWrite:()=>true}});
-  for(const file of ['script-shop.js','script-daily-orders.js','script-order-stats.js','script-cloud.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+  for(const file of ['src/cafe/script-shop.js','src/cafe/script-daily-orders.js','src/progress/script-order-stats.js','src/core/script-cloud.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
   const get=name=>vm.runInContext(name,ctx);
   return {stats:get('OrderStatsModule'),daily:get('DailyOrdersModule'),shop:get('ShopModule'),cloud:get('CloudSaveModule'),storage,writes,nodes,doc,timeouts,
     event(name,event={}){for(const fn of listeners[name]||[])fn(event);},
@@ -149,6 +149,6 @@ ui.storage.set(KEY,'not JSON');ui.tab('stats');
 assert.equal(ui.nodes.orderStatsCurrent.textContent,'—');assert.match(ui.nodes.orderStatsNote.textContent,/could not be read/);
 assert.equal(ui.writes.length,0,'render, tab changes, midnight and invalid storage never save data');
 const html=fs.readFileSync('index.html','utf8');
-assert(html.includes('script-order-stats.js?v=1')&&html.includes('styles-order-stats.css?v=1'));
+assert(html.includes('src/progress/script-order-stats.js?v=1')&&html.includes('src/progress/styles-order-stats.css?v=1'));
 assert.match(html,/<section class="stats-section" id="orderStatsCard" aria-labelledby="orderStatsTitle">/);
 console.log('Stats entry point: activation, completion/storage refresh, visibility, midnight, retired-history note and invalid-state UI verified without writes.');

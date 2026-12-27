@@ -190,15 +190,19 @@ Post it if you want but don't copy everything. A ☕ credit is always appreciate
 *Built with focus, caffeine, and a lot of ☕.*
 
 
+## Source architecture
+
+See [the feature folder map and development guide](docs/ARCHITECTURE.md) for code ownership, load order, local serving and the complete test command.
+
 ## Drink animation checks
 
 Run `node tests/drinks.cjs` (Node.js 18 or later) to validate drink rendering, SVG references, seeded marbling, animation resets, and Golden Hour equipment tiers. The test also generates `tests/review.html` for interactive playback and `tests/gallery.html` for collection review. These generated pages stay local and are excluded from Git.
 
-Serve this folder locally and open `tests/review.html` to inspect the animations. See [DRINK-IMPROVEMENTS.md](DRINK-IMPROVEMENTS.md) for the drink-by-drink change record.
+Serve this folder locally and open `tests/review.html` to inspect the animations. See [DRINK-IMPROVEMENTS.md](docs/DRINK-IMPROVEMENTS.md) for the drink-by-drink change record.
 
 Run `node tests/timer-drinks.cjs` for timer/drink integration checks, including pause/resume precision, Pomodoro breaks, zero-time edits, and shared pop-out progress. The animation studio now includes Pause/Resume controls.
 
-Run `node tests/drink-tiers.cjs` to generate a controlled three-tier comparison at `tests/tiers.html`. The latest visual decisions are documented in [DRINK-EXPERIENCE-REVIEW.md](DRINK-EXPERIENCE-REVIEW.md).
+Run `node tests/drink-tiers.cjs` to generate a controlled three-tier comparison at `tests/tiers.html`. The latest visual decisions are documented in [DRINK-EXPERIENCE-REVIEW.md](docs/DRINK-EXPERIENCE-REVIEW.md).
 
 ### Guided tour checks
 
@@ -210,7 +214,7 @@ at 1280×720, 390×844 and 320×568, plus keyboard navigation and exit cleanup.
 
 ### Responsive layout
 
-`styles-responsive.css` loads after the component styles and defines the shared
+`src/ui/styles-responsive.css` loads after the component styles and defines the shared
 phone, tablet and desktop layout. Timer panels use content height so the drink and
 sound controls remain reachable; narrow screens stack them and put the drink first.
 Dialogs use the dynamic viewport height, and phone navigation wraps to expose all

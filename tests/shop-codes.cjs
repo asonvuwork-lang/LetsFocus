@@ -11,8 +11,8 @@ let failSave=false, failMarker=false;
 const messages=[];
 const ctx = {localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if((failSave&&k==='letsfocus_shop')||(failMarker&&k==='letsfocus_codes_redeemed'))throw Error('Storage full');data.set(k,v);}},showCustomAlert:m=>messages.push(m)};
 vm.createContext(ctx);
-vm.runInContext(read('script-shop.js').replace('return { init, awardBeans', 'return { redeemCodeResult, init, awardBeans')+'\nthis.shop=ShopModule;',ctx);
-vm.runInContext(read('script-drink-recipes.js')+'\nthis.recipes=DRINK_RECIPES;',ctx);
+vm.runInContext(read('src/cafe/script-shop.js').replace('return { init, awardBeans', 'return { redeemCodeResult, init, awardBeans')+'\nthis.shop=ShopModule;',ctx);
+vm.runInContext(read('src/cafe/script-drink-recipes.js')+'\nthis.recipes=DRINK_RECIPES;',ctx);
 assert.equal(ctx.shop.redeemCode('wrong'),false);
 failSave=true;
 assert.equal(ctx.shop.redeemCode('MasterBrew'),false);
@@ -28,7 +28,7 @@ assert.equal(owned.activeDrink,'espresso');
 assert.equal(data.get('letsfocus_beans'),'95');
 assert.equal(JSON.parse(data.get('letsfocus_shop')).custom,'preserved');
 // Check actual recipe requirements against the production equipment mapping.
-const mapping=read('script-drink.js').match(/const EQUIP_ID_MAP = (\{[\s\S]*?\n  \});/)[1];
+const mapping=read('src/cafe/script-drink.js').match(/const EQUIP_ID_MAP = (\{[\s\S]*?\n  \});/)[1];
 const equipmentMap=vm.runInNewContext('('+mapping+')');
 const equipmentNames=new Set(owned.equipment.map(id=>equipmentMap[id]));
 for(const [id,recipe] of Object.entries(ctx.recipes)) {

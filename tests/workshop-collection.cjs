@@ -4,9 +4,9 @@ function node(){return {innerHTML:'',textContent:'',dataset:{},style:{},children
 const data=new Map(),container=node(),listeners={};
 const ctx={console,Date,Math,Set,JSON,Number,Object,Array,String,setTimeout(){},requestAnimationFrame(){},CustomEvent:class{constructor(type){this.type=type;}},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},document:{getElementById:id=>id==='collectionTabContent'?container:null,querySelector:()=>null,querySelectorAll:()=>[],createElement:node,dispatchEvent(){},body:node()},window:{addEventListener:(type,fn)=>listeners[type]=fn,dispatchEvent:e=>listeners[e.type]?.()},showCustomAlert(){}};
 vm.createContext(ctx);
-vm.runInContext(read('script-shop.js')+'\nthis.shop=ShopModule;',ctx);
-vm.runInContext(read('script-xp.js')+'\nthis.xp=XPModule;',ctx);
-vm.runInContext(read('script-workshop.js')+'\nthis.workshop=WorkshopModule;',ctx);
+vm.runInContext(read('src/cafe/script-shop.js')+'\nthis.shop=ShopModule;',ctx);
+vm.runInContext(read('src/progress/script-xp.js')+'\nthis.xp=XPModule;',ctx);
+vm.runInContext(read('src/cafe/script-workshop.js')+'\nthis.workshop=WorkshopModule;',ctx);
 const shop=ctx.shop,w=ctx.workshop;
 assert.equal(shop.getDiscoveredDrinkCount(),0);assert.equal(w.getProgress().unlocked,false);
 const catalog=shop.getCollectionDrinks();assert.equal(catalog.filter(d=>d.starter).length,7);assert.equal(new Set(catalog.map(d=>d.id)).size,catalog.length);assert(catalog.every(d=>['common','uncommon','rare','epic','legendary'].includes(d.rarity)));
@@ -20,7 +20,7 @@ ctx.xp.checkAchievements(ctx.xp.load());assert.equal(ctx.xp.load().totalXP,50);a
 assert.equal(shop.getOwned().activeDrink,'boba');assert.equal(shop.getOwned().equipment[0],'frother');assert.equal(JSON.parse(data.get('letsfocus_shop')).rollCount,11);
 const input={name:'Rose cloud',cup:'glass',base:'milk',flavor:'rose',cream:'whipped',topping:'petals',favorite:true};
 const first=w.saveRecipe(input),second=w.saveRecipe({...input,name:'<img src=x onerror=alert(1)>',favorite:false});assert(first&&second);
-let source=read('script-collection.js');source=source.replace('return { init, renderCollectionTab };','return { init, renderCollectionTab, setView:(value)=>collectionView=value, setFavorites:(value)=>favoritesOnly=value };');vm.runInContext(source+'\nthis.collection=CollectionModule;',ctx);
+let source=read('src/progress/script-collection.js');source=source.replace('return { init, renderCollectionTab };','return { init, renderCollectionTab, setView:(value)=>collectionView=value, setFavorites:(value)=>favoritesOnly=value };');vm.runInContext(source+'\nthis.collection=CollectionModule;',ctx);
 const col=ctx.collection;col.setView('recipes');col.renderCollectionTab();let grid=container.querySelector('#colRecipeGrid');assert.equal(grid.children.length,2);assert(grid.children[1].innerHTML.includes('&lt;img'));assert(!grid.children[1].innerHTML.includes('<img'));
 function render(){container.queries.clear();col.renderCollectionTab();return container.querySelector('#colRecipeGrid');}
 col.setFavorites(true);grid=render();assert.equal(grid.children.length,1);assert(grid.children[0].innerHTML.includes('Rose cloud'));

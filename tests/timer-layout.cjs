@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const context = vm.createContext({document:{addEventListener(){}}});
-vm.runInContext(fs.readFileSync('script-timer-layout.js','utf8')+';globalThis.normalize=TimerLayoutModule.normalize;',context);
+vm.runInContext(fs.readFileSync('src/focus/script-timer-layout.js','utf8')+';globalThis.normalize=TimerLayoutModule.normalize;',context);
 const normalize=value=>JSON.parse(JSON.stringify(context.normalize(value)));
 const defaults=normalize();
 assert.equal(defaults.order.length,5);
@@ -54,8 +54,8 @@ for(const screen of ['phone','tablet','desktop']) {
  assert.equal(context.preset('balanced',screen).brew,undefined,'Other presets opt out of theme');
 }
 assert.equal(normalize({brew:'true'}).brew,undefined);
-const src=fs.readFileSync('script-timer-layout.js','utf8');
-const css=fs.readFileSync('styles-brew-spotlight.css','utf8');
+const src=fs.readFileSync('src/focus/script-timer-layout.js','utf8');
+const css=fs.readFileSync('src/focus/styles-brew-spotlight.css','utf8');
 assert.match(src,/handle\.onkeydown.*ArrowUp/);
 assert.match(src,/resize\.onkeydown/);
 assert.match(src,/if\(!layouts\[profile\]&&previous\.brew\)layouts\[profile\]=preset\('brew',profile\)/);
@@ -72,7 +72,7 @@ console.log('Brew Spotlight: responsive grid, editable dark theme, preserved leg
 // Exercise the real layout apply with stub DOM, three profiles, every optional
 // panel combination, and a pre-existing custom Full layout. This catches any
 // misrouting after resize or preset application (not just on the menu click).
-const source=fs.readFileSync('script-timer-layout.js','utf8');
+const source=fs.readFileSync('src/focus/script-timer-layout.js','utf8');
 const IDS=['timer','drink','goal','sounds','quote'];
 function container(name){
   return {name,children:[],classList:{toggle(){},contains(){return false;}},insertBefore(node,before){

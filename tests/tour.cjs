@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require('node:path').join(__dirname,'../script-tour.js'),'utf8');
+const source = fs.readFileSync(require('node:path').join(__dirname,'../src/ui/script-tour.js'),'utf8');
 const context = {};
 vm.runInNewContext(source.replace('return { init, start, stop };','return { init, start, stop, placeCard, targetFor, STEPS };')+'\nthis.tour = TourModule;',context);
 const {placeCard,targetFor,STEPS}=context.tour;

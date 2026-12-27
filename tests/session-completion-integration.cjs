@@ -8,8 +8,8 @@ const ctx=vm.createContext({
   DrinkModule:{getCurrentDrinkInfo:()=>({drinkKey:'coffee',drinkType:'coffee',liquidColor:'#3d1f0a',tier:'house'}),setPlaybackState(){}},
   SessionCompletionModule:{show(o){shown=o}},CustomEvent:function(){},Event:function(){}
 });
-for(const file of ['script-goals.js','script-stats.js','script-xp.js','script-shop.js','script-shelf.js','script-completion-journal.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
-let source=fs.readFileSync('script-timer.js','utf8');
+for(const file of ['src/goals/script-goals.js','src/progress/script-stats.js','src/progress/script-xp.js','src/cafe/script-shop.js','src/progress/script-shelf.js','src/core/script-completion-journal.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+let source=fs.readFileSync('src/focus/script-timer.js','utf8');
 source=source.replace('return { init, showTimerPage',`return {audit:{recordSessionOnce,showTimerEndModal,set(){sessionStatsRecorded=false;focusElapsedMs=120000;focusRunStartedAtMs=null;sessionBeansEarned=0;selectedGoal={text:'Keep reading'};sessionId=newSessionId();completionDraft=null;completionBoundary=false;}}, init, showTimerPage`);
 vm.runInContext(source,ctx);const a=vm.runInContext('TimerModule.audit',ctx);
 const data=key=>JSON.parse(storage.get(key));

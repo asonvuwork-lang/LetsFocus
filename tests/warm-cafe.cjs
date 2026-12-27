@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const appearance=fs.readFileSync('styles-appearance.css','utf8');
-const theme=fs.readFileSync('styles-warm-cafe.css','utf8');
+const appearance=fs.readFileSync('src/ui/styles-appearance.css','utf8');
+const theme=fs.readFileSync('src/ui/styles-warm-cafe.css','utf8');
 const page=fs.readFileSync('index.html','utf8');
-const timer=fs.readFileSync('script-timer.js','utf8');
-assert(page.indexOf('styles-appearance.css?v=7')<page.indexOf('styles-warm-cafe.css?v=2'));
-assert(page.indexOf('styles-warm-cafe.css?v=2')<page.indexOf('styles-responsive-layout.css'));
-assert(timer.includes('styles-appearance.css?v=7'),'popup receives the updated palette through existing stylesheet');
+const timer=fs.readFileSync('src/focus/script-timer.js','utf8');
+assert(page.indexOf('src/ui/styles-appearance.css?v=7')<page.indexOf('src/ui/styles-warm-cafe.css?v=2'));
+assert(page.indexOf('src/ui/styles-warm-cafe.css?v=2')<page.indexOf('src/ui/styles-responsive-layout.css'));
+assert(timer.includes('src/ui/styles-appearance.css?v=7'),'popup receives the updated palette through existing stylesheet');
 assert(!/@import|@font-face|url\(/i.test(theme),'no new fonts/assets/downloads');
 
 function luminance(hex){

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const css=fs.readFileSync('styles-barista-window.css','utf8');
+const css=fs.readFileSync('src/cafe/styles-barista-window.css','utf8');
 const html=fs.readFileSync('index.html','utf8');
 const image=fs.readFileSync('assets/break-window/prep-station.webp');
 assert.equal(image.subarray(0,4).toString(),'RIFF');
@@ -12,5 +12,5 @@ assert.match(css,/#timerPage:not\(\.timer-break\) #drinkScene :is\(svg\[data-dri
 assert.match(css,/:is\(\[data-brew-room\],\[data-brew-counter\]\)\s*\{\s*display:none!important;/);
 assert.doesNotMatch(css,/animation:|@keyframes|transition:|filter:/,'no extra movement or repeated effects');
 assert.match(css,/\.session-completion:not\(\.completion-scenic\) \.completion-drink :is\(svg\[data-drink-craft\],svg\[data-latte-craft\]\)/,'normal completion keeps the same photo without interfering with scenic rest');
-assert(html.includes('styles-barista-window.css?v=3'));
+assert(html.includes('src/cafe/styles-barista-window.css?v=3'));
 console.log(`Prep station: ${image.length} B original local photo; scoped to live brew SVGs with existing illustrated fallback.`);

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const profiles=require('../script-drink-craft-profiles.js'),effects=require('../script-drink-rarity-effects.js'),craft=require('../script-drink-craft.js');
+const profiles=require('../src/cafe/script-drink-craft-profiles.js'),effects=require('../src/cafe/script-drink-rarity-effects.js'),craft=require('../src/cafe/script-drink-craft.js');
 const high=Object.values(profiles).filter(p=>['rare','epic','legendary'].includes(p.rarity));
 assert.equal(high.length,17);
 assert.equal(new Set(high.map(p=>effects.motifs[p.id])).size,17);
@@ -49,8 +49,8 @@ assert.equal(silhouettes.size,17,'finished effects have unique physical shapes i
 assert.deepEqual(effects.render(null,namespace,pos),empty);
 // The existing capped painter continues owning all VFX frames; selecting a
 // drink or decorating it cannot acquire a timer/storage/reward authority.
-const moduleSource=fs.readFileSync('script-drink-rarity-effects.js','utf8');
+const moduleSource=fs.readFileSync('src/cafe/script-drink-rarity-effects.js','utf8');
 assert(!/\b(?:setTimeout|setInterval|requestAnimationFrame|localStorage|sessionStorage|fetch)\s*\(/.test(moduleSource));
-const main=fs.readFileSync('index.html','utf8'),timer=fs.readFileSync('script-timer.js','utf8');
-for(const entry of [main,timer])assert(entry.indexOf('script-drink-rarity-effects.js')<entry.indexOf('script-drink-craft.js'),'effects loaded before the engine');
+const main=fs.readFileSync('index.html','utf8'),timer=fs.readFileSync('src/focus/script-timer.js','utf8');
+for(const entry of [main,timer])assert(entry.indexOf('src/cafe/script-drink-rarity-effects.js')<entry.indexOf('src/cafe/script-drink-craft.js'),'effects loaded before the engine');
 console.log('Rarity VFX: all 17 distinct physical final motifs, live progressive effects, deterministic/reduced/static behavior, scope and no independent timing/storage/reward authority.');

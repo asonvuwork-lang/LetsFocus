@@ -19,7 +19,7 @@ const context = vm.createContext({
   TimerLayoutModule:{finishEditing(){finished++;}},
   MutationObserver:class {constructor(fn){observe=fn;}observe(){}}
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../script-focus-mode.js'),'utf8')+'\nglobalThis.moduleUnderTest=FocusModeModule;',context);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/focus/script-focus-mode.js'),'utf8')+'\nglobalThis.moduleUnderTest=FocusModeModule;',context);
 init();
 const mode=context.moduleUnderTest,button=nodes.get('focusModeToggle');
 assert.equal(mode.isActive(),false);

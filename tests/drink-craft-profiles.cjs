@@ -5,10 +5,10 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
-const profiles=require('../script-drink-craft-profiles.js');
-const catalog=vm.runInNewContext(read('script-shop.js')+'\nShopModule.getCollectionDrinks()');
-const manifest=vm.runInNewContext(read('script-drink-recipes.js')+'\nDRINK_RECIPES');
-const drink=read('script-drink.js');
+const profiles=require('../src/cafe/script-drink-craft-profiles.js');
+const catalog=vm.runInNewContext(read('src/cafe/script-shop.js')+'\nShopModule.getCollectionDrinks()');
+const manifest=vm.runInNewContext(read('src/cafe/script-drink-recipes.js')+'\nDRINK_RECIPES');
+const drink=read('src/cafe/script-drink.js');
 function map(name) {
   const m=drink.match(new RegExp('const '+name+' = (\\{[\\s\\S]*?\\n  \\});'));
   assert.ok(m,'production map '+name);

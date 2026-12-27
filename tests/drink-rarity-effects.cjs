@@ -1,10 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.join(__dirname,'..'),src=f=>fs.readFileSync(path.join(root,f),'utf8');
-const profiles=require('../script-drink-craft-profiles.js'),craft=require('../script-drink-craft.js'),effects=require('../script-drink-rarity-effects.js');
+const profiles=require('../src/cafe/script-drink-craft-profiles.js'),craft=require('../src/cafe/script-drink-craft.js'),effects=require('../src/cafe/script-drink-rarity-effects.js');
 const high=Object.values(profiles).filter(p=>['rare','epic','legendary'].includes(p.rarity));
 assert.equal(high.length,17);
 assert.deepEqual(new Set(high.map(p=>p.id)),new Set(Object.keys(effects.motifs)));
-const fallback=vm.createContext({});vm.runInContext(src('script-drink-craft-profiles.js'),fallback);vm.runInContext(src('script-drink-craft.js'),fallback);
+const fallback=vm.createContext({});vm.runInContext(src('src/cafe/script-drink-craft-profiles.js'),fallback);vm.runInContext(src('src/cafe/script-drink-craft.js'),fallback);
 const noFx=vm.runInContext('DrinkCraft',fallback);
 for(const p of Object.values(profiles).filter(p=>!high.includes(p)&&craft.has(p.id))){
   for(const q of [0,37,58,100])for(const tier of ['house','signature','mastercraft']){
@@ -63,5 +63,5 @@ assert.equal(scene.firstElementChild,rootSvg);assert.notEqual(motion.attrs.trans
 for(let i=0;i<36000;i++)painter.draw('aurora_brew',i/360,'mastercraft',{...opts,phaseSeconds:i/24});
 painter.draw('aurora_brew',100,'mastercraft',{...opts,phaseSeconds:1500});
 assert(painter.stats.geometry<1015);assert(painter.stats.motion>34000);
-assert(!/requestAnimationFrame|setTimeout|setInterval|localStorage|sessionStorage|fetch\(/.test(src('script-drink-rarity-effects.js')),'effect module has no independent lifecycle');
+assert(!/requestAnimationFrame|setTimeout|setInterval|localStorage|sessionStorage|fetch\(/.test(src('src/cafe/script-drink-rarity-effects.js')),'effect module has no independent lifecycle');
 console.log(`Rarity effects: ${frames} actual tier/stage/reduced frames, 17 distinct geometry motifs, max ${maxFx} new bound nodes, low rarity unchanged. 25-min Aurora: ${painter.stats.geometry} geometry builds, ${painter.stats.motion} direct updates, ${bytes} bytes generated (DOM facade, not device FPS).`);

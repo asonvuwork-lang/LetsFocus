@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.join(__dirname,'..'),code=fs.readFileSync(path.join(root,'script-drink-craft.js'),'utf8');
+const root=path.join(__dirname,'..'),code=fs.readFileSync(path.join(root,'src/cafe/script-drink-craft.js'),'utf8');
 const mk=(action,fill,id,tool)=>({action,fill,id,title:id,description:'A & B <steps>',ingredient:'coffee & milk',color:'#9f6842',...(tool?{tool}:{})});
 const stages=[mk('warm',0,'warm'),mk('grind',0,'grind'),mk('brew',0,'brew'),mk('pour',.84,'pour'),mk('foam',.94,'foam'),mk('art',.97,'art'),mk('serve',1,'serve')];
 const fixtures={

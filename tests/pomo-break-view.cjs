@@ -4,7 +4,7 @@ let now=1000,seq=0,mounts=0,refreshes=0,finished=0;
 function node(){const classes=new Set();return {hidden:true,disabled:false,style:{},textContent:'',classList:{contains:k=>classes.has(k),add:k=>classes.add(k),remove:k=>classes.delete(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)}};}
 for(const id of ['timerPage','timerProgressFill','startPauseBtn','pomoBreakWindow','pomoBreakWindowControls','drinkSwapBtn','drinkProgressLabel'])nodes.set(id,node());
 const ctx=vm.createContext({console,Date:{now:()=>now},setTimeout(fn,ms){scheduled.set(++seq,{fn,ms});return seq;},clearTimeout:i=>scheduled.delete(i),setInterval(fn){scheduled.set(++seq,{fn,ms:1000});return seq;},clearInterval:i=>scheduled.delete(i),window:{},document:{getElementById:id=>nodes.get(id)},localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)||null,removeItem:k=>storage.delete(k)},DrinkModule:{setPlaybackState:s=>plays.push({...s}),onProgressUpdate:p=>progress.push(p),getCurrentDrinkInfo:()=>({drinkKey:'aurora_brew'}),onSessionStart(){}},BreakWindowModule:{mount(host,{controlsHost}){assert.equal(host,nodes.get('pomoBreakWindow'));assert.equal(controlsHost,nodes.get('pomoBreakWindowControls'));mounts++;return {refresh(){refreshes++;}};}},auditFinish(){finished++;}});
-let src=fs.readFileSync('script-timer.js','utf8');
+let src=fs.readFileSync('src/focus/script-timer.js','utf8');
 src=src.replace('function playSoftChime() {','function playSoftChime() { return;').replace('function showPomoBanner(msg, isWork) {','function showPomoBanner(msg, isWork) { return;').replace('function showTimerEndModal(isFullPomodoro=false','function showTimerEndModal(isFullPomodoro=false'); // true terminal route stubbed only to avoid unrelated DOM/reward setup
 src=src.replace('function showTimerEndModal(isFullPomodoro=false,naturalFinishAt=Date.now()) {','function showTimerEndModal(isFullPomodoro=false,naturalFinishAt=Date.now()) { auditFinish(); drinkSessionActive=false; syncTimerVisualState(); return;');
 src=src.replace('return { init, showTimerPage',`return {audit:{onTimerComplete,syncTimerVisualState,updateTimerProgress,toggleTimer,saveRecovery,readRecovery,getDrinkProgressPct,set(s){drinkSessionActive=true;recoveryReady=true;timerRunning=false;remainingMs=s.ms;remainingSeconds=Math.ceil(remainingMs/1000);totalSeconds=s.total;pomodoroMode=true;pomoIsWork=s.work;pomoCurrentCycle=s.cycle;focusElapsedMs=s.elapsed;focusRunStartedAtMs=null;phaseEndsAtMs=0;},get(){return {pomoIsWork,pomoCurrentCycle,remainingMs,focusElapsedMs,timerRunning}}}, init, showTimerPage`);
@@ -31,7 +31,7 @@ console.log('Pomodoro live phase: first break, auto-start, pause, persisted brea
 
 // The dedicated Latte SVG is 360:250, not 420:280: a fixed-height 3:2
 // background with auto width could grow wider than the actual grid stage.
-const scenicCss=fs.readFileSync('styles-pomo-break.css','utf8');
+const scenicCss=fs.readFileSync('src/focus/styles-pomo-break.css','utf8');
 assert.match(scenicCss,/#pomoBreakWindow \.break-window-art \{ width:100%; height:100%; aspect-ratio:3\/2; \}/);
 assert.match(scenicCss,/\.completion-break-window \.break-window-art \{ width:100%; height:100%; aspect-ratio:3\/2; \}/);
 assert.match(fs.readFileSync('index.html','utf8'),/styles-pomo-break\.css\?v=4/);

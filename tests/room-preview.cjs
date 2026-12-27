@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-const c={structuredClone,document:{addEventListener(){}}};vm.createContext(c);vm.runInContext(fs.readFileSync('script-room.js','utf8')+';globalThis.room=StudyRoomModule;',c);
+const c={structuredClone,document:{addEventListener(){}}};vm.createContext(c);vm.runInContext(fs.readFileSync('src/integrations/script-room.js','utf8')+';globalThis.room=StudyRoomModule;',c);
 const {initial,reduce}=c.room;let s=initial();assert.equal(reduce(s,{type:'capacity',value:2}).capacity,4);assert.equal(s.members.length,3);
 s=reduce(s,{type:'lock'});assert.equal(reduce(s,{type:'join'}).members.length,3);
 s=reduce(s,{type:'disconnect'});assert.equal(reduce(s,{type:'remove',id:'sam'}).members.length,3);s=reduce(s,{type:'reconnect'});s=reduce(s,{type:'remove',id:'you'});assert.equal(s.members.length,3);

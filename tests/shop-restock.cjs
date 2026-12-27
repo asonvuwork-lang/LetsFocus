@@ -17,7 +17,7 @@ function fixture(){
    Math:math,localStorage:storage,document,console,showCustomAlert:message=>alerts.push(message),requestAnimationFrame:fn=>fn(),cancelAnimationFrame(){},setTimeout(){},
    setInterval:fn=>{const id=++nextTimer;intervals.set(id,fn);return id;},clearInterval:id=>intervals.delete(id),
    TabGuardModule:{canWrite:()=>writer},CompletionJournalModule:{hasPending:()=>pending}});
- const source=fs.readFileSync('script-shop.js','utf8').replace('return { init, awardBeans','return {buyItem,getShopSlots,priceOf,setRolling:value=>isRolling=value, init, awardBeans');
+ const source=fs.readFileSync('src/cafe/script-shop.js','utf8').replace('return { init, awardBeans','return {buyItem,getShopSlots,priceOf,setRolling:value=>isRolling=value, init, awardBeans');
  vm.runInContext(source+';this.shop=ShopModule;',context);
  const stored=()=>JSON.parse(data.get(SHOP));
  return {shop:context.shop,stored,data,alerts,today,document,nodes,element,

@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),craft=require('../script-drink-craft'),profiles=require('../script-drink-craft-profiles'),effects=require('../script-drink-rarity-effects');
+const assert=require('node:assert/strict'),craft=require('../src/cafe/script-drink-craft'),profiles=require('../src/cafe/script-drink-craft-profiles'),effects=require('../src/cafe/script-drink-rarity-effects');
 const high=Object.values(profiles).filter(p=>effects.has(p.id));assert.equal(high.length,17);
 const count=(svg,name)=>[...svg.matchAll(new RegExp(name,'g'))].length;
 const atlas=profiles.aurora_brew;

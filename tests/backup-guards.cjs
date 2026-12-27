@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync('script-main.js','utf8');
+const source=fs.readFileSync('src/core/script-main.js','utf8');
 const start=source.indexOf('  // ---- Guest backup & recovery settings ----'),end=source.indexOf('  if(recoveryMode){',start);
 assert(start>=0&&end>start);
 const nodes=new Map(),alerts=[];let undo=false,timer=false,pending=false,writer=true,requiresRecovery=false,imports=0,recoveries=0,downloads=0,reloads=0,onConfirm=null,failImport=false;

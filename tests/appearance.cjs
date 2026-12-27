@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const code=fs.readFileSync('script-appearance.js','utf8');
+const code=fs.readFileSync('src/ui/script-appearance.js','utf8');
 function harness({initial=null,dark=false,failRead=false,failWrite=false,canWrite=true}={}){
   const values=new Map(initial===null?[]:[['letsfocus_appearance_v1',initial]]),writes=[],listeners={},mediaListeners={};
   const select=()=>({value:'',dataset:{},handlers:{},addEventListener(event,fn){this.handlers[event]=fn;}});
@@ -32,8 +32,8 @@ h.setWriteFail(true);assert(h.api.setPreference('light'));assert.equal(h.api.res
 h.setOwner(false);assert.equal(h.api.setPreference('dark'),false);assert.equal(h.api.resolve(),'light');
 h.values.set('letsfocus_appearance_v1','dark');h.listeners.storage({key:'letsfocus_appearance_v1'});assert.equal(h.api.resolve(),'dark');
 const blocked=harness({failRead:true,failWrite:true});assert.equal(blocked.api.resolve(),'light');assert(blocked.api.setPreference('dark'));
-const src=fs.readFileSync('index.html','utf8');assert(src.indexOf('script-appearance.js')<src.indexOf('styles-main.css'),'head preference paints before styles');
+const src=fs.readFileSync('index.html','utf8');assert(src.indexOf('src/ui/script-appearance.js')<src.indexOf('src/ui/styles-main.css'),'head preference paints before styles');
 assert(src.includes('id="timerAppearanceSelect"'));assert(src.includes('id="mainAppearanceSelect"'));assert(src.includes('id="shopAppearanceControl"'));
-assert(!fs.readFileSync('script-cloud.js','utf8').includes('letsfocus_appearance_v1'),'theme is device-only; import/export cannot replace it');
-assert(fs.readFileSync('script-tab-guard.js','utf8').includes("'letsfocus_appearance_v1'"));
+assert(!fs.readFileSync('src/core/script-cloud.js','utf8').includes('letsfocus_appearance_v1'),'theme is device-only; import/export cannot replace it');
+assert(fs.readFileSync('src/core/script-tab-guard.js','utf8').includes("'letsfocus_appearance_v1'"));
 console.log('Appearance: first paint, all modes, system changes, persistence, controls, writer guard and storage failure verified.');

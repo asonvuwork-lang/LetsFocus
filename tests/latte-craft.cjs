@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
-const craft=require('../script-latte-craft.js'),{createLattePreviewClock}=require('../latte-studio.js');
+const craft=require('../src/cafe/script-latte-craft.js'),{createLattePreviewClock}=require('../src/cafe/latte-studio.js');
 const valid=(svg)=>{
   assert(!/NaN|undefined|Infinity|<script\b|onload=/i.test(svg),'valid static SVG, no scripts');
   const ids=[...svg.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'unique IDs within each scene');
@@ -55,7 +55,7 @@ const staticGeometry=svg=>svg.replace(/data-progress="[^"]+"/,'');
 assert.equal(staticGeometry(craft.render(45,'house','same',{reducedMotion:true})),
              staticGeometry(craft.render(60,'house','same',{reducedMotion:true})),'reduced-motion stage still remains static within the stage');
 assert.notEqual(craft.render(45,'house','same'),craft.render(60,'house','same'),'standard mode advances geometry during steam');
-assert(!/Date\.now|requestAnimationFrame|setTimeout|localStorage|sessionStorage|fetch\(/.test(read('script-latte-craft.js')),'renderer has no independent clock or storage/network effects');
+assert(!/Date\.now|requestAnimationFrame|setTimeout|localStorage|sessionStorage|fetch\(/.test(read('src/cafe/script-latte-craft.js')),'renderer has no independent clock or storage/network effects');
 // Decorative phases are natural active seconds, not a function of session duration.
 const streamBlock=svg=>svg.match(/<g data-action="espresso-extraction"[\s\S]*?<\/g>/)?.[0];
 const steamBlock=svg=>svg.match(/<g data-action="steam"[^>]*>[\s\S]*?<\/g>/)?.[0];
@@ -92,8 +92,8 @@ demo.seek(92);demo.seek(8);assert.equal(demo.state().progress,8);assert.equal(de
 const html=read('latte-studio.html');
 assert(html.includes("connect-src 'none'"));
 assert(!/src="https?:|href="https?:|script-timer\.js|script-shop\.js|script-main\.js/.test(html));
-for(const name of ['script-latte-craft.js','latte-studio.js','latte-studio.css'])assert(html.includes('"'+name+'"')||html.includes('"'+name+'?v='));
-assert(!/\b(?:localStorage|sessionStorage)\s*\.\s*(?:getItem|setItem|removeItem|clear)\s*\(|fetch\(/.test(read('latte-studio.js')));
+for(const name of ['src/cafe/script-latte-craft.js','src/cafe/latte-studio.js','src/cafe/latte-studio.css'])assert(html.includes('"'+name+'"')||html.includes('"'+name+'?v='));
+assert(!/\b(?:localStorage|sessionStorage)\s*\.\s*(?:getItem|setItem|removeItem|clear)\s*\(|fetch\(/.test(read('src/cafe/latte-studio.js')));
 
 // The normal DrinkModule should select staged rendering ONLY for the real Latte ID;
 // other drinks and compact shop card still use their existing rendering paths.
@@ -106,8 +106,8 @@ const document={hidden:false,getElementById:id=>nodes.get(id),createElement:make
 const motionQuery={matches:false,addEventListener:(_k,fn)=>events.motion=fn};
 const ctx=vm.createContext({Date,Math,console,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),matchMedia:()=>motionQuery,document,window:{addEventListener:(k,fn)=>events[k]=fn},
  CategoriesModule:{getStage:()=>stagePreference,getColor:()=>null},ShopModule:{getOwned:()=>({equipment:ownedEquipment})}});
-vm.runInContext(read('script-drink-recipes.js'),ctx);vm.runInContext(read('script-latte-craft.js'),ctx);
-vm.runInContext(read('script-drink.js').replace('return { init, onSessionStart','return { audit:{setDrink,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),ctx);
+vm.runInContext(read('src/cafe/script-drink-recipes.js'),ctx);vm.runInContext(read('src/cafe/script-latte-craft.js'),ctx);
+vm.runInContext(read('src/cafe/script-drink.js').replace('return { init, onSessionStart','return { audit:{setDrink,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),ctx);
 const api=vm.runInContext('DrinkModule',ctx),a=api.audit;api.init();
 function frame(ms=16){const callbacks=[...frames.values()];frames.clear();now+=ms;callbacks.forEach(fn=>fn(now));}
 function advance(ms){for(let i=0;i<Math.ceil(ms/16);i++)frame();}

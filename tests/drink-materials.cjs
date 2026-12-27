@@ -1,7 +1,7 @@
 // Material optics are passive static SVG; exercise every live craft profile
 // and the separate Latte engine at the actual renderer API.
 const assert=require('node:assert/strict');
-const craft=require('../script-drink-craft.js'), profiles=require('../script-drink-craft-profiles.js'),latte=require('../script-latte-craft.js');
+const craft=require('../src/cafe/script-drink-craft.js'), profiles=require('../src/cafe/script-drink-craft-profiles.js'),latte=require('../src/cafe/script-latte-craft.js');
 for(const [id,p] of Object.entries(profiles)){
  if(id==='latte')continue;
  for(const tier of ['house','signature','mastercraft']){
@@ -44,6 +44,6 @@ for(const tier of ['house','signature','mastercraft']){
   }
  }
 }
-const src=require('node:fs').readFileSync('script-drink-craft.js','utf8');
+const src=require('node:fs').readFileSync('src/cafe/script-drink-craft.js','utf8');
 assert(!/requestAnimationFrame|setInterval|setTimeout|feTurbulence|feGaussianBlur/.test(src),'material render introduces no own scheduler or per-frame filter');
 console.log('Material optics: 510 profile/tier/progress samples + 18 latte states; glass/ceramic, refracted liquid, ice, condensation, pearls, shadows and counter hooks.');

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const code=fs.readFileSync('script-cafe-atmosphere.js','utf8');
+const code=fs.readFileSync('src/cafe/script-cafe-atmosphere.js','utf8');
 const KEY='letsfocus_cafe_atmosphere_v1';
 const modes=['classic','rainy','morning','midnight','snowy'];
 
@@ -67,18 +67,18 @@ assert.equal(blocked.api.setPreference('snowy'),true);assert.equal(blocked.api.g
 console.log('Café atmosphere: read-only first paint, 5 valid choices, persistence, appearance/pins/timer isolation, storage events, writer/tour guards, storage failure verified.');
 
 const src=fs.readFileSync('index.html','utf8');
-assert(src.indexOf('script-cafe-atmosphere.js')<src.indexOf('styles-main.css'));
-assert(src.indexOf('styles-cafe-atmosphere.css')>src.indexOf('styles-barista-window.css'));
+assert(src.indexOf('src/cafe/script-cafe-atmosphere.js')<src.indexOf('src/ui/styles-main.css'));
+assert(src.indexOf('src/cafe/styles-cafe-atmosphere.css')>src.indexOf('src/cafe/styles-barista-window.css'));
 const selectMarkup=src.match(/<select id="timerAtmosphereSelect"[^>]*>(.*?)<\/select>/s)[1];
 assert.deepEqual([...selectMarkup.matchAll(/value="([^"]+)"/g)].map(m=>m[1]),modes);
 assert.match(src,/<label for="timerAtmosphereSelect">Café atmosphere<\/label>/);
-const layout=fs.readFileSync('script-timer-layout.js','utf8');
+const layout=fs.readFileSync('src/focus/script-timer-layout.js','utf8');
 assert.match(layout,/getElementById\('timerAtmosphereControl'\);if\(atmosphere\)bar\.append\(atmosphere\)/);
-const menu=fs.readFileSync('script-session-menu.js','utf8');
+const menu=fs.readFileSync('src/focus/script-session-menu.js','utf8');
 assert.match(menu,/move\(document\.getElementById\('timerAtmosphereControl'\),dialog\.querySelector\('#sessionAtmosphereHost'\)\)/);
-assert(!fs.readFileSync('script-cloud.js','utf8').includes(KEY),'local presentation preference is not exported');
-assert(fs.readFileSync('script-tab-guard.js','utf8').includes(KEY));
-const css=fs.readFileSync('styles-cafe-atmosphere.css','utf8');
+assert(!fs.readFileSync('src/core/script-cloud.js','utf8').includes(KEY),'local presentation preference is not exported');
+assert(fs.readFileSync('src/core/script-tab-guard.js','utf8').includes(KEY));
+const css=fs.readFileSync('src/cafe/styles-cafe-atmosphere.css','utf8');
 assert.match(css,/--cafe-atmosphere-bg:var\(--cafe-hero\)/,'default stays exactly the original cafe palette');
 assert.doesNotMatch(css,/animation:|@keyframes|transition:|background-attachment:\s*fixed|backdrop-filter/,'no added animation or scroll repaint tricks');
 assert.doesNotMatch(code,/requestAnimationFrame|setInterval|setTimeout|Audio\(/,'no animation/timer/audio loop');

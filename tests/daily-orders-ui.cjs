@@ -1,12 +1,12 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('styles-daily-orders.css','utf8');
+const html=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('src/cafe/styles-daily-orders.css','utf8');
 assert.match(html,/id="viewFocusBtn"[^>]*>[^<]*<\/button>\s*<button[^>]*id="dailyOrdersBtn"/);
 assert.match(html,/<dialog id="dailyOrders"[^>]*aria-labelledby="dailyOrdersTitle"/);
 assert.doesNotMatch(html,/<details id="dailyOrders"/);
 assert.match(css,/#dailyOrders:not\(\[open\]\)\s*\{\s*display:none!important;/);
 assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-assert.match(fs.readFileSync('script-tour.js','utf8'),/Today’s orders, beside Focus on Goals/);
-const source=fs.readFileSync('script-daily-orders.js','utf8');
+assert.match(fs.readFileSync('src/ui/script-tour.js','utf8'),/Today’s orders, beside Focus on Goals/);
+const source=fs.readFileSync('src/cafe/script-daily-orders.js','utf8');
 const events={},observed=[],timers=[];
 let activeElement=null,owner=true,pending=false,fail=false,otherDialog=false,brewOK=true,starts=[];
 class Node{

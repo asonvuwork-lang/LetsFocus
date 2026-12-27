@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const storage=new Map();let now=100000;
 const ctx=vm.createContext({console,Date:{now:()=>now},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},DrinkModule:{getCurrentDrinkInfo:()=>({drinkKey:'cherry_blossom'})}});
-let src=fs.readFileSync(require('path').join(__dirname,'../script-timer.js'),'utf8');
+let src=fs.readFileSync(require('path').join(__dirname,'../src/focus/script-timer.js'),'utf8');
 src=src.replace('return { init, showTimerPage',`return {audit:{saveRecovery,readRecovery,clearRecovery,resolveSelectedGoalIndex,set(s){recoveryReady=true;drinkSessionActive=true;sessionStatsRecorded=false;totalSeconds=1500;remainingMs=900000;focusElapsedMs=600000;selectedGoal={text:'Read',index:0,subgoals:[]};pomodoroMode=true;pomoCurrentCycle=2;pomoIsWork=false;timerRunning=false;Object.keys(s).forEach(k=>{if(k==='running'){timerRunning=s[k];phaseEndsAtMs=nowForTest+900000;focusRunStartedAtMs=nowForTest;}if(k==='recorded')sessionStatsRecorded=s[k];if(k==='remaining')remainingMs=s[k];});}}, init, showTimerPage`);
 ctx.nowForTest=now;vm.runInContext(src,ctx);const a=vm.runInContext('TimerModule.audit',ctx);
 a.set({});a.saveRecovery();let s=a.readRecovery();assert.equal(s.remainingMs,900000);assert.equal(s.drinkKey,'cherry_blossom');assert.equal(s.pomoCurrentCycle,2);assert.equal(s.pomoIsWork,false);

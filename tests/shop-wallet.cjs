@@ -15,7 +15,7 @@ function fixture(initialShop={},initialBeans='500'){
     setTimeout(){},requestAnimationFrame(fn){fn();},
     XPModule:{load:()=>({}),checkAchievements(){if(postCommitFailure)throw Error('xp');}}
   });
-  let source=fs.readFileSync('script-shop.js','utf8').replace('return { init, awardBeans','return { buyItem, rolling:()=>isRolling, init, awardBeans');
+  let source=fs.readFileSync('src/cafe/script-shop.js','utf8').replace('return { init, awardBeans','return { buyItem, rolling:()=>isRolling, init, awardBeans');
   vm.runInContext(source+';this.shop=ShopModule;',context);
   return {shop:context.shop,values,messages,storedShop:()=>JSON.parse(values.get('letsfocus_shop')),failShop:v=>failShop=v,failMirror:v=>failMirror=v,brokenReveal:v=>brokenReveal=v,postCommitFailure:v=>postCommitFailure=v,writes:()=>shopWrites};
 }

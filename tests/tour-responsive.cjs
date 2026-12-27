@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../script-tour.js'),'utf8');
-const css=fs.readFileSync(path.join(__dirname,'../styles-tour.css'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../src/ui/script-tour.js'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'../src/ui/styles-tour.css'),'utf8');
 const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const context={};
 vm.runInNewContext(source.replace('return { init, start, stop };',
@@ -90,7 +90,7 @@ assert(source.includes('closePreviewDrawer();setTarget(null)'));
 assert(source.includes("document.body.classList.add('tour-presenting')")&&source.includes("document.body.classList.remove('tour-presenting')"));
 assert(css.includes('body.tour-presenting :is(#goalPanel,.stats-page,.deadlines-page,.categories-page'));
 assert(css.includes('min-height:44px')&&css.includes('color:var(--ui-ink')&&css.includes('safe-area-inset-top'));
-assert(index.includes('styles-tour.css?v=3')&&index.includes('script-tour.js?v=cafe-v11-2'));
+assert(index.includes('src/ui/styles-tour.css?v=3')&&index.includes('src/ui/script-tour.js?v=cafe-v11-2'));
 console.log(`Passed ${placements} responsive placement combinations, safe visual viewport, clipped spotlight, inert drawer preview/cleanup, keyboard & copy regression checks.`);
 
 assert(/#sessionMenuDialog\[data-tour-preview\]\s*\{[^}]*z-index:29900/.test(css), 'read-only drawer paints above timer and below tour overlay');

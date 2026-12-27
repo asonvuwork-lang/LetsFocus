@@ -12,7 +12,7 @@ function fixture(initial=null){
   const ctx=vm.createContext({document:{createElement:()=>new Node()},window:{addEventListener:(name,fn)=>listeners[name]=fn},
     localStorage:{getItem:key=>store.get(key)??null,setItem(key,value){if(fail)throw Error('quota');store.set(key,value);writes.push([key,value]);}},
     TabGuardModule:{canWrite:()=>owner}});
-  vm.runInContext(fs.readFileSync('script-break-window.js','utf8')+';globalThis.api=BreakWindowModule;',ctx);
+  vm.runInContext(fs.readFileSync('src/cafe/script-break-window.js','utf8')+';globalThis.api=BreakWindowModule;',ctx);
   return {api:ctx.api,store,writes,listeners,host:new Node(),controls:new Node(),block(){owner=false;},fail(){fail=true;}};
 }
 const f=fixture(),date=(y,m,d,h)=>new Date(y,m-1,d,h);
@@ -32,12 +32,12 @@ assert.match(f.controls.children[0].children[2].textContent,/this visit/);
 f.block();assert.equal(f.api.setPreference('rainy'),false);assert.equal(f.host.dataset.breakWindowScene,'snowy');
 handle.destroy();assert.equal(f.host.children.length,0);assert.equal(f.controls.children.length,0);
 assert.equal(f.host.dataset.breakWindowScene,undefined);
-const source=fs.readFileSync('script-break-window.js','utf8'),css=fs.readFileSync('styles-break-window.css','utf8'),html=fs.readFileSync('index.html','utf8');
+const source=fs.readFileSync('src/cafe/script-break-window.js','utf8'),css=fs.readFileSync('src/cafe/styles-break-window.css','utf8'),html=fs.readFileSync('index.html','utf8');
 assert.doesNotMatch(source,/setTimeout|setInterval|requestAnimationFrame|fetch\(|Audio\(/);
 assert.doesNotMatch(css,/animation:|@keyframes|transition:|filter:/);
-assert(html.includes('script-break-window.js?v=1')&&html.includes('styles-break-window.css?v=3'));
-assert(!fs.readFileSync('script-cloud.js','utf8').includes(KEY));
-assert(fs.readFileSync('script-tab-guard.js','utf8').includes(KEY));
+assert(html.includes('src/cafe/script-break-window.js?v=1')&&html.includes('src/cafe/styles-break-window.css?v=3'));
+assert(!fs.readFileSync('src/core/script-cloud.js','utf8').includes(KEY));
+assert(fs.readFileSync('src/core/script-tab-guard.js','utf8').includes(KEY));
 let photoBytes=0;
 for(const scene of ['rainy','morning','moonlit','snowy','christmas']){
  const path='assets/break-window/'+scene+'.svg';assert(css.includes(path));const art=fs.readFileSync(path,'utf8');

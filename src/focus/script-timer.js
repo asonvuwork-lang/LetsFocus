@@ -1047,8 +1047,8 @@ const TimerModule = (function() {
 
     return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <title>LetsFocus Timer</title>
-<script src="script-appearance.js?v=1"><\/script>
-<link rel="stylesheet" href="styles-appearance.css?v=7">
+<script src="src/ui/script-appearance.js?v=1"><\/script>
+<link rel="stylesheet" href="src/ui/styles-appearance.css?v=7">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@0;1&family=Source+Sans+Pro&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1116,7 +1116,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
    garnishSvg strings (rose gold flakes, the Void's mastercraft singularity
    ring, etc.), which now get broadcast and rendered verbatim in the pop-out
    — so the same keyframe names need to exist here too. "sparkle" matches the
-   one already injected on the main page (script-drink.js injectDrinkStyles). */
+   one already injected on the main page (src/cafe/script-drink.js injectDrinkStyles). */
 @keyframes sparkle { 0%,100%{opacity:0.2;transform:scale(0.8)} 50%{opacity:1;transform:scale(1.2)} }
 @keyframes voidOrbit { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
 /* Subtle highlight — soft breathing glow + an occasional light sweep, kept
@@ -1164,15 +1164,15 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
   <div class="po-drink-cup" id="poDrinkCup">${initialCupSVG}</div>
 </div>
 <div id="poInitialState" hidden>${escapeHTML(JSON.stringify({state, drinkPct:initialDrinkPct, drinkVisual}))}</div>
-<script src="script-workshop-renderer.js?v=guest-rc-20261224"><\/script>
-<script src="script-workshop.js?v=guest-rc-20261224"><\/script>
-<script src="script-drink-recipes.js?v=guest-rc-20261224"><\/script>
-<script src="script-latte-craft.js?v=realistic-material-1"><\/script>
-<script src="script-drink-craft-profiles.js?v=2"><\/script>
-<script src="script-drink-rarity-effects.js?v=3"><\/script>
-<script src="script-drink-craft.js?v=realistic-material-1"><\/script>
-<script src="script-timer.js?v=realism-1"><\/script>
-<script src="script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
+<script src="src/cafe/script-workshop-renderer.js?v=guest-rc-20261224"><\/script>
+<script src="src/cafe/script-workshop.js?v=guest-rc-20261224"><\/script>
+<script src="src/cafe/script-drink-recipes.js?v=guest-rc-20261224"><\/script>
+<script src="src/cafe/script-latte-craft.js?v=realistic-material-1"><\/script>
+<script src="src/cafe/script-drink-craft-profiles.js?v=2"><\/script>
+<script src="src/cafe/script-drink-rarity-effects.js?v=3"><\/script>
+<script src="src/cafe/script-drink-craft.js?v=realistic-material-1"><\/script>
+<script src="src/focus/script-timer.js?v=realism-1"><\/script>
+<script src="src/focus/script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
 
   // Listen for commands from pop-out

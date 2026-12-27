@@ -7,8 +7,8 @@ function fixture(initialShop,legacy){
    getItem:key=>data.get(key)??null,setItem(key,value){if(key===LEGACY&&failMirror)throw Error('quota');data.set(key,String(value));},removeItem:key=>data.delete(key),
    get length(){return data.size;},key:i=>[...data.keys()][i]
  }});
- vm.runInContext(fs.readFileSync('script-shop.js','utf8').replace('return { init, awardBeans','return {redeemCodeResult,getRedeemedCodes, init, awardBeans')+';this.shop=ShopModule;',context);
- vm.runInContext(fs.readFileSync('script-cloud.js','utf8')+';this.cloud=CloudSaveModule;',context);
+ vm.runInContext(fs.readFileSync('src/cafe/script-shop.js','utf8').replace('return { init, awardBeans','return {redeemCodeResult,getRedeemedCodes, init, awardBeans')+';this.shop=ShopModule;',context);
+ vm.runInContext(fs.readFileSync('src/core/script-cloud.js','utf8')+';this.cloud=CloudSaveModule;',context);
  return {data,shop:context.shop,cloud:context.cloud,failMirror:value=>failMirror=value,current:()=>JSON.parse(data.get(SHOP)??'null')};
 }
 const oldShop={owned_drinks:['birthday_cake'],code_drinks:['birthday_cake'],custom:'retained'};

@@ -14,7 +14,7 @@ const context = vm.createContext({document:{activeElement:node(),createElement()
   BreakWindowModule:{mount(host,{controlsHost}){assert(host&&controlsHost);windows++;return {destroy(){destroyed++;}};}},
   localStorage:{getItem(){throw Error('NO break storage');},setItem(){throw Error('NO break storage/rewards');}}
 });
-vm.runInContext(fs.readFileSync('script-session-completion.js','utf8')+'\nthis.module=SessionCompletionModule;',context);
+vm.runInContext(fs.readFileSync('src/focus/script-session-completion.js','utf8')+'\nthis.module=SessionCompletionModule;',context);
 const api=context.module;
 let continued=0,finished=0;
 const opts={focusedSeconds:125,beansEarned:12,goal:'<unsafe>',onContinue(){continued++},onFinish(){finished++}};
@@ -57,7 +57,7 @@ writable=true;api.show(opts);click('break');assert.ok(interval);
 api.show(opts);assert(!interval,'replacement closes previous dialog/clock');
 click('continue');assert.equal(continued,2);assert.equal(windows,destroyed,'every mounted scenic window is destroyed when its summary closes');
 assert.equal(api.formatDuration(-4),'0s');assert.equal(api.formatDuration(3661),'1h 1m');
-const css=fs.readFileSync('styles-session-completion.css','utf8');
+const css=fs.readFileSync('src/focus/styles-session-completion.css','utf8');
 assert.match(css,/--cafe-atmosphere-window/);assert.match(css,/--cafe-atmosphere-wood/);
 assert.match(css,/grid-template-areas:"heading" "room" "stats" "next"/);
 assert.match(css,/min-height:44px/);assert.match(css,/prefers-reduced-motion:reduce/);

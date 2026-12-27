@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync('script-cafe-journal.js','utf8');
+const source=fs.readFileSync('src/progress/script-cafe-journal.js','utf8');
 const context=vm.createContext({document:{addEventListener(){}},localStorage:{setItem(){throw Error('must not write');}}});
 vm.runInContext(source,context);
 const journal=vm.runInContext('CafeJournalModule',context);
@@ -54,7 +54,7 @@ const svgContext=vm.createContext({document:{createElementNS(ns,tag){
   assert(['svg','ellipse','path','circle'].includes(tag));
   return {tag,attrs:{},children:[],setAttribute(k,v){this.attrs[k]=String(v);},append(c){this.children.push(c);}};
 }}});
-vm.runInContext(fs.readFileSync('script-shelf.js','utf8'),svgContext);
+vm.runInContext(fs.readFileSync('src/progress/script-shelf.js','utf8'),svgContext);
 const shelfModule=vm.runInContext('DrinkShelfModule',svgContext);
 const aurora=plain(shelfModule.journalCup({drinkKey:'aurora_brew',liquidColor:'"><script>alert(1)</script>'}));
 assert(aurora.children.some(c=>c.attrs.fill==='#4ac3a0'));

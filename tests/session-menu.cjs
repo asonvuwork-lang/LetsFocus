@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync('script-session-menu.js','utf8');
+const source=fs.readFileSync('src/focus/script-session-menu.js','utf8');
 function setup(saved=null,custom=false,savedPins=null,denyStorage=false){
   const writes=[],hosts=[],all=[],events={},observations=[];
   let owner=true;
@@ -61,13 +61,13 @@ h.page.classes.delete('hidden');h.api.open();h.setOwner(false);h.events['letsfoc
 const existing=setup(null,true);assert.equal(existing.api.getMode(),'full','custom layout not auto collapsed');
 assert.equal(existing.writes.length,0);assert.equal(setup('calm',true).api.getMode(),'calm','explicit view choice respected');
 assert.equal(setup('full',false).api.getMode(),'full');assert.equal(setup('invalid',false).api.getMode(),'calm');
-const timer=fs.readFileSync('script-timer.js','utf8');assert.match(timer,/document\.querySelector\('dialog\[open\]'\)/);assert.match(timer,/SessionMenuModule\.close\(false\)/);
-const layout=fs.readFileSync('script-timer-layout.js','utf8');assert.match(layout,/if\(accessoryHost\)return;/);assert.match(layout,/panel\.hidden=accessoryHost\?false:s\.hidden\.includes\(id\)/);
+const timer=fs.readFileSync('src/focus/script-timer.js','utf8');assert.match(timer,/document\.querySelector\('dialog\[open\]'\)/);assert.match(timer,/SessionMenuModule\.close\(false\)/);
+const layout=fs.readFileSync('src/focus/script-timer-layout.js','utf8');assert.match(layout,/if\(accessoryHost\)return;/);assert.match(layout,/panel\.hidden=accessoryHost\?false:s\.hidden\.includes\(id\)/);
 assert.match(layout,/const host=pinned\?pinnedHost:accessory\?accessoryHost:grid/);
 console.log('Calm session: default/custom preferences, menu keyboard/native close, backdrop, same live DOM on full restore, no reparent on open/close, writer-loss and page exit passed.');
 
-const menuCSS=fs.readFileSync('styles-session-menu.css','utf8');
-const baseCSS=fs.readFileSync('styles-main.css','utf8');
+const menuCSS=fs.readFileSync('src/focus/styles-session-menu.css','utf8');
+const baseCSS=fs.readFileSync('src/ui/styles-main.css','utf8');
 assert.match(menuCSS,/#sessionMenuDialog #drinkSwapBtn:is\(:hover,:focus-visible,:active\) \{ transform:none; \}/);
 assert.match(baseCSS,/\.drink-swap-btn:hover\s*\{[^}]*transform:\s*rotate\(90deg\)/,'Full controls retains the original icon rotation');
 console.log('Drawer Change drink stays horizontal in pointer and keyboard states; full-layout icon rotation preserved.');

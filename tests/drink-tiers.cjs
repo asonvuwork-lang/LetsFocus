@@ -5,8 +5,8 @@ const root=path.resolve(__dirname,'..');const nodes=new Map();
 const make=()=>({innerHTML:'',style:{},dataset:{},classList:{add(){},remove(){}},offsetWidth:1,remove(){nodes.delete(this.id)}});
 const scene=make();nodes.set('drinkScene',scene);
 const ctx=vm.createContext({Date,Math,console,setTimeout:()=>0,clearTimeout(){},document:{getElementById:id=>nodes.get(id),createElement:make,head:{appendChild:e=>nodes.set(e.id,e)}},ShopModule:{getOwned:()=>({equipment:[]})}});
-vm.runInContext(fs.readFileSync(path.join(root,'script-drink-recipes.js'),'utf8'),ctx);
-let source=fs.readFileSync(path.join(root,'script-drink.js'),'utf8').replace('if (!recipe) return null;',"if (!recipe) return null; if (typeof auditTier !== 'undefined') return {tier:auditTier,...recipe[auditTier]};").replace('return { init, onSessionStart','return { audit:{setDrink,DRINK_KEY_TO_RECIPE,SHOP_ID_TO_VISUAL,DRINKS}, init, onSessionStart');
+vm.runInContext(fs.readFileSync(path.join(root,'src/cafe/script-drink-recipes.js'),'utf8'),ctx);
+let source=fs.readFileSync(path.join(root,'src/cafe/script-drink.js'),'utf8').replace('if (!recipe) return null;',"if (!recipe) return null; if (typeof auditTier !== 'undefined') return {tier:auditTier,...recipe[auditTier]};").replace('return { init, onSessionStart','return { audit:{setDrink,DRINK_KEY_TO_RECIPE,SHOP_ID_TO_VISUAL,DRINKS}, init, onSessionStart');
 vm.runInContext(source,ctx);const api=vm.runInContext('DrinkModule',ctx);const {audit}=api;
 let renders=0;const entries=[];
 for(const key of Object.keys(audit.SHOP_ID_TO_VISUAL)){

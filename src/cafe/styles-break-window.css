@@ -3,11 +3,11 @@
    No animations, video, filters, or external image requests. */
 .break-scenic-window { min-width:0; --break-window-wood:#795039; }
 :root[data-appearance="dark"] .break-scenic-window { --break-window-wood:#563b30; }
-.break-scenic-window[data-break-window-scene="rainy"] { --break-window-bg:url("assets/break-window/rainy.svg"); }
-.break-scenic-window[data-break-window-scene="morning"] { --break-window-bg:url("assets/break-window/morning.svg"); }
-.break-scenic-window[data-break-window-scene="moonlit"] { --break-window-bg:url("assets/break-window/moonlit.svg"); }
-.break-scenic-window[data-break-window-scene="snowy"] { --break-window-bg:url("assets/break-window/snowy.svg"); }
-.break-scenic-window[data-break-window-scene="christmas"] { --break-window-bg:url("assets/break-window/christmas.svg?v=2"); }
+.break-scenic-window[data-break-window-scene="rainy"] { --break-window-bg:url("../../assets/break-window/rainy.svg"); }
+.break-scenic-window[data-break-window-scene="morning"] { --break-window-bg:url("../../assets/break-window/morning.svg"); }
+.break-scenic-window[data-break-window-scene="moonlit"] { --break-window-bg:url("../../assets/break-window/moonlit.svg"); }
+.break-scenic-window[data-break-window-scene="snowy"] { --break-window-bg:url("../../assets/break-window/snowy.svg"); }
+.break-scenic-window[data-break-window-scene="christmas"] { --break-window-bg:url("../../assets/break-window/christmas.svg?v=2"); }
 .break-window-art {
   box-sizing:border-box;
   position:relative;
@@ -26,12 +26,12 @@
 /* Use a small, selected WebP per view with a decode-format fallback. The
    lower tabletop is separate from the landscape, so the existing live SVG
    cup and its contact shadow can sit physically in front of the glass. */
-@supports (background-image: image-set(url("assets/break-window/rainy.webp") type("image/webp"))) {
-  .break-scenic-window[data-break-window-scene="rainy"] { --break-window-bg:image-set(url("assets/break-window/rainy.webp") type("image/webp"),url("assets/break-window/rainy.svg") type("image/svg+xml")); }
-  .break-scenic-window[data-break-window-scene="morning"] { --break-window-bg:image-set(url("assets/break-window/morning.webp") type("image/webp"),url("assets/break-window/morning.svg") type("image/svg+xml")); }
-  .break-scenic-window[data-break-window-scene="moonlit"] { --break-window-bg:image-set(url("assets/break-window/moonlit.webp") type("image/webp"),url("assets/break-window/moonlit.svg") type("image/svg+xml")); }
-  .break-scenic-window[data-break-window-scene="snowy"] { --break-window-bg:image-set(url("assets/break-window/snowy.webp") type("image/webp"),url("assets/break-window/snowy.svg") type("image/svg+xml")); }
-  .break-scenic-window[data-break-window-scene="christmas"] { --break-window-bg:image-set(url("assets/break-window/christmas.webp") type("image/webp"),url("assets/break-window/christmas.svg?v=2") type("image/svg+xml")); }
+@supports (background-image: image-set(url("../../assets/break-window/rainy.webp") type("image/webp"))) {
+  .break-scenic-window[data-break-window-scene="rainy"] { --break-window-bg:image-set(url("../../assets/break-window/rainy.webp") type("image/webp"),url("../../assets/break-window/rainy.svg") type("image/svg+xml")); }
+  .break-scenic-window[data-break-window-scene="morning"] { --break-window-bg:image-set(url("../../assets/break-window/morning.webp") type("image/webp"),url("../../assets/break-window/morning.svg") type("image/svg+xml")); }
+  .break-scenic-window[data-break-window-scene="moonlit"] { --break-window-bg:image-set(url("../../assets/break-window/moonlit.webp") type("image/webp"),url("../../assets/break-window/moonlit.svg") type("image/svg+xml")); }
+  .break-scenic-window[data-break-window-scene="snowy"] { --break-window-bg:image-set(url("../../assets/break-window/snowy.webp") type("image/webp"),url("../../assets/break-window/snowy.svg") type("image/svg+xml")); }
+  .break-scenic-window[data-break-window-scene="christmas"] { --break-window-bg:image-set(url("../../assets/break-window/christmas.webp") type("image/webp"),url("../../assets/break-window/christmas.svg?v=2") type("image/svg+xml")); }
   .break-window-art {
     --break-counter-height:32%;
     border:clamp(3px,.5vw,7px) solid var(--break-window-wood);
@@ -43,7 +43,7 @@
   .break-window-art::before {
     content:"";pointer-events:none;position:absolute;z-index:2;
     inset:auto 0 0;height:var(--break-counter-height);
-    background:linear-gradient(180deg,#48291655,transparent 12%,#23140810 62%,#27150c43),url("assets/break-window/walnut.webp") center 55%/cover no-repeat,#8a5e3d;
+    background:linear-gradient(180deg,#48291655,transparent 12%,#23140810 62%,#27150c43),url("../../assets/break-window/walnut.webp") center 55%/cover no-repeat,#8a5e3d;
     border-top:1px solid #cfa77d;
     box-shadow:inset 0 2px #2d170e42,0 -2px 8px #21140a25;
   }

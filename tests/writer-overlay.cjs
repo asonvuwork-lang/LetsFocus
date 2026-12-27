@@ -59,13 +59,13 @@ function harness(){
     MutationObserver:class{observe(){}disconnect(){}},getComputedStyle:()=>({visibility:'visible'}),
     setTimeout(fn,ms){const id=++sequence;timeouts.set(id,{fn,due:now+ms});return id;},clearTimeout:id=>timeouts.delete(id),
     setInterval(){return ++sequence;},clearInterval(){},requestAnimationFrame(fn){return ++sequence;}});
-  vm.runInContext(read('script-accessibility.js')+';globalThis.a11y=CafeA11y;',ctx);
-  vm.runInContext(read('script-tab-guard.js')+';globalThis.guard=TabGuardModule;',ctx);
-  let xpSource=read('script-xp.js').replace('return {isCelebrating:', 'return {audit:{checkLevelUp,showLevelUpAnimation},isCelebrating:');
+  vm.runInContext(read('src/ui/script-accessibility.js')+';globalThis.a11y=CafeA11y;',ctx);
+  vm.runInContext(read('src/core/script-tab-guard.js')+';globalThis.guard=TabGuardModule;',ctx);
+  let xpSource=read('src/progress/script-xp.js').replace('return {isCelebrating:', 'return {audit:{checkLevelUp,showLevelUpAnimation},isCelebrating:');
   vm.runInContext(xpSource+';globalThis.xp=XPModule;',ctx);
-  vm.runInContext(read('script-session-completion.js')+';globalThis.completion=SessionCompletionModule;',ctx);
-  vm.runInContext(read('script-main.js').split('// ---- Celebration')[0]+';globalThis.actions={showConfirm,showCustomPrompt,showCustomAlert};',ctx);
-  vm.runInContext(read('script-tour.js')+';globalThis.tour=TourModule;',ctx);
+  vm.runInContext(read('src/focus/script-session-completion.js')+';globalThis.completion=SessionCompletionModule;',ctx);
+  vm.runInContext(read('src/core/script-main.js').split('// ---- Celebration')[0]+';globalThis.actions={showConfirm,showCustomPrompt,showCustomAlert};',ctx);
+  vm.runInContext(read('src/ui/script-tour.js')+';globalThis.tour=TourModule;',ctx);
   ctx.guard.start(()=>{});assert.equal(ctx.guard.state(),'owner');
   function advance(ms){
     const end=now+ms;
