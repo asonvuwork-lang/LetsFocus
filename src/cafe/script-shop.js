@@ -153,8 +153,7 @@ const ShopModule = (function () {
     return orders;
   }
 
-  function getOwned() {
-    const d = loadShop();
+  function getOwned(d = loadShop()) {
     return { drinks: Array.isArray(d.owned_drinks) ? d.owned_drinks : [], equipment: Array.isArray(d.owned_equipment) ? d.owned_equipment : [], activeDrink: d.active_drink||null };
   }
   function isOwned(id) { const o=getOwned(); return o.drinks.includes(id)||o.equipment.includes(id); }
@@ -176,9 +175,48 @@ const ShopModule = (function () {
     setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2500);
   }
 
+  // Reconcile rendered offers against the authoritative wallet record, not
+  // the owned flag saved when today's menu was generated. Update in place:
+  // a full shop redraw would throw away an unfinished Mystery Brews reveal.
+  const fullOffers=[],sideOffers=[];
+  function ownsOffer(owned,slot) {
+    return (slot.type==='drink'?owned.drinks:owned.equipment).includes(slot.id);
+  }
+  function setOfferHidden(el,hidden) {
+    if(!el)return;
+    el.hidden=hidden;
+    if(hidden)el.classList?.add('hidden');else el.classList?.remove('hidden');
+  }
+  function syncOfferCards(owned=getOwned()) {
+    for(const offer of fullOffers){
+      if(offer.card.isConnected===false)continue;
+      const value=ownsOffer(owned,offer.slot);
+      if(value===offer.owned)continue;
+      const hadFocus=document.activeElement===offer.button;
+      offer.owned=value;
+      if(value)offer.card.classList.add('chalk-owned');else offer.card.classList.remove('chalk-owned');
+      setOfferHidden(offer.discount,value);setOfferHidden(offer.price,value);
+      setOfferHidden(offer.button,value);setOfferHidden(offer.stamp,!value);
+      if(offer.button)offer.button.disabled=value;
+      // A newly owned product can no longer be ordered. Don't leave keyboard
+      // focus on a hidden control; move it to the visible confirmation.
+      if(value&&hadFocus&&offer.stamp){offer.stamp.tabIndex=-1;offer.stamp.focus?.({preventScroll:true});}
+    }
+    for(const offer of sideOffers){
+      if(offer.row.isConnected===false)continue;
+      const value=ownsOffer(owned,offer.slot);
+      if(value===offer.owned)continue;
+      offer.owned=value;
+      if(value)offer.row.classList.add('owned');else offer.row.classList.remove('owned');
+      setOfferHidden(offer.oldPrice,value);
+      if(offer.costEl)offer.costEl.textContent=value?'✓':offer.cost+' ☕';
+    }
+  }
   function updateBeanDisplay() {
-    const n = getBeans();
+    const d=loadShop(),n=getBeans(d);
     document.querySelectorAll('.beans-count').forEach(el => el.textContent = n.toLocaleString());
+    syncOfferCards(getOwned(d));
+    updateRollButtons(n);
   }
 
   // ---- Daily shop slots ----
@@ -195,12 +233,14 @@ const ShopModule = (function () {
     if (d.slots_date === day && Array.isArray(d.slots) && d.slots.length === 4) {
       // Stored slots may come from a backup: descriptions and SVG identifiers must
       // come from the shipped catalog, never from serialized display markup.
+      const owned=getOwned(d);
       const restored = d.slots.map(slot => {
         if (!slot || typeof slot !== 'object') return null;
         const item = [...DRINKS, ...EQUIPMENT].find(item => item.id === slot.id);
         if (!item) return null;
-        return { ...item, type: DRINKS.some(drink => drink.id === item.id) ? 'drink' : 'equipment',
-          owned: !!slot.owned, discount: Number.isFinite(slot.discount) ? Math.max(0, Math.min(100, slot.discount)) : 0,
+        const type=DRINKS.some(drink=>drink.id===item.id)?'drink':'equipment';
+        return { ...item, type,
+          owned: ownsOffer(owned,{id:item.id,type}), discount: Number.isFinite(slot.discount) ? Math.max(0, Math.min(100, slot.discount)) : 0,
           comboId: typeof slot.comboId === 'string' ? slot.comboId : '',
           comboBonus: Number.isFinite(slot.comboBonus) ? Math.max(0, slot.comboBonus) : 0 };
       });
@@ -334,7 +374,7 @@ const ShopModule = (function () {
       if(!slot||d.slots_date!==day||todayUTC()!==day||
         (expectedId&&slot.id!==expectedId)||(expectedPrice!==null&&priceOf(slot)!==expectedPrice))return staleOffer();
       const owned=slot.type==='drink'?d.owned_drinks:d.owned_equipment;
-      if(slot.owned||(Array.isArray(owned)&&owned.includes(slot.id))){showCustomAlert('You already own this!');return false;}
+      if(Array.isArray(owned)&&owned.includes(slot.id)){try{updateBeanDisplay();}catch(_){}showCustomAlert('You already own this!');return false;}
       const cost=priceOf(slot);
       const beans=getBeans(d);
       if(beans<cost){showCustomAlert('Not enough ☕ beans!\nYou need '+cost+' but have '+beans+'.\n\nEarn beans by focusing and completing goals.');return false;}
@@ -347,7 +387,7 @@ const ShopModule = (function () {
     } catch (_) { shopSaveError(); return false; }
     // Presentation failures cannot undo (or retry) an already committed order.
     tryCollectionRefresh();
-    try { updateBeanDisplay();renderShopTab();renderSideShop();showBeansToast('🛍️ Purchased: '+slot.name+'!'); }
+    try { updateBeanDisplay();showBeansToast('🛍️ Purchased: '+slot.name+'!'); }
     catch (_) { showCustomAlert('Purchase saved. Reopen the shop or Collection to see your item.'); }
     return true;
   }
@@ -366,9 +406,10 @@ const ShopModule = (function () {
     const owned = getOwned();
     updateBeanDisplay();
 
+    sideOffers.length=0;
     container.innerHTML = '';
     slots.forEach((slot, i) => {
-      const isOwnedNow = slot.owned || isOwned(slot.id);
+      const isOwnedNow = ownsOffer(owned,slot);
       const cost = slot.discount ? Math.floor(slot.cost*(1-slot.discount/100)) : slot.cost;
       const meta = RARITY_META[slot.rarity || 'equipment'];
       const row = document.createElement('div');
@@ -380,11 +421,13 @@ const ShopModule = (function () {
           <div class="side-shop-rarity" style="color:${meta.chalk}">${meta.label}</div>
         </div>
         <div class="side-shop-price-col">
-          ${slot.discount ? `<span class="side-shop-old">${slot.cost}</span>` : ''}
+          ${slot.discount ? `<span class="side-shop-old${isOwnedNow?' hidden':''}" ${isOwnedNow?'hidden':''}>${slot.cost}</span>` : ''}
           <span class="side-shop-cost">${isOwnedNow ? '✓' : cost + ' ☕'}</span>
         </div>
       `;
-      if (!isOwnedNow) row.addEventListener('click', () => buyItem(i,slot.id,day,cost));
+      const offer={row,slot,cost,owned:isOwnedNow,oldPrice:row.querySelector?.('.side-shop-old'),costEl:row.querySelector?.('.side-shop-cost')};
+      sideOffers.push(offer);
+      row.addEventListener('click', () => {if(!offer.owned)buyItem(i,slot.id,day,cost);});
       container.appendChild(row);
     });
 
@@ -427,6 +470,8 @@ const ShopModule = (function () {
     const day=todayUTC();
     const beans = getBeans();
     const slots = getShopSlots(day);
+    const owned=getOwned();
+    fullOffers.length=0;
     for(const handle of fullCardRAFs.values())cancelAnimationFrame(handle);
     fullCardRAFs.clear();
     updateBeanDisplay();
@@ -461,7 +506,7 @@ const ShopModule = (function () {
     const cardRAFs = fullCardRAFs;
 
     slots.forEach((slot, i) => {
-      const isOwnedNow = slot.owned || isOwned(slot.id);
+      const isOwnedNow = ownsOffer(owned,slot);
       const cost = slot.discount ? Math.floor(slot.cost*(1-slot.discount/100)) : slot.cost;
       const rarKey = slot.rarity || 'equipment';
       const meta = RARITY_META[rarKey];
@@ -490,16 +535,14 @@ const ShopModule = (function () {
         <div class="chalk-card-name">${slot.name}</div>
         <div class="chalk-card-desc">${slot.desc}</div>
         ${slot.discount ? `
-          <div class="chalk-discount">-${slot.discount}% ${slot.discount>=30 ? '☕ Morning deal' : '🌙 Evening deal'}</div>
-          <div class="chalk-price-row">
+          <div class="chalk-discount${isOwnedNow?' hidden':''}" ${isOwnedNow?'hidden':''}>-${slot.discount}% ${slot.discount>=30 ? '☕ Morning deal' : '🌙 Evening deal'}</div>
+          <div class="chalk-price-row${isOwnedNow?' hidden':''}" ${isOwnedNow?'hidden':''}>
             <span class="chalk-price-old">${slot.cost} ☕</span>
             <span class="chalk-price-final">${cost} ☕</span>
           </div>
-        ` : `<div class="chalk-price-row"><span class="chalk-price-final">${cost} ☕</span></div>`}
-        ${isOwnedNow
-          ? `<div class="chalk-owned-stamp">✓ In Your Collection</div>`
-          : `<button class="chalk-buy-btn" data-index="${i}">Order</button>`
-        }
+        ` : `<div class="chalk-price-row${isOwnedNow?' hidden':''}" ${isOwnedNow?'hidden':''}><span class="chalk-price-final">${cost} ☕</span></div>`}
+        <div class="chalk-owned-stamp${isOwnedNow?'':' hidden'}" ${isOwnedNow?'':'hidden'}>✓ In Your Collection</div>
+        <button class="chalk-buy-btn${isOwnedNow?' hidden':''}" data-index="${i}" ${isOwnedNow?'hidden disabled':''}>Order</button>
         ${slot.comboId ? `<div class="chalk-combo-note">Part of <em>${escapeHTML(slot.comboId)}</em></div>` : ''}
       `;
 
@@ -540,9 +583,11 @@ const ShopModule = (function () {
         });
       }
 
-      if (!isOwnedNow) {
-        card.querySelector('.chalk-buy-btn').addEventListener('click', () => buyItem(i,slot.id,day,cost));
-      }
+      const offer={card,slot,owned:isOwnedNow,price:card.querySelector('.chalk-price-row'),
+        discount:card.querySelector('.chalk-discount'),button:card.querySelector('.chalk-buy-btn'),
+        stamp:card.querySelector('.chalk-owned-stamp')};
+      fullOffers.push(offer);
+      offer.button.addEventListener('click', () => {if(!offer.owned)buyItem(i,slot.id,day,cost);});
       slotsEl.appendChild(card);
     });
 
@@ -637,11 +682,11 @@ const ShopModule = (function () {
     const finish=()=>{
       // Always release the lock, even if the user left the shop or the reveal failed.
       isRolling=false;
-      try{updateRollButtons();updateRollHistory();updateBeanDisplay();}catch(_){}
+      try{updateRollHistory();updateBeanDisplay();}catch(_){}
     };
     tryCollectionRefresh();
     try {
-      updateBeanDisplay();updateRollButtons();
+      updateBeanDisplay();
       renderRollReveal(results,finish);
     } catch (_) {
       finish();
@@ -692,8 +737,7 @@ const ShopModule = (function () {
     setTimeout(onDone, totalDelay);
   }
 
-  function updateRollButtons() {
-    const beans = getBeans();
+  function updateRollButtons(beans=getBeans()) {
     const singleBtn = document.getElementById('rollSingleBtn');
     const tenBtn    = document.getElementById('rollTenBtn');
     const needEl    = document.getElementById('rollNeedMsg');
@@ -704,7 +748,7 @@ const ShopModule = (function () {
     const canTen    = beans >= ROLL_COST_TEN;
 
     singleBtn.disabled = !canSingle || isRolling;
-    tenBtn.disabled    = !canTen    || isRolling;
+    if(tenBtn)tenBtn.disabled = !canTen || isRolling;
 
     if (needEl) {
       if (!canSingle) {
@@ -865,6 +909,7 @@ const ShopModule = (function () {
     try { localStorage.setItem(CODES_KEY, JSON.stringify(d.redeemed_codes)); } catch(e) {}
     try{if(typeof CollectionModule!=='undefined')CollectionModule.renderCollectionTab();if(typeof CategoriesModule!=='undefined')CategoriesModule.renderTab();}catch(_){}
     tryCollectionRefresh();
+    try{updateBeanDisplay();}catch(_){}
     return { ok: true, status: 'success', message: entry.message };
   }
 
