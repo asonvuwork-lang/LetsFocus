@@ -22,7 +22,7 @@ The artwork itself is project-original. The image prompts were based on general 
 
 ## Responsive art direction
 
-All five files are 1536 × 1024 pixels. Validated 16:9 desktop, 3:4 tablet, and 9:19.5 mobile cover crops. Use the following horizontal focal positions in narrow portrait layouts (vertical position stays at center): 
+All five files are 1536 × 1024 pixels. Validated 16:9 desktop, 3:4 tablet, and 9:19.5 mobile cover crops. Use the following horizontal focal positions in narrow portrait layouts (vertical position stays at center):
 
 | Key | Mobile focal position | Bytes |
 | --- | ---: | ---: |
@@ -55,4 +55,3 @@ Wide 3:2 landscape cinematic fantasy wallpaper for a cozy concentration timer ap
 ### moonlit-city
 
 Wide 3:2 landscape cinematic photographic fantasy wallpaper for a cozy concentration timer. A dreamy timeless hillside city woven around a tranquil canal at night, warm glowing windows, a few floating paper lamps above the farther rooftops near edges, reflections in dark slate blue water. Misty layers of stone townhouses and moonlit arches, muted lavender and navy, peaceful rather than cyberpunk, broad quiet mist and blue sky in the upper central area for the focus timer, avoid bright sun/moon centered. Strong composition holds up to center portrait crop. Realistic lighting and tasteful painterly atmosphere, no people or recognizable brands, text, logos or watermark, full bleed.
-
