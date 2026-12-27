@@ -14,7 +14,7 @@ const TimerModule = (function() {
   let focusRunStartedAtMs = null;
   let phaseEndsAtMs = 0;
   let sessionStatsRecorded = false;
-  let sessionBeansEarned = 0, sessionOrderBonus = 0;
+  let sessionBeansEarned = 0, sessionOrderBonus = 0, sessionRewardResult = null;
   let sessionId=null, completionDraft=null, completionBoundary=false, skipRecoveryWrites=false, recordedGoalCompleted=false;
   function newSessionId(){return 'session_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));}
   function currentSessionId(){return sessionId||(sessionId=newSessionId());}
@@ -414,7 +414,7 @@ const TimerModule = (function() {
       }
       CompletionJournalModule.begin(completionDraft);
       const result=CompletionJournalModule.applyPending();
-      sessionStatsRecorded=true;sessionBeansEarned=result.beanDelta;sessionOrderBonus=result.orderBonus||0;recordedGoalCompleted=!!result.entry.goal;
+      sessionStatsRecorded=true;sessionBeansEarned=result.beanDelta;sessionOrderBonus=result.orderBonus||0;sessionRewardResult=result;recordedGoalCompleted=!!result.entry.goal;
       completionDraft=null;completionBoundary=false;
       CompletionJournalModule.present(result);
       return true;
@@ -442,7 +442,7 @@ const TimerModule = (function() {
 
   function showGoalCompleteModal() {
     if (typeof SessionCompletionModule !== 'undefined') {
-      SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned, dailyOrderBonus:sessionOrderBonus,
+      SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned, dailyOrderBonus:sessionOrderBonus, completionResult:sessionRewardResult,
         goal: selectedGoal?.text || '', goalComplete: recordedGoalCompleted,
         onFinish: hideTimerPage,
         onContinue: () => { hideTimerPage(); document.getElementById('coffeeCup')?.click(); }});
@@ -473,7 +473,7 @@ const TimerModule = (function() {
   }
   function presentTimerEndModal(){
     if (typeof SessionCompletionModule !== 'undefined') {
-      SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned, dailyOrderBonus:sessionOrderBonus,
+      SessionCompletionModule.show({focusedSeconds: syncElapsedSeconds(), beansEarned: sessionBeansEarned, dailyOrderBonus:sessionOrderBonus, completionResult:sessionRewardResult,
         goal: selectedGoal?.text || '', goalComplete: false, onFinish: hideTimerPage,
         onContinue: () => {
           const saved = loadTimerData();
@@ -1370,7 +1370,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     totalSeconds = timerHours * 3600 + timerMinutes * 60 + timerSeconds;
     remainingSeconds = totalSeconds;
     remainingMs = remainingSeconds * 1000;
-    resetFocusTracking();lastQuoteMilestone=-1;sessionStatsRecorded=false;sessionBeansEarned=0;sessionOrderBonus=0;recordedGoalCompleted=false;sessionId=newSessionId();
+    resetFocusTracking();lastQuoteMilestone=-1;sessionStatsRecorded=false;sessionBeansEarned=0;sessionOrderBonus=0;sessionRewardResult=null;recordedGoalCompleted=false;sessionId=newSessionId();
     const textEl = document.getElementById('progressQuoteText'), milestoneEl = document.getElementById('progressQuoteMilestone');
     if (textEl) textEl.textContent = '"The secret of getting ahead is getting started."';
     if (milestoneEl) milestoneEl.textContent = '— Mark Twain';
@@ -1486,7 +1486,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     drinkSessionActive = true;
     clearTimerCompletionVisuals();
     clearInterval(timerInterval); timerRunning = false; lastQuoteMilestone = -1;
-    resetFocusTracking();sessionStatsRecorded=false;sessionBeansEarned=0;sessionOrderBonus=0;recordedGoalCompleted=false;sessionId=newSessionId();
+    resetFocusTracking();sessionStatsRecorded=false;sessionBeansEarned=0;sessionOrderBonus=0;sessionRewardResult=null;recordedGoalCompleted=false;sessionId=newSessionId();
     const btn = document.getElementById('startPauseBtn');
     if (btn) { btn.textContent = '▶ Start'; btn.classList.remove('pause'); }
     if (pomodoroMode) {

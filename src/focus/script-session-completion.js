@@ -12,6 +12,29 @@ const SessionCompletionModule = (() => {
     const hours = Math.floor(value / 3600), minutes = Math.floor(value % 3600 / 60), remainder = value % 60;
     return hours ? `${hours}h ${minutes}m` : minutes ? `${minutes}m ${remainder}s` : `${remainder}s`;
   }
+  // Explain only the exact saved completion. The daily first-session
+  // component is the remaining 0 or 10 beans after all explicit components
+  // reconcile. Unknown legacy amounts retain the total without a guess.
+  function rewardBreakdown(result) {
+    const entry=result?.entry,total=result?.beanDelta,order=result?.orderBonus,ids=result?.achievementIds;
+    if(!entry||!Number.isInteger(total)||total<0||!Number.isInteger(order)||order<0||
+       !Number.isInteger(entry.focusedSeconds)||entry.focusedSeconds<0||typeof entry.isFullPomodoro!=='boolean'||
+       (entry.goal&&typeof entry.goal.award!=='boolean')||typeof ids!=='string')return null;
+    const achievements=ids?ids.split(','):[];
+    if(achievements.some(id=>!id)||new Set(achievements).size!==achievements.length)return null;
+    const minutes=Math.floor(entry.focusedSeconds/60),pomo=entry.focusedSeconds>0&&entry.isFullPomodoro?20:0,
+      goal=entry.goal?.award?10:0,achievementBeans=25*achievements.length;
+    const welcome=total-minutes-pomo-goal-achievementBeans-order;
+    if(welcome!==0&&(welcome!==10||entry.focusedSeconds<=0))return null;
+    const rows=[];
+    if(entry.focusedSeconds>0)rows.push({label:`Focus time · ${minutes} full ${minutes===1?'minute':'minutes'}`,beans:minutes});
+    if(welcome)rows.push({label:'First session today · once per day',beans:welcome});
+    if(achievementBeans)rows.push({label:`${achievements.length} new ${achievements.length===1?'achievement':'achievements'} · one-time`,beans:achievementBeans});
+    if(goal)rows.push({label:'Goal completion',beans:goal});
+    if(pomo)rows.push({label:'Full Pomodoro bonus',beans:pomo});
+    if(order)rows.push({label:'Customer order served',beans:order});
+    return rows;
+  }
   function show(options = {}) {
     if (!canPresent()) return;
     if (active) active.close();
@@ -29,7 +52,7 @@ const SessionCompletionModule = (() => {
         <p class="completion-counter-caption">A little moment at your café counter</p>
         <div class="completion-break-window-controls" hidden></div>
       </div>
-      <div class="completion-stats"><div><strong class="completion-time"></strong><span>focused</span></div><div><strong class="completion-beans"></strong><span>beans earned</span></div></div>
+      <div class="completion-stats"><div><strong class="completion-time"></strong><span>focused</span></div><div><strong class="completion-beans"></strong><span>beans earned</span></div><dl class="completion-reward-breakdown" aria-label="Beans earned breakdown" hidden></dl></div>
       <div class="completion-next">
         <div class="completion-break-clock" hidden><span>Break remaining</span><strong class="completion-countdown" role="timer" aria-label="Time left in break" aria-live="off">5:00</strong></div>
         <p class="completion-message" role="status">Enjoy your creation. Choose what feels right next.</p>
@@ -38,8 +61,16 @@ const SessionCompletionModule = (() => {
     dialog.querySelector('h2').textContent = options.goalComplete ? 'Goal complete!' : 'Your session is complete';
     dialog.querySelector('.completion-goal').textContent = options.goal || 'Time for yourself';
     dialog.querySelector('.completion-time').textContent = formatDuration(options.focusedSeconds);
-    dialog.querySelector('.completion-beans').textContent = `+${Math.max(0, Math.floor(Number(options.beansEarned) || 0))}`;
-    if(typeof DailyOrdersModule!=='undefined')DailyOrdersModule.presentBonus(dialog,options.dailyOrderBonus);
+    const beansEarned=Math.max(0, Math.floor(Number(options.beansEarned) || 0));
+    dialog.querySelector('.completion-beans').textContent = `+${beansEarned}`;
+    const breakdown=options.completionResult?.beanDelta===beansEarned?rewardBreakdown(options.completionResult):null;
+    if(breakdown?.length){
+      const list=dialog.querySelector('.completion-reward-breakdown');
+      // All labels are fixed application text or bounded numerical counts;
+      // no goal names or other user content enter this markup.
+      list.innerHTML=breakdown.map(row=>`<dt>${row.label}</dt><dd>+${row.beans}</dd>`).join('');
+      list.hidden=false;
+    }else if(typeof DailyOrdersModule!=='undefined')DailyOrdersModule.presentBonus(dialog,options.dailyOrderBonus);
     const source = document.querySelector('#drinkScene');
     if (source && source.childElementCount) {
       // Present the actual rendered stage, not a simulated 100% brew. An early
@@ -162,5 +193,5 @@ const SessionCompletionModule = (() => {
     }
     reveal();
   }
-  return {show, formatDuration};
+  return {show, formatDuration, rewardBreakdown};
 })();

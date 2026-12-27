@@ -89,6 +89,16 @@
 .completion-stats strong,.completion-stats span { display:block; overflow-wrap:anywhere; }
 .completion-stats strong { font-size:1.2rem; line-height:1.15; }
 .completion-stats span { font-size:.78rem; color:var(--cafe-honey-ink,#674018); }
+/* Compact receipt inside the existing reward panel. The total remains the
+   focal point; the rows explain the actual one-time and recurring sources. */
+.completion-reward-breakdown {
+  grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  margin:2px 0 0; padding-top:8px; border-top:1px solid var(--cafe-line,#c8ab8c);
+  gap:3px 12px; text-align:left; font-size:.78rem; line-height:1.25;
+}
+.completion-reward-breakdown[hidden] { display:none!important; }
+.completion-reward-breakdown dt { min-width:0; overflow-wrap:anywhere; }
+.completion-reward-breakdown dd { margin:0; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
 .completion-next { grid-area:next; min-width:0; }
 .completion-break-clock {
   display:flex; flex-direction:column; align-items:flex-start; margin:0 0 8px;

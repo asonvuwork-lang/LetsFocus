@@ -25,6 +25,28 @@ assert.equal(dialog.querySelector('.completion-goal').textContent,'<unsafe>');
 assert.equal(dialog.querySelector('.completion-beans').textContent,'+12');
 assert.match(dialog.innerHTML,/class="completion-break-clock" hidden/);
 assert.match(dialog.innerHTML,/role="timer"[^>]*aria-live="off"/);
+const rows=result=>JSON.parse(JSON.stringify(api.rewardBreakdown(result)));
+const result=(focusedSeconds,beanDelta,achievementIds='',extra={})=>({entry:{focusedSeconds,isFullPomodoro:false,goal:null,...extra.entry},beanDelta,achievementIds,orderBonus:extra.orderBonus??0});
+const cold=result(30,60,'first_step,first_brew');
+assert.deepEqual(rows(cold),[
+  {label:'Focus time · 0 full minutes',beans:0},
+  {label:'First session today · once per day',beans:10},
+  {label:'2 new achievements · one-time',beans:50}
+]);
+assert.deepEqual(rows(result(30,0)),[{label:'Focus time · 0 full minutes',beans:0}]);
+assert.equal(rows(result(30,17)),null,'unknown reward remainder is not guessed');
+assert.equal(rows({beanDelta:60}),null,'legacy summary remains total-only');
+assert.deepEqual(rows(result(1500,95,'first_brew',{entry:{isFullPomodoro:true,goal:{award:true}},orderBonus:5})).map(x=>x.beans),[25,10,25,10,20,5]);
+// Verify actual receipt presentation, with integrated order row instead of
+// a repeated bonus badge. No storage/reward action during show().
+api.show({...opts,focusedSeconds:30,beansEarned:60,completionResult:cold});
+const receipt=dialog.querySelector('.completion-reward-breakdown');
+assert.equal(receipt.hidden,false);
+assert.match(receipt.innerHTML,/once per day<\/dt><dd>\+10/);
+assert.match(receipt.innerHTML,/one-time<\/dt><dd>\+50/);
+assert.equal(dialog.querySelector('.completion-beans').textContent,'+60');
+api.show(opts);
+
 const click=name=>dialog.querySelector(`[data-action="${name}"]`).listeners.click();
 const count=()=>dialog.querySelector('.completion-countdown').textContent;
 const breakButton=()=>dialog.querySelector('[data-action="break"]');
