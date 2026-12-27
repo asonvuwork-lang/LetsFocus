@@ -44,6 +44,18 @@ for(const profile of high){
  }
 }
 assert.equal(unique.size,17);
+// The five ingredient-led rare effects remain compact accents rather than
+// broad decorative ribbons floating across the drink or station.
+for(const id of ['ca_phe_sua_da','dalgona','mocha','irish_coffee','vienna_coffee']){
+  const state=craft.resolve(id,70,'house',false,[]);
+  const motif=effects.render({...state,phaseSeconds:1.25},'quiet',{cupX:250,cupTop:100,baseY:234,scale:1});
+  const widths=[...motif.back.matchAll(/stroke-width="([\d.]+)"/g)].map(m=>Number(m[1]));
+  const radii=[...motif.back.matchAll(/rx="([\d.]+)"/g)].map(m=>Number(m[1]));
+  assert(widths.length>0&&Math.max(...widths)<=3.5,id+' restrained ingredient strokes');
+  assert(radii.length>0&&Math.max(...radii)<=70,id+' localized background glow');
+  assert(motif.back.includes('data-motion="fx-'),id+' keeps distinct active flourish');
+}
+
 const voidProfile=profiles.the_void;
 const noGold=craft.render('the_void',100,'mastercraft','gold',{ownedEquipment:[]});
 const gold=craft.render('the_void',100,'mastercraft','gold',{ownedEquipment:voidProfile.gear.mastercraft});

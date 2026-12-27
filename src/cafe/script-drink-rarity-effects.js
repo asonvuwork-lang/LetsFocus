@@ -39,9 +39,11 @@ const DrinkRarityEffects=(()=>{
     let defs='',back='',front='';
     switch(s.id){
       case 'ca_phe_sua_da':{
-        defs=grad('coffee',[['0%','#5c2e1b',.95],['52%','#ac7144',.76],['100%','#f8dbab',.16]])+gleam('steam','#e4b174',.45);
-        back=`<ellipse cx="${x}" cy="${fmt(y+38)}" rx="87" ry="62" fill="${fill('steam')}"/>${sw('fx-drift',0,x,y,2,4,`<path d="M-36 39C-83 -9 -30 -48 -6 -22C31 9 -35 26 -14 -2C12 -30 61 -20 44 8" fill="none" stroke="${fill('coffee')}" stroke-width="7" stroke-linecap="round" opacity=".72"/><path d="M-36 39C-80 -7 -30 -45 -6 -22C31 9 -35 26 -14 -2C12 -30 61 -20 44 8" fill="none" stroke="#fff2d3" stroke-width="1.5" opacity=".8"/>`)}`;
-        front=`<g opacity=".85">${bean(x-72,baseY-1,8,'#7d462b',-35)}${bean(x-60,baseY+5,7,'#684027',28)}<path d="M${fmt(x-57)} ${fmt(baseY-7)}q48 12 105 0" stroke="#e4c399" stroke-width="2" fill="none"/><path d="M${fmt(x-40)} ${fmt(baseY-4)}q32 8 70 -1" stroke="#a77048" stroke-width="1" stroke-dasharray="2 4" fill="none"/></g>`;
+        // Iced phin coffee: an amber reflection and a tiny condensed-milk
+        // marble near its foot, rather than a hot-looking floating ribbon.
+        defs=grad('coffee',[['0%','#5c2e1b',.24],['52%','#ac784a',.66],['100%','#f8dbab',.18]])+gleam('steam','#e4b174',.28);
+        back=`<ellipse cx="${x}" cy="${fmt(baseY-20)}" rx="67" ry="28" fill="${fill('steam')}"/>${sw('fx-drift',0,x-55,baseY-32,.7,.9,`<path d="M-7 15Q-23 0 -6 -5Q10 -9 8 1Q7 11 -2 7" fill="none" stroke="${fill('coffee')}" stroke-width="2.2" stroke-linecap="round" opacity=".72"/><path d="M-7 15Q-23 0 -6 -5Q10 -9 8 1" fill="none" stroke="#f2dfba" stroke-width=".7" stroke-linecap="round" opacity=".54"/>`)}`;
+        front=`<g opacity=".82">${bean(x-65,baseY-1,6.7,'#7d462b',-35)}${bean(x-55,baseY+4,5.9,'#684027',28)}<path d="M${fmt(x-41)} ${fmt(baseY-3)}q35 6 76 0" stroke="#e4c399" stroke-width="1.2" stroke-opacity=".55" fill="none"/></g>`;
         break;
       }
       case 'lavender_latte':{
@@ -52,9 +54,11 @@ const DrinkRarityEffects=(()=>{
         break;
       }
       case 'dalgona':{
-        defs=gleam('caramel','#e6af60',.48)+grad('whip',[['0%','#fff1cc'],['65%','#c98c50'],['100%','#a16636',.3]]);
-        back=`<ellipse cx="${x}" cy="${fmt(y+10)}" rx="90" ry="73" fill="${fill('caramel')}"/>${sw('fx-orbit',0,x,y+2,0,7,`<path d="M-52 30C-78 11 -42 -19 -23 -7C-5 6 -49 17 -32 -1C-20 -16 37 -28 49 -3C64 25 18 40 0 17C-13 -1 20 -7 29 4" fill="none" stroke="${fill('whip')}" stroke-width="10" stroke-linecap="round"/><path d="M-52 30C-78 11 -42 -19 -23 -7C-5 6 -49 17 -32 -1C-20 -16 37 -28 49 -3C64 25 18 40 0 17C-13 -1 20 -7 29 4" fill="none" stroke="#fff5dc" stroke-width="1.7" stroke-linecap="round"/>`)}`;
-        front=sw('fx-drift',1,x-53,y+15,3,3,`<path d="M-15 4Q-12 -11 0 -7Q9 -17 17 -6Q25 1 19 8Z" fill="#f8e1c0" stroke="#cc9761" stroke-width="1.2"/>`);
+        // The signature whipped crown gets a compact caramel curl beside
+        // its rim. Keep the cold milk and fluffy top the focal point.
+        defs=gleam('caramel','#e6af60',.30)+grad('whip',[['0%','#fff1cc',.75],['65%','#c98c50',.64],['100%','#a16636',.16]]);
+        back=`<ellipse cx="${fmt(x+30)}" cy="${fmt(y+37)}" rx="47" ry="35" fill="${fill('caramel')}"/>${sw('fx-orbit',0,x+51,y+24,0,3,`<path d="M-13 12C-30 5 -23 -12 -8 -10C7 -8 12 4 4 7C-4 10 -9 1 -3 -1" fill="none" stroke="${fill('whip')}" stroke-width="3.1" stroke-linecap="round" opacity=".75"/><path d="M-13 12C-30 5 -23 -12 -8 -10C7 -8 12 4 4 7" fill="none" stroke="#fff5dc" stroke-width=".85" stroke-linecap="round" opacity=".68"/>`)}`;
+        front=`${bean(x-56,baseY+3,5.7,'#9a633d',-26)}<ellipse cx="${fmt(x-43)}" cy="${fmt(baseY+8)}" rx="4" ry="2" fill="#c78655" opacity=".48"/>`;
         break;
       }
       case 'iced_matcha':{
@@ -64,22 +68,28 @@ const DrinkRarityEffects=(()=>{
         break;
       }
       case 'mocha':{
-        defs=gleam('cocoa','#ac724d',.45)+grad('choc',[['0%','#bd7952'],['50%','#613725'],['100%','#9b5e37']]);
-        back=`<ellipse cx="${x}" cy="${y+25}" rx="88" ry="67" fill="${fill('cocoa')}"/>${sw('fx-orbit',0,x,y+4,0,4,`<path d="M-67 41C-99 -5 -30 -39 -7 -10S50 38 74 -7" stroke="${fill('choc')}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M-67 39C-93 -6 -29 -35 -7 -10S48 33 74 -7" stroke="#e5b183" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M-45 19Q-21 33 3 9T53 1" fill="none" stroke="#fff0d3" stroke-width="2.1" opacity=".7"/>`)}`;
-        front=`<g transform="translate(${x-78} ${baseY-5}) rotate(-12)"><rect x="-16" y="-8" width="31" height="18" rx="3" fill="#925637" stroke="#d0a074"/><path d="M-5 -8v18M5 -8v18M-16 1h31" stroke="#c08456" stroke-width="1"/></g>${bean(x-56,baseY+5,7,'#75452e',29)}${bean(x+56,baseY+4,7,'#67402b',-32)}`;
+        // Fine cocoa aroma rising off one edge of the warm cup, plus the
+        // grounded chocolate and coffee beans. Avoid the wide orbit.
+        defs=gleam('cocoa','#ac724d',.27)+grad('choc',[['0%','#bd7952',.2],['50%','#613725',.62],['100%','#9b5e37',.12]]);
+        back=`<ellipse cx="${fmt(x+28)}" cy="${fmt(y+32)}" rx="53" ry="39" fill="${fill('cocoa')}"/>${sw('fx-drift',0,x+53,y+26,.9,1.7,`<path d="M-5 16C10 6 -15 0 -2 -17C3 -23 9 -27 5 -34" stroke="${fill('choc')}" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".72"/><path d="M-5 16C10 6 -15 0 -2 -17" stroke="#e8c8a9" stroke-width=".8" stroke-linecap="round" fill="none" opacity=".67"/><path d="M10 10Q21 -2 12 -14" stroke="#f1d4bb" stroke-width="1" fill="none" opacity=".42"/>`)}`;
+        front=`<g transform="translate(${x-68} ${baseY-3}) rotate(-12) scale(.82)"><rect x="-16" y="-8" width="31" height="18" rx="3" fill="#925637" stroke="#d0a074"/><path d="M-5 -8v18M5 -8v18M-16 1h31" stroke="#c08456" stroke-width="1"/></g>${bean(x-48,baseY+5,5.8,'#75452e',29)}${bean(x+56,baseY+4,5.8,'#67402b',-32)}`;
         break;
       }
       case 'irish_coffee':{
-        defs=gleam('amber','#dbaa55',.55)+grad('whiskey',[['0%','#fff1be',.7],['60%','#ce9242',.72],['100%','#8f5832',.17]]);
-        const clover=`<g transform="scale(.95)"><path d="M0 0Q-24 -12 -18 -25Q-5 -36 0 -15Q9 -36 23 -25Q35 -11 9 0Q34 11 20 23Q5 32 0 11Q-6 29 -20 20Q-30 7 -8 0Z" fill="#7da67d" stroke="#dce2a5" stroke-width="1"/><path d="M0 0Q2 22 -10 31" stroke="#6e8d5a" stroke-width="2" fill="none"/></g>`;
-        back=`<ellipse cx="${x}" cy="${y+25}" rx="89" ry="77" fill="${fill('amber')}"/>${sw('fx-drift',0,x,y+8,3,2,`<path d="M-61 39Q-4 58 39 16Q57 -8 11 -26" stroke="${fill('whiskey')}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M-61 39Q-4 58 39 16Q57 -8 11 -26" stroke="#fff0c8" stroke-width="1.5" fill="none"/>`)}${sw('fx-orbit',1,x-43,y-7,0,6,clover)}`;
-        front=`<g transform="translate(${x+53} ${baseY-7}) scale(.48)">${clover}</g><path d="M${x-42} ${baseY+9}Q${x} ${baseY+20} ${x+42} ${baseY+9}" fill="none" stroke="#d7a55e" stroke-width="2"/>`;
+        // A discreet amber edge and small clover cues complement the
+        // stemmed Irish glass without a large cartoon clover above it.
+        defs=gleam('amber','#dbaa55',.30)+grad('whiskey',[['0%','#fff1be',.22],['60%','#ce9242',.62],['100%','#8f5832',.12]]);
+        const clover=`<path d="M0 0Q-24 -12 -18 -25Q-5 -36 0 -15Q9 -36 23 -25Q35 -11 9 0Q34 11 20 23Q5 32 0 11Q-6 29 -20 20Q-30 7 -8 0Z" fill="#7da67d" stroke="#dce2a5" stroke-width="1.4"/><path d="M0 0Q2 22 -10 31" stroke="#6e8d5a" stroke-width="2.1" fill="none"/>`;
+        back=`<ellipse cx="${fmt(x+22)}" cy="${fmt(y+40)}" rx="56" ry="43" fill="${fill('amber')}"/>${sw('fx-drift',0,x+44,y+35,1,1,`<path d="M-5 17Q15 19 20 2Q19 -10 5 -15" stroke="${fill('whiskey')}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M-5 17Q15 19 20 2" stroke="#fff0c8" stroke-width=".8" fill="none" opacity=".65"/>`)}${sw('fx-orbit',1,x-46,y+24,0,3,`<g transform="scale(.38)" opacity=".78">${clover}</g>`)}`;
+        front=`<g transform="translate(${x+44} ${baseY-5}) scale(.29)">${clover}</g><path d="M${x-29} ${baseY+5}Q${x} ${baseY+11} ${x+29} ${baseY+5}" stroke="#d7a55e" stroke-width="1" stroke-opacity=".6" fill="none"/>`;
         break;
       }
       case 'vienna_coffee':{
-        defs=gleam('cream','#e7bf91',.54)+grad('piping',[['0%','#fff9e6'],['65%','#d9b186'],['100%','#ac7c55',.81]]);
-        back=`<ellipse cx="${x}" cy="${y+20}" rx="83" ry="68" fill="${fill('cream')}"/>${sw('fx-breathe',0,x,y+2,0,0,`<path d="M-61 27Q-81 9 -64 -7Q-53 -17 -42 0Q-38 -28 -17 -30Q-3 -30 0 -9Q6 -30 22 -30Q46 -25 42 0Q57 -17 69 -4Q80 12 61 27" fill="none" stroke="${fill('piping')}" stroke-width="7.1" stroke-linecap="round"/><path d="M-61 28Q0 47 61 28M-40 12Q0 26 40 12" fill="none" stroke="#b99977" stroke-width="1.3" stroke-linecap="round"/><path d="M-8 -43L0 -51 8 -43 0 -36Z" fill="#be9369" stroke="#fff4d9"/>${[[-32,4],[-13,-9],[13,-8],[32,3]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="1.5" fill="#a47651" opacity=".68"/>`).join('')}`)}`;
-        front=`<path d="M${x-64} ${baseY+8}q22 -10 35 1q-16 9 -21 -1q-4 -9 11 -7m52 7q22 -10 35 1q-16 9 -21 -1q-4 -9 11 -7" stroke="#ad8968" fill="none" stroke-width="1.6" stroke-linecap="round"/>${cross(x-55,y-8,2.8,'#fff5d7')}`;
+        // Delicate piped cream scallops close to the rim, not a second
+        // oversized cream cloud competing with the actual whipped topping.
+        defs=gleam('cream','#e7bf91',.30)+grad('piping',[['0%','#fff9e6',.78],['65%','#d9b186',.67],['100%','#ac7c55',.16]]);
+        back=`<ellipse cx="${fmt(x+24)}" cy="${fmt(y+34)}" rx="48" ry="34" fill="${fill('cream')}"/>${sw('fx-breathe',0,x+46,y+25,0,0,`<path d="M-16 10Q-23 -1 -14 -3Q-10 -8 -5 1Q-6 -14 1 -14Q9 -14 7 1Q15 -7 19 0Q24 10 14 12" fill="none" stroke="${fill('piping')}" stroke-width="2.8" stroke-linecap="round" opacity=".76"/><path d="M-14 10Q1 18 14 12" stroke="#fff4de" stroke-width=".8" fill="none" opacity=".67"/><path d="M2 -19l2 -4 3 4 -3 3Z" fill="#e0c49b" opacity=".5"/>`)}`;
+        front=`<path d="M${x-52} ${baseY+4}q11 -5 18 1q-8 4 -11 -1m62 1q10 -5 18 1q-8 4 -11 -1" stroke="#ad8968" stroke-opacity=".58" fill="none" stroke-width="1" stroke-linecap="round"/>${cross(x-38,y+21,1.9,'#fff5d7',.62)}`;
         break;
       }
       case 'affogato':{
