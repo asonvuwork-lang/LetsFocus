@@ -48,7 +48,7 @@ const GsapCraft=(()=>{
     if(matcha&&tier==='mastercraft'){
       for(let i=0;i<4;i++)art+=`<path data-art-leaf="${i}" opacity="0" d="M0 ${3-i*4}Q-16 ${-7-i*4} -20 ${2-i*4}Q-13 ${9-i*4} 0 ${3-i*4}Q13 ${9-i*4} 20 ${2-i*4}Q16 ${-7-i*4} 0 ${3-i*4}Z" fill="#d8e6a9"/>`;
     }else if(!matcha&&tier==='mastercraft'){
-      for(let i=0;i<6;i++){const y=14-i*5.2,r=22-i*2.4;art+=`<path data-art-leaf="${i}" opacity="0" d="M0 ${y+3}C-${r*.44} ${y-7} -${r} ${y-7} -${r} ${y}Q-${r*.85} ${y+7} 0 ${y+4}Q${r*.85} ${y+7} ${r} ${y}C${r} ${y-7} ${r*.44} ${y-7} 0 ${y+3}Z" fill="#fff1d8"/>`;}
+      for(let i=0;i<6;i++){const y=17-i*7.8,r=24-i*2.4;art+=`<g data-art-leaf="${i}" opacity="0" transform="scale(1 .45) translate(0 ${F(y)})"><path d="M0 7C-8 -7 -${F(r)} -11 -${F(r)} -3Q-${F(r*.86)} 7 0 10Q${F(r*.86)} 7 ${F(r)} -3C${F(r)} -11 8 -7 0 7Z" fill="#fbecd2"/><path d="M-${F(r*.76)} -3Q-4 1 0 9Q4 1 ${F(r*.76)} -3" stroke="#a76632" stroke-width="1.5" fill="none" opacity=".8"/></g>`;}
     }else if(!matcha&&tier==='signature'){
       for(let i=0;i<2;i++)art+=`<path data-art-leaf="${i}" opacity="0" transform="translate(0 ${7-i*14}) scale(${i?.75:1})" d="M0 12C-9 5 -23 -1 -20 -9C-17 -15 -7 -15 0 -8C7 -15 17 -15 20 -9C23 -1 9 5 0 12Z" fill="#fff1d8"/>`;
     }else if(!matcha){
@@ -126,7 +126,7 @@ const GsapCraft=(()=>{
   }
   // Pose tracks in seconds, not minutes of study time. Stage endpoints
   // preserve all prepared ingredients; each tool exits before the next cut.
-  const HIDDEN={kx:-70,ky:179,ka:0,mx:-70,my:179,ma:0,sx:-60,sy:178,sa:0,wx:278,wy:-70,wa:0,fx:278,fy:-120,fa:0,tx:-70,ty:196,ta:0,tray:-170,machine:-220,filter:-160,catchX:-180,flow:0,source:0,drain:0,rinse:0,tilt:0,shot:0,stir:0,powder:0,powderDrop:0,filterDrip:0,foam:0,swirl:0,steam:0,steamX:278,steamY:162,cupX:278,cupScale:1,landX:278,landY:0,ink:0,art:0,fill:0,tone:0};
+  const HIDDEN={kx:-70,ky:179,ka:0,mx:-70,my:179,ma:0,sx:-60,sy:178,sa:0,wx:185,wy:248,wa:-88,wvis:0,fx:185,fy:248,fa:-82,fvis:0,tx:-70,ty:207,ta:0,tray:-170,machine:-220,filter:-160,catchX:-180,flow:0,source:0,drain:0,rinse:0,tilt:0,shot:0,stir:0,powder:0,powderDrop:0,filterDrip:0,foam:0,swirl:0,steam:0,steamX:278,steamY:162,cupX:278,cupScale:1,landX:278,landY:0,ink:0,art:0,fill:0,tone:0};
   function createPlan(id,tier){
     const matcha=id===MATCHA,top=matcha?184:169,stages=[];
     let persisted={fill:0,tone:0,foam:0,art:0,powder:0};
@@ -136,18 +136,20 @@ const GsapCraft=(()=>{
       function at(t,patch,ease='power2.inOut'){for(const [key,value] of Object.entries(patch)){if(!tracks[key])throw Error('Unknown pilot pose '+key);tracks[key].push([t,value,ease]);}}
       fn(at,first);
       for(const [key,value] of Object.entries(finish))persisted[key]=value;
-      const holds={warm:[3.45,3.45],paste:[3.45,5.05],froth:[.88,3.53],dilute:[1.8,3.1],'oat-pour':[1.8,3.1],'steam-oat':[3.48,4.7],'whisk-oat':[3.48,4.7],extract:[1.30,2.51],steam:[.92,3.9],pour:[1.8,3.1],art:[1.85,4.15],serve:[2.6,2.6]};
+      const holds={warm:[3.6,3.6],paste:[3.93,5.45],froth:[.88,3.53],dilute:[1.8,3.1],'oat-pour':[1.8,3.1],'steam-oat':[3.93,5.05],'whisk-oat':[3.93,5.05],extract:[1.38,2.53],steam:[1.10,3.9],pour:[1.8,3.1],art:[1.85,4.15],serve:[2.6,2.6]};
       stages.push({name,duration,first,tracks,hold:holds[name]||[duration,duration]});
     }
     function warm(){
-      make('warm',6.2,{source:1},at=>{
-        at(.60,{kx:102,ky:179});at(1.34,{kx:205,ky:top-52,ka:12});
-        at(1.82,{kx:211,ky:top-52,ka:43,steam:.36,steamX:278});
-        at(1.82,{flow:0,rinse:0});at(2.03,{flow:1});at(2.96,{rinse:.51},'none');
-        at(2.78,{flow:1});at(3.08,{flow:0});at(3.34,{kx:114,ky:179,ka:0});
-        at(3.74,{kx:-70,catchX:0});at(4.18,{tilt:-17});
-        at(4.18,{drain:0});at(4.34,{drain:1});at(4.98,{rinse:0},'none');
-        at(4.85,{drain:1});at(5.12,{drain:0,tilt:0});at(5.75,{catchX:-180,steam:.26});at(6.2,{steam:.26});
+      make('warm',6.35,{source:1,kx:102},at=>{
+        at(.05,{kx:102,ky:179});at(1.08,{kx:205,ky:top-52,ka:12});
+        at(1.58,{kx:211,ky:top-52,ka:43});
+        at(1.58,{flow:0,rinse:0,steam:0});at(1.8,{flow:1,steam:.36,steamX:278});
+        at(1.8,{rinse:0});at(2.73,{rinse:.51},'none');at(2.65,{flow:1});at(2.9,{flow:0});
+        at(2.9,{kx:211,ky:top-52,ka:43});at(3.58,{kx:114,ky:179,ka:0});at(3.6,{kx:114});
+        at(3.68,{catchX:-180,tilt:0});at(3.98,{catchX:0});at(4.02,{tilt:0,rinse:.51});at(4.35,{tilt:-17});
+        at(4.35,{drain:0});at(4.55,{drain:1});at(5.18,{rinse:0},'none');
+        at(5.08,{drain:1,tilt:-17});at(5.32,{drain:0});at(5.62,{tilt:0,kx:114,catchX:0});
+        at(6.14,{kx:-70,catchX:-180,steam:.26});at(6.35,{steam:.26});
       });
     }
     function strokes(at,keyX,keyY,keyA,x,y,start,end,n=9){
@@ -160,80 +162,105 @@ const GsapCraft=(()=>{
       at(end+.18,{[keyX]:x,[keyY]:y,[keyA]:0});
     }
     function matchaPaste(){
-      make('paste',5.8,{source:1},at=>{
-        at(.48,{tray:0,tx:111,ty:207});at(1.03,{tx:263,ty:top-23,ta:8});at(1.26,{ta:24});
-        at(1.26,{powderDrop:0});at(1.43,{powderDrop:1});at(1.75,{powder:1,powderDrop:0});at(2.0,{tx:-70,tray:-170,ta:0});
-        at(1.75,{kx:-70});at(2.27,{kx:211,ky:top-52,ka:42});at(2.27,{flow:0});at(2.46,{flow:.72});at(2.88,{fill:.17,tone:.12,powder:.15},'none');at(2.94,{flow:0});at(3.24,{kx:-70,ka:0});
-        at(3.06,{wx:278,wy:-70});at(3.43,{wx:278,wy:top+5,stir:1});strokes(at,'wx','wy','wa',278,top+5,3.43,5.05,10);
-        at(4.55,{powder:0,tone:.26});at(5.22,{stir:.3});at(5.65,{wy:-70,stir:0});
+      make('paste',6.45,{source:1},at=>{
+        at(.38,{tray:0,tx:111,ty:207});at(1.08,{tx:263,ty:top-23,ta:8});at(1.26,{tx:263,ty:top-23,ta:24,powder:0});
+        at(1.26,{powderDrop:0});at(1.43,{powderDrop:1});at(1.73,{powder:1,powderDrop:0,tx:263,ty:top-23,ta:24,tray:0});
+        at(2.19,{tx:111,ty:207,ta:0});at(2.48,{tx:-70,tray:-170});
+        at(1.76,{kx:-70});at(2.12,{kx:102,ky:179,ka:0});at(2.65,{kx:211,ky:top-52,ka:42});
+        at(2.65,{flow:0});at(2.82,{flow:.72,fill:0,tone:0});at(3.19,{fill:.17,tone:.12,powder:.15},'none');at(3.28,{flow:0,kx:211,ky:top-52,ka:42});
+        at(3.82,{kx:102,ky:179,ka:0});at(4.17,{kx:-70});
+        at(3.17,{wx:224,wy:228,wa:-74,wvis:0,stir:0});at(3.53,{wvis:1});at(3.93,{wx:278,wy:top+5,stir:1,wa:0});strokes(at,'wx','wy','wa',278,top+5,3.93,5.45,10);
+        at(4.85,{powder:0,tone:.26});at(5.45,{stir:1});at(5.72,{stir:.3});at(6.11,{wx:224,wy:228,wa:-74,stir:0});at(6.42,{wvis:0});
       },{fill:.17,tone:.26,powder:0});
     }
     function waterOrMilk(name,target,tone,milk=false){
-      const source=milk?2:1,x=milk?'mx':'kx',y=milk?'my':'ky',ang=milk?'ma':'ka';
-      make(name,4.9,{source},at=>{
-        at(.55,{[x]:105,[y]:179});at(1.16,{[x]:210,[y]:top-48,[ang]:13});
+      const source=milk?2:1,x=milk?'mx':'kx',y=milk?'my':'ky',ang=milk?'ma':'ka',oldFill=persisted.fill,oldTone=persisted.tone,oldFoam=persisted.foam;
+      make(name,5.15,{source},at=>{
+        at(.40,{[x]:105,[y]:179,[ang]:0});at(1.12,{[x]:210,[y]:top-48,[ang]:13});
         at(1.55,{[x]:219,[y]:top-50,[ang]:milk?52:42});at(1.55,{flow:0});at(1.80,{flow:1});
-        at(1.80,{fill:persisted.fill,tone:persisted.tone});at(3.2,{fill:target,tone,foam:milk?(matcha?.56:.27):persisted.foam},'none');at(3.1,{flow:1});at(3.36,{flow:0});
-        at(3.72,{[x]:116,[y]:179,[ang]:0});at(4.5,{[x]:-70,steam:.23});
-      },{fill:target,tone,foam:milk?(matcha?.56:.27):persisted.foam});
+        at(1.80,{fill:oldFill,tone:oldTone,foam:oldFoam});at(3.2,{fill:target,tone,foam:milk?(matcha?.56:.27):oldFoam},'none');
+        at(3.1,{flow:1});at(3.36,{flow:0,[x]:219,[y]:top-50,[ang]:milk?52:42});
+        at(4.03,{[x]:116,[y]:179,[ang]:0});at(4.8,{[x]:-70,steam:.23});
+      },{fill:target,tone,foam:milk?(matcha?.56:.27):oldFoam});
     }
     function aerate(){
       make('froth',4.9,{},at=>{
-        at(.64,{fx:278,fy:top+4});at(.88,{stir:1});strokes(at,'fx','fy','fa',278,top+4,.86,3.53,15);
-        at(1.1,{fill:persisted.fill});at(3.36,{fill:.38,tone:.45,foam:.52});at(3.63,{stir:.35});
-        at(4.25,{fy:-120,stir:0});
+        at(.14,{fx:225,fy:228,fa:-74,fvis:0});at(.30,{fvis:1});at(.82,{fx:278,fy:top+4,fa:0});at(.9,{stir:1});
+        strokes(at,'fx','fy','fa',278,top+4,.9,3.53,15);
+        at(1.1,{fill:persisted.fill,foam:persisted.foam,tone:persisted.tone});
+        at(3.36,{fill:.38,tone:.45,foam:.52});at(3.53,{stir:1});at(3.73,{stir:.35});
+        at(4.25,{fx:225,fy:228,fa:-74,stir:0});at(4.75,{fvis:0});
       },{fill:.38,tone:.45,foam:.52});
     }
     function matchaMilk(steamWand){
-      const name=steamWand?'steam-oat':'whisk-oat',source=2;
-      make(name,6.9,{source},at=>{
-        if(steamWand){at(.58,{machine:0,mx:110,my:177});at(.75,{swirl:.8,steam:.62,steamX:125,steamY:153});at(2.7,{swirl:1});at(3.03,{machine:-220,steam:0,swirl:0});}
-        else {at(.52,{mx:108,my:179});at(.9,{wx:108,wy:164,stir:1});strokes(at,'wx','wy','wa',108,164,.9,2.58,10);at(2.96,{wy:-70,stir:0});}
-        at(3.26,{mx:214,my:top-47,ma:42});at(3.48,{flow:.95});
-        at(3.48,{fill:persisted.fill,tone:persisted.tone});at(4.8,{fill:.93,tone:.83,foam:.58},'none');at(4.7,{flow:.95});at(4.94,{flow:0});at(5.23,{mx:115,my:179,ma:0});at(5.7,{mx:-70});
-        if(!steamWand){at(5.08,{wx:278,wy:top+3,stir:.65});strokes(at,'wx','wy','wa',278,top+3,5.08,6.07,7);at(6.48,{wy:-70,stir:0,foam:.68});}
-        at(6.8,{steam:.22,steamX:278,steamY:top-8});
+      const name=steamWand?'steam-oat':'whisk-oat',source=2,oldFill=persisted.fill,oldTone=persisted.tone,oldFoam=persisted.foam;
+      make(name,steamWand?6.8:8.2,{source},at=>{
+        if(steamWand){
+          at(.58,{machine:0,mx:110,my:177,ma:0});at(.75,{swirl:.8,steam:.62,steamX:125,steamY:153});
+          at(2.7,{swirl:1,machine:0});at(3.02,{machine:-220,steam:0,swirl:0,mx:110,my:177,ma:0});
+        }else {
+          at(.52,{mx:108,my:179,ma:0,wx:108,wy:213,wa:-78,wvis:0});at(.69,{wvis:1});at(1.05,{wx:108,wy:164,wa:0,stir:1});
+          strokes(at,'wx','wy','wa',108,164,1.05,2.55,10);
+          at(2.55,{stir:1});at(3.03,{wx:108,wy:213,wa:-78,stir:0,mx:108,my:179,ma:0});at(3.23,{wvis:0});
+        }
+        at(3.73,{mx:214,my:top-47,ma:42});at(3.73,{flow:0});at(3.93,{flow:.95,fill:oldFill,tone:oldTone,foam:oldFoam});
+        at(5.15,{fill:.93,tone:.83,foam:.58},'none');at(5.05,{flow:.95});at(5.32,{flow:0,mx:214,my:top-47,ma:42});
+        at(5.94,{mx:115,my:179,ma:0});at(6.6,{mx:-70});
+        if(!steamWand){
+          at(5.42,{wx:224,wy:228,wa:-74,wvis:0});at(5.7,{wvis:1});at(6.1,{wx:278,wy:top+3,wa:0,stir:.65});
+          strokes(at,'wx','wy','wa',278,top+3,6.1,7.22,7);at(7.22,{stir:.65});
+          at(7.83,{wx:224,wy:228,wa:-74,stir:0,foam:.68});at(8.14,{wvis:0});
+        }
+        at(steamWand?6.8:8.2,{steam:.22,steamX:278,steamY:top-8});
       },{fill:.93,tone:.83,foam:steamWand?.58:.68});
     }
     function extract(){
       const machine=tier!=='house';
-      make('extract',6.8,{source:machine?5:1},at=>{
+      make('extract',7.0,{source:machine?5:1},at=>{
         if(machine){
-          at(.62,{machine:0,sx:112,sy:175});at(1.03,{flow:1,landX:112,ink:1});
-          at(1.03,{shot:0});at(2.77,{shot:1},'none');at(2.7,{flow:1});at(2.97,{flow:0});
-          at(3.14,{machine:-220});at(3.2,{sx:113,sy:175,sa:0});at(3.82,{sx:230,sy:top-42,sa:18});
+          at(.62,{machine:0,sx:112,sy:175,sa:0});at(.89,{flow:0});at(1.08,{flow:1,landX:112,ink:1,shot:0});
+          at(2.77,{shot:1},'none');at(2.7,{flow:1});at(2.97,{flow:0,machine:0});at(3.35,{machine:-220});
+          at(3.18,{sx:112,sy:175,sa:0});at(3.93,{sx:230,sy:top-42,sa:18});
         }else{
-          at(.62,{filter:0,sx:111,sy:178,kx:76,ky:179});at(1.05,{kx:62,ky:87,ka:34,landX:111,landY:-55});
-          at(1.30,{flow:.8,filterDrip:.85});at(2.51,{shot:1},'none');at(2.47,{flow:.8});at(2.72,{flow:0,filterDrip:0});at(3.01,{kx:-70,ka:0,filter:-160});
-          at(3.82,{sx:230,sy:top-42,sa:18});
+          at(.62,{filter:0,sx:111,sy:178,sa:0,kx:76,ky:179,ka:0});at(1.19,{kx:62,ky:87,ka:34,landX:111,landY:-55});
+          at(1.19,{flow:0,filterDrip:0});at(1.38,{flow:.8,filterDrip:.85,shot:0});at(2.61,{shot:1},'none');
+          at(2.53,{flow:.8,filterDrip:.85});at(2.84,{flow:0,filterDrip:0,kx:62,ky:87,ka:34,filter:0});
+          at(3.44,{kx:76,ky:179,ka:0,filter:-160});at(3.84,{kx:-70});
+          at(3.16,{sx:111,sy:178,sa:0});at(3.93,{sx:230,sy:top-42,sa:18});
         }
-        at(3.84,{source:3,ink:1,landX:278,landY:0},'none');at(4.12,{sx:240,sa:49});at(4.12,{flow:0});at(4.32,{flow:1});at(4.32,{fill:0});
-        at(5.61,{fill:.31,tone:.13,shot:0},'none');at(5.55,{flow:1});at(5.75,{flow:0});at(6.08,{sx:112,sy:178,sa:0});at(6.62,{sx:-60,steam:.22});
+        at(3.96,{source:3,ink:1,landX:278,landY:0},'none');at(4.26,{sx:240,sa:49,flow:0});
+        at(4.38,{flow:1,fill:0,shot:1});at(5.72,{fill:.31,tone:.13,shot:0},'none');
+        at(5.63,{flow:1});at(5.88,{flow:0,sx:240,sy:top-42,sa:49});at(6.48,{sx:112,sy:178,sa:0});
+        at(6.98,{sx:-60,steam:.22});
       },{fill:.31,tone:.13});
     }
     function steamMilk(){
       const wand=tier==='mastercraft';
-      make('steam',5.6,{},at=>{
-        at(.58,{mx:110,my:177,machine:wand?0:-220});if(wand){
-          at(.8,{steam:.65,steamX:127,steamY:154,swirl:.84});at(3.8,{swirl:1});at(4.3,{steam:.3,swirl:.35});
+      make('steam',5.8,{},at=>{
+        at(.58,{mx:110,my:177,ma:0,machine:wand?0:-220});
+        if(wand){
+          at(.8,{steam:.65,steamX:127,steamY:154,swirl:.84});at(3.8,{swirl:1,machine:0});
+          at(4.3,{steam:.3,swirl:.35,machine:0});
         }else{
-          at(.91,{wx:110,wy:162,stir:1,swirl:.8});strokes(at,'wx','wy','wa',110,162,.91,3.9,17);at(4.30,{wy:-70,stir:0,swirl:.25});
+          at(.52,{wx:110,wy:213,wa:-78,wvis:0});at(.68,{wvis:1});at(1.10,{wx:110,wy:162,wa:0,stir:1,swirl:.8});
+          strokes(at,'wx','wy','wa',110,162,1.10,3.9,17);at(3.9,{stir:1});
+          at(4.55,{wx:110,wy:213,wa:-78,stir:0,swirl:.25});at(4.82,{wvis:0});
         }
-        at(4.45,{machine:-220,steam:0});at(5.28,{mx:-70,swirl:0});
+        at(4.45,{machine:-220,steam:0,mx:110,my:177,ma:0});at(5.38,{mx:-70,swirl:0});
       });
     }
     function art(){
       const leaves=matcha?4:tier==='mastercraft'?6:tier==='signature'?2:1;
-      make('art',matcha?6.55:5.6,{source:2},at=>{
+      make('art',matcha?7.0:6.1,{source:2},at=>{
         at(.55,{mx:112,my:179});at(1.16,{mx:222,my:top-45,ma:26});at(1.63,{mx:241,my:top-29,ma:49,landX:278});
         at(1.63,{flow:0});at(1.84,{flow:.7});at(1.84,{art:0,fill:persisted.fill});
         for(let i=0;i<=leaves*2;i++){
           const q=i/(leaves*2),t=lerp(1.85,4.15,q),wave=i%2?1:-1;
           at(t,{mx:241+wave*(matcha?3:5)*(1-q),my:top-29-6*q,ma:49-q*7,landX:278+wave*(matcha?4:8)*(1-q),landY:-q*2,art:q*.84,fill:lerp(persisted.fill,.99,q)},'sine.inOut');
         }
-        at(4.15,{flow:.65,art:.84});at(4.52,{art:1,landX:278,landY:4,mx:242,my:top-23,ma:44});at(4.62,{flow:0});
-        at(4.97,{mx:119,my:179,ma:0});at(5.55,{mx:-70,steam:.22});
-        if(matcha)at(6.55,{cupX:222,cupScale:1.17,fill:1,steam:.28,steamX:222});
+        at(4.15,{flow:.65,art:.84});at(4.52,{art:1,landX:278,landY:4,mx:242,my:top-23,ma:44});at(4.62,{flow:0,mx:242,my:top-23,ma:44});
+        at(5.36,{mx:119,my:179,ma:0});at(6.0,{mx:-70,steam:.22});
+        if(matcha)at(7.0,{cupX:222,cupScale:1.17,fill:1,steam:.28,steamX:222});
       },{fill:matcha?1:.99,art:1});
     }
     function serve(){
@@ -258,7 +285,9 @@ const GsapCraft=(()=>{
         const [a,start]=frames[i-1],[b,end,ease]=frames[i];
         if(key==='source'||key==='ink'){timeline.set(state,{[key]:end,immediateRender:false},b);continue;}
         if(b-a<1e-6){timeline.set(state,{[key]:end,immediateRender:false},b);continue;}
-        timeline.fromTo(state,{[key]:start},{[key]:end,duration:b-a,ease:ease||'power2.inOut',immediateRender:false,lazy:false},a);
+        const gesture=/^(?:[kmswft][xya]|tilt|cupX|cupScale)$/.test(key);
+        const curve=gesture&&(!ease||ease==='power2.inOut')?'sine.inOut':ease||'power2.inOut';
+        timeline.fromTo(state,{[key]:start},{[key]:end,duration:b-a,ease:curve,immediateRender:false,lazy:false},a);
       }
     }
     // Guarantee intentional holds have the planned duration.
@@ -275,15 +304,21 @@ const GsapCraft=(()=>{
       wristX=reduced?0:Math.sin(phaseSeconds*2.7+.4)*clamp(s.flow)*1.2,
       wiggle=reduced?0:Math.sin(phaseSeconds*18)*s.stir*2.2,
       wiggleY=reduced?0:Math.sin(phaseSeconds*18+.8)*s.stir*1.25;
-    const activeSource=Math.round(s.source),kx=s.kx+(activeSource===1?wristX:0),ka=s.ka+(activeSource===1?sw:0),
-      mx=s.mx+(activeSource===2?wristX:0),ma=s.ma+(activeSource===2?sw:0),
-      sx=s.sx+(activeSource===3?wristX:0),sa=s.sa+(activeSource===3?sw:0);
-    tx('kettle',kx,s.ky,ka);tx('milk',mx,s.my,ma);tx('shot',sx,s.sy,sa);
-    tx('whisk',s.wx+wiggle,s.wy+wiggleY,s.wa+wiggle*.7);tx('frother',s.fx+wiggle*.54,s.fy+wiggleY*.36,s.fa+wiggle*.32);tx('scoop',s.tx,s.ty,s.ta);
-    tx('machine',s.machine,0);tx('filter',s.filter,0);tx('catch',s.catchX,0);tx('powderTray',s.tray,0);
+    const activeSource=Math.round(s.source);
+    const parked=(x,y,a,floor,restY)=>x<floor&&y>=restY-9&&Math.abs(a)<10?{x:floor,alpha:phase(x,-70,floor)}:{x,alpha:1};
+    const kp=parked(s.kx,s.ky,s.ka,75,179),mp=parked(s.mx,s.my,s.ma,108,179),sp=parked(s.sx,s.sy,s.sa,111,178),tp=s.tx<111?{x:111,alpha:phase(s.tx,-70,111)}:{x:s.tx,alpha:1};
+    const kx=kp.x+(activeSource===1?wristX:0),ka=s.ka+(activeSource===1?sw:0),
+      mx=mp.x+(activeSource===2?wristX:0),ma=s.ma+(activeSource===2?sw:0),
+      sx=sp.x+(activeSource===3?wristX:0),sa=s.sa+(activeSource===3?sw:0);
+    tx('kettle',kx,s.ky,ka);put('kettle','opacity',kp.alpha);tx('milk',mx,s.my,ma);put('milk','opacity',mp.alpha);tx('shot',sx,s.sy,sa);put('shot','opacity',sp.alpha);
+    tx('whisk',s.wx+wiggle,s.wy+wiggleY,s.wa+wiggle*.7);put('whisk','opacity',s.wvis);
+    tx('frother',s.fx+wiggle*.54,s.fy+wiggleY*.36,s.fa+wiggle*.32);put('frother','opacity',s.fvis);tx('scoop',tp.x,s.ty,s.ta);put('scoop','opacity',tp.alpha);
+    // Heavy equipment never physically slides around on the counter.
+    tx('machine',0,0);put('machine','opacity',phase(s.machine,-220,0));tx('filter',0,0);put('filter','opacity',phase(s.filter,-160,0));
+    tx('catch',0,0);put('catch','opacity',phase(s.catchX,-180,0));tx('powderTray',0,0);put('powderTray','opacity',phase(s.tray,-170,0));
     put('machineLamp','fill',(s.source===5&&s.flow>.05)||s.swirl>.5?'#efbf79':'#af9d81');
-    for(const [name,x,y,rest] of [['kettleShadow',s.kx,s.ky,179],['milkShadow',s.mx,s.my,179],['shotShadow',s.sx,s.sy,178]]){
-      put(name,'cx',x+3);put(name,'opacity',clamp(1-(rest-y)/90,.17,.66));
+    for(const [name,x,y,rest,alpha] of [['kettleShadow',kx,s.ky,179,kp.alpha],['milkShadow',mx,s.my,179,mp.alpha],['shotShadow',sx,s.sy,178,sp.alpha]]){
+      put(name,'cx',x+3);put(name,'opacity',alpha*clamp(1-(rest-y)/90,.17,.66));
     }
     put('cup','transform',`translate(${F(s.cupX)} ${F(232-h*s.cupScale)}) scale(${F(s.cupScale)})`);
     put('cupBody','transform',`rotate(${F(s.tilt)} 0 ${h})`);
@@ -299,9 +334,11 @@ const GsapCraft=(()=>{
     put('topColor','rx',rx);put('topColor','ry',ry);put('topColor','fill',color(ink,'#f4e5c8',.18));
     put('foamTop','fill',m?'#ccdfa0':`url(#${hash(root.getAttribute('data-pilot-ns')||'live')}_foam)`);
     put('foamTop','opacity',m?s.foam*.42:s.foam*.63);
-    put('bubbles','opacity',clamp(s.foam*.8+s.stir*.25));put('powderPile','opacity',s.powder);
+    const cupStir=(s.wvis>.15&&Math.abs(s.wx-s.cupX)<30)||(s.fvis>.15&&Math.abs(s.fx-s.cupX)<30);
+    const milkStir=s.wvis>.15&&Math.abs(s.wx-s.mx)<30&&Math.abs(s.wy-(s.my-15))<22;
+    put('bubbles','opacity',clamp(s.foam*.8+(cupStir?s.stir*.25:0)));put('powderPile','opacity',s.powder);
     put('scoopPowder','opacity',1-s.powder);put('powderDrop','opacity',s.powderDrop);
-    tx('powderDrop',s.tx+5,s.ty+9+phase(s.powderDrop,0,1)*9);
+    tx('powderDrop',tp.x+5,s.ty+9+phase(s.powderDrop,0,1)*9);
     const sl=s.shot,shotY=42*(1-sl*.94);
     put('shotLiquid','d',`M-18 ${F(shotY)}H18L17 42Q0 47 -17 42Z`);put('shotLiquid','opacity',sl>0?.96:0);
     put('milkSwirl','opacity',s.swirl);put('milkSwirl','transform',`rotate(${F(reduced?0:Math.sin(phaseSeconds*3.4)*8)} 0 -15)`);
@@ -312,7 +349,7 @@ const GsapCraft=(()=>{
     else if(src===1&&s.landY<0)target=[111,114];
     const width=src===2?3.5:src===3?3.15:src===5?2.4:3.4;
     const d=`M${F(source[0])} ${F(source[1])}Q${F(lerp(source[0],target[0],.38))} ${F(lerp(source[1],target[1],.27))} ${F(target[0])} ${F(target[1])}`;
-    const active=clamp(s.flow);put('stream','opacity',active);
+    const active=clamp(s.flow);put('stream','opacity',active);put('stream','data-source',['none','kettle','milk','shot','unused','espresso'][src]||'none');
     put('streamShade','d',d);put('streamShade','stroke-width',width+1.6);put('streamCore','d',d);
     put('streamCore','stroke',src===3||src===5||s.ink>.55?'#6b3a1f':src===1?'#c1d4d0':'#f6e9d0');put('streamCore','stroke-width',width);
     put('streamShine','d',d);put('streamShine','stroke-dasharray',src===5?'3 7':'7 18');put('streamShine','stroke-dashoffset',reduced?0:-phaseSeconds*45%25);
@@ -330,8 +367,9 @@ const GsapCraft=(()=>{
       set(parts.steamPaths[i],'opacity',Math.sin(Math.PI*f)*.74);
       set(parts.steamPaths[i],'transform',`translate(${F(Math.sin(f*Math.PI*2+i)*2.8)} ${F(-f*9)})`);
     }
-    const ripple=clamp(s.stir*.72+active*.22+s.rinse*.46),rippleX=s.wx===278||s.fx===278?cx:cx;
-    put('surfaceRipple','opacity',ripple);put('surfaceRipple','cx',rippleX);put('surfaceRipple','cy',surfaceY);
+    const cupFlow=src!==5&&!(src===1&&s.landY<0),ripple=clamp((cupStir||milkStir?s.stir*.72:0)+(cupFlow?active*.22:0)+s.rinse*.46);
+    const rippleAt=milkStir?point(mx,s.my,ma,0,-15):[cx,surfaceY];
+    put('surfaceRipple','opacity',ripple);put('surfaceRipple','cx',rippleAt[0]);put('surfaceRipple','cy',rippleAt[1]);
     put('surfaceRipple','rx',reduced?13:12+Math.sin(phaseSeconds*7)*5);
     for(let i=0;i<parts.artLeaves.length;i++){
       const a=phase(s.art,i*.84/parts.artLeaves.length,(i+1)*.84/parts.artLeaves.length);
@@ -397,6 +435,7 @@ const GsapCraft=(()=>{
       root.setAttribute('data-progress',String(F(p)));root.setAttribute('data-stage',String(resolved.stage));root.setAttribute('data-action',String(resolved.action||resolved.stage));
       root.setAttribute('data-reduced-motion',String(reduced));root.setAttribute('data-pilot-stage-time',String(F(t)));
       root.setAttribute('data-pilot-stage-duration',String(entry.plan.duration));
+      root.setAttribute('data-pilot-fill',String(F(entry.state.fill)));root.setAttribute('data-pilot-rinse',String(F(entry.state.rinse)));
       lastPhase=phaseSeconds;lastPct=p;stats.frames++;stats.motion++;
       return true;
     }
