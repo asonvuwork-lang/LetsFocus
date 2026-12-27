@@ -143,6 +143,7 @@ const LatteCraft = (() => {
         <ellipse cx="0" cy="58" rx="43" ry="8" fill="#9c8268" opacity=".27"/>
         <path d="M-58 62Q0 81 58 62" fill="none" stroke="#fff7e4" stroke-width="1" opacity=".56"/>
       </g>
+      <g data-vessel-body="true" transform="rotate(${fmt(s.warmTilt||0)} 0 60)">
       <g data-material="glass-handle">
         <path d="M41 4 C70 -3 77 13 67 27 Q62 35 43 40" fill="none" stroke="#4c4134" stroke-opacity=".43" stroke-width="12" stroke-linecap="round"/>
         <path d="M42 4 C70 -3 77 13 67 27 Q62 35 43 40" fill="none" stroke="url(#${n}_glass)" stroke-width="9" stroke-linecap="round"/>
@@ -150,6 +151,7 @@ const LatteCraft = (() => {
       </g>
       <path d="M-47 0 Q-44 42 -28 56 Q0 65 28 56 Q44 42 47 0Z" fill="url(#${n}_glass)" stroke="#8f7d6a" stroke-opacity=".66" stroke-width="1.05"/>
       <ellipse cx="0" cy="0" rx="46" ry="18" fill="#5a4433" fill-opacity=".13" stroke="url(#${n}_rim)" stroke-width="1.4"/>
+      ${s.warmFill>0?`<g data-rinse-water="true" clip-path="url(#${n}_cup)"><rect x="-50" y="${fmt(54*(1-s.warmFill))}" width="100" height="62" fill="#b5cfcc" opacity=".49"/><ellipse cy="${fmt(54*(1-s.warmFill))}" rx="${fmt(mix(28,42,s.warmFill))}" ry="10" fill="#c8d9d3" opacity=".62" stroke="#edf5e7" stroke-width=".65"/></g>`:''}
       <g data-layer="espresso-milk" clip-path="url(#${n}_cup)" opacity="${fmt(clamp(total*10))}">
         <rect x="-48" y="${level}" width="96" height="${fmt(65-level)}" fill="url(#${n}_bodyTone)"/>
         <path d="M-52 ${fmt(level+15)} Q-15 ${fmt(level+2)} 5 ${fmt(level+14)} T52 ${fmt(level+11)} V66H-52Z" fill="${colour('20110a','80502e',s.milk)}" opacity=".16"/>
@@ -173,6 +175,24 @@ const LatteCraft = (() => {
         <g data-microfoam="true">${Array.from({length:13},(_,i)=>{const angle=i*2.399,xx=Math.cos(angle)*(35+i%2*3),yy=Math.sin(angle)*(11+i%3);return `<circle cx="${fmt(xx)}" cy="${fmt(yy)}" r="${fmt(.38+(i%4)*.18)}" fill="#67381d" opacity=".32" stroke="#fff4dc" stroke-width=".28" stroke-opacity=".85"/>`;}).join('')}</g>
         ${artPattern(s,n)}
       </g>
+      </g>
+    </g>`;
+  }
+  function warmRinse(s,n,cx,cy){
+    if(s.stage!=='warm')return '';
+    const q=s.fraction,lift=eased(phase(q,0,.18))*(1-eased(phase(q,.57,.77))),
+      tilt=-36*eased(phase(q,.12,.26))*(1-eased(phase(q,.54,.66))),
+      x=mix(260,cx+74,lift),y=mix(165,cy-42,lift),r=tilt*Math.PI/180,
+      sx=x-47*Math.cos(r)+22*Math.sin(r),sy=y-47*Math.sin(r)-22*Math.cos(r),
+      ty=cy+54*(1-s.warmFill),alpha=eased(phase(q,.19,.28))*(1-eased(phase(q,.51,.62)));
+    const receive=eased(phase(q,.64,.73))*(1-eased(phase(q,.88,.98))),dr=s.warmTilt*Math.PI/180,
+      drainX=cx-47*Math.cos(dr)+60*Math.sin(dr),drainY=cy+60-47*Math.sin(dr)-60*Math.cos(dr);
+    return `<g data-action="warm-rinse">
+      <ellipse cx="${fmt(x+4)}" cy="213" rx="${fmt(42+lift*9)}" ry="7" fill="url(#${n}_contact)" opacity="${fmt(1-lift*.67)}"/>
+      <g data-object="rinse-kettle" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(tilt)})"><path d="M-33 -15Q-40 7 -30 39Q0 49 30 39Q40 7 32 -15Z" fill="url(#${n}_metal)" stroke="#877360"/><ellipse cy="-15" rx="32" ry="9" fill="#a18e79" stroke="#f7eee0"/><ellipse cy="-15" rx="25" ry="6" fill="#c7dbd8"/><path d="M-33 -12L-47 -22L-42 -8L-33 7Z" fill="url(#${n}_metal)" stroke="#897866"/><path d="M32 -7Q61 -19 56 10Q53 22 32 22" stroke="#655040" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M-25 1Q-26 18 -20 32" fill="none" stroke="#f6ede0" stroke-width="2.5" stroke-linecap="round"/></g>
+      ${steam(s,x,y-22,.66,.65)}
+      <g opacity="${fmt(alpha)}"><path d="M${fmt(sx)} ${fmt(sy)} Q${fmt(mix(sx,cx,.42))} ${fmt(mix(sy,ty,.34))} ${cx} ${fmt(ty)}" stroke="#c4d8d2" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M${fmt(sx)} ${fmt(sy)} Q${fmt(mix(sx,cx,.42))} ${fmt(mix(sy,ty,.34))} ${cx} ${fmt(ty)}" stroke="#fcfff2" stroke-width=".85" stroke-dasharray="3 8" fill="none"/></g>
+      <g data-action="rinse-drain" opacity="${fmt(receive)}"><ellipse cx="52" cy="215" rx="28" ry="7" fill="url(#${n}_metal)" stroke="#8e7e70"/><ellipse cx="52" cy="214" rx="21" ry="4" fill="#b1a292"/><path d="M${fmt(drainX)} ${fmt(drainY)} Q62 ${fmt(mix(drainY,214,.35))} 52 214" stroke="#c9dbd4" stroke-width="2.8" opacity="${fmt(Math.min(1,s.warmFill*7))}" fill="none" stroke-linecap="round"/></g>
     </g>`;
   }
   function machine(s,n,opacity) {
@@ -242,13 +262,26 @@ const LatteCraft = (() => {
       return stream+drops;
     }).join('')}</g>`;
   }
-  function pitcher(s,n,pose,opacity) {
+  function livePitcher(base,t,reduced,strength=1){
+    const a=reduced?0:Math.sin(t*2.6)*strength;
+    return {x:base.x+a*1.15,y:base.y+Math.sin(t*2.6+.8)*strength*.7*(reduced?0:1),angle:base.angle+a*1.3};
+  }
+  function milkPath(base,t,reduced,strength,landingX,landingY,offset=0){
+    const pose=livePitcher(base,t,reduced,strength),r=pose.angle*Math.PI/180,
+      x=pose.x-48*Math.cos(r)+34*Math.sin(r),y=pose.y-48*Math.sin(r)-34*Math.cos(r),
+      tx=landingX+(reduced?0:Math.sin(t*2.6+.4)*strength*1.15);
+    return `M${fmt(x+offset)} ${fmt(y)} Q${fmt(mix(x,tx,.42)+offset)} ${fmt(mix(y,landingY,.24)+8)} ${fmt(tx+offset)} ${fmt(landingY)}`;
+  }
+  function poseMeta(base,strength){
+    return `data-x="${fmt(base.x)}" data-y="${fmt(base.y)}" data-angle="${fmt(base.angle)}" data-strength="${fmt(strength)}"`;
+  }
+  function pitcher(s,n,base,opacity,strength=0) {
+    const pose=livePitcher(base,s.phaseSeconds,s.reduced,strength);
     const swirl=s.reduced||s.stage!=='steam'?0:cycle(s.phaseSeconds/2.8)*360;
     const milkLeft=1-s.milk*.98;
     const surfaceY=fmt(-25+(1-milkLeft)*7);
     const spinOpacity=fmt(s.steamed*(.45+milkLeft*.4));
-    return `<g data-object="milk-pitcher" transform="translate(${fmt(pose.x)} ${fmt(pose.y)}) rotate(${fmt(pose.angle)})" opacity="${fmt(opacity)}">
-      <ellipse cx="0" cy="52" rx="40" ry="6" fill="#533e2b" opacity=".13"/>
+    return `<ellipse cx="${fmt(pose.x)}" cy="218" rx="45" ry="7" fill="url(#${n}_contact)" opacity="${fmt(opacity*.46*(1-clamp((151-pose.y)/60))+.09*opacity)}"/><g data-object="milk-pitcher" data-motion="pitcher-live" ${poseMeta(base,strength)} transform="translate(${fmt(pose.x)} ${fmt(pose.y)}) rotate(${fmt(pose.angle)})" opacity="${fmt(opacity)}">
       <path d="M30 -12 C62 -17 66 18 37 29" fill="none" stroke="#8a7561" stroke-width="11" stroke-linecap="round"/>
       <path d="M31 -12 C61 -16 65 18 37 29" fill="none" stroke="url(#${n}_metal)" stroke-width="7" stroke-linecap="round"/>
       <path d="M-40 -24 L-48 -34 Q-39 -29 -30 -30 Q2 -39 35 -27 L32 -17 Q37 18 28 45 Q-3 57 -31 45 Q-40 28 -40 -24Z" fill="url(#${n}_metal)" stroke="#7c6a59" stroke-width="1.1"/>
@@ -277,15 +310,19 @@ const LatteCraft = (() => {
     s.phaseSeconds=actual.reduced?0:cleanSeconds(options.phaseSeconds??(actual.p*.45));
     const shift=eased(phase(p,55,67)),present=s.serve;
     const cupX=mix(126,178,shift)+mix(0,3,present),cupY=mix(148,146,shift)-present*10,cupScale=1+present*.36;
+    const warmQ=s.stage==='warm'?s.fraction:0;
+    s.warmFill=s.stage==='warm'?.50*eased(phase(warmQ,.22,.57))*(1-eased(phase(warmQ,.65,.94))):0;
+    s.warmTilt=s.stage==='warm'?-15*eased(phase(warmQ,.62,.73))*(1-eased(phase(warmQ,.88,.99))):0;
     const surfaceY=cupY+(54-54*(.29*s.espresso+.69*s.milk))*cupScale;
     const pitcherArrival=eased(phase(p,38,45)),pitcherLeave=eased(phase(p,92,100));
-    const pitcherOpacity=pitcherArrival*(1-pitcherLeave);
+    const pitcherOpacity=pitcherArrival*(1-eased(phase(p,98,100)));
     const approach=eased(phase(p,60,69)),near=eased(phase(p,78,83));
     const pose={x:mix(304,260,pitcherArrival)-approach*22+pitcherLeave*58,
       y:mix(156,151,pitcherArrival)-approach*41+near*26-pitcherLeave*16,
       angle:-30*approach-14*near+pitcherLeave*44};
-    // The spout position uses the exact same transform as the pitcher.
-    const rad=pose.angle*Math.PI/180,spout={x:pose.x-48*Math.cos(rad)+34*Math.sin(rad),y:pose.y-48*Math.sin(rad)-34*Math.cos(rad)};
+    // Small coordinated wrist adjustments add visible living motion at
+    // fixed session percent. No extra animation loop or geometry rebuild.
+    const pitcherStrength=['pour','art'].includes(s.stage)?1:0;
     const pourAlpha=eased(phase(p,63,66))*(1-eased(phase(p,91,94)));
     const artPull=phase(p,80,93);
     const wiggle=s.reduced?0:Math.sin(artPull*Math.PI*8)*(1-artPull)*5;
@@ -294,7 +331,8 @@ const LatteCraft = (() => {
     const streamWidth=fmt(mix(3.2,1.35,phase(p,85,94)));
     const warmAlpha=eased(phase(p,0,4))*(1-eased(phase(p,12,16)));
     const wandAlpha=eased(phase(p,41,45))*(1-eased(phase(p,60,63)));
-    const machineOpacity=1-present;
+    const machineOpacity=(s.stage==='warm'&&p<11?0:1)*(1-eased(phase(p,98,100)));
+    const machineArrival=s.stage==='warm'?-245*(1-eased(phase(p,11,14))):0;
     const spoonAlpha=present;
     // Statically composed SVG; geometry reflects focus progress, not wall-clock time.
     return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250" role="img" aria-labelledby="${n}_title ${n}_desc" data-latte-craft="true" data-stage="${s.stage}" data-progress="${actual.p}" data-tier="${s.tier}" data-reduced-motion="${s.reduced}">
@@ -305,7 +343,8 @@ const LatteCraft = (() => {
       <path data-brew-counter="true" d="M2 177 H358" stroke="#9f7653" stroke-width="1.2" opacity=".55"/>
       <path data-brew-counter="true" d="M17 225 Q176 214 343 225 M38 239 Q180 229 319 236" fill="none" stroke="#9b744d" stroke-width=".7" opacity=".2"/>
       <g data-brew-room="true" opacity="${fmt(.74*(1-present*.6))}"><rect x="241" y="33" rx="4" width="91" height="55" fill="#c2a989" stroke="#8f7356"/><rect x="246" y="38" width="81" height="45" rx="1" fill="#5c5144"/><path d="M257 49 H316 M257 59 H306 M257 69 H314" stroke="#bea27d" stroke-width="1.3" stroke-linecap="round" opacity=".78"/><path d="M281 27 v6" stroke="#80664f" stroke-width="1.4"/></g>
-      ${s.gear.machine?machine(s,n,machineOpacity):manualPot(s,n,machineOpacity)}
+      <g transform="translate(${fmt(machineArrival-present*245)} 0)">${s.gear.machine?machine(s,n,machineOpacity):manualPot(s,n,machineOpacity)}</g>
+      ${warmRinse(s,n,cupX,cupY)}
       ${s.gear.wand?`<g data-action="steam-wand" opacity="${fmt(wandAlpha)}">
         <path d="M204 84 C224 94 224 111 246 117 L258 131" stroke="#9b8975" stroke-width="6" stroke-linecap="round" fill="none"/>
         <path d="M204 83 C224 93 224 110 246 116 L258 130" stroke="#f1e5d4" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -314,7 +353,7 @@ const LatteCraft = (() => {
       ${steam(s,cupX,cupY-10,.78,warmAlpha)}
       ${espressoStreams(s,cupX,surfaceY-2)}
       <g opacity="${fmt(wandAlpha)}">${steam(s,pose.x,pose.y-31,.85,wandAlpha>0?(s.gear.wand?.88:.4):0)}</g>
-      ${pitcher(s,n,pose,pitcherOpacity)}
+      ${pitcher(s,n,pose,pitcherOpacity,pitcherStrength)}
       ${!s.gear.wand?`<g data-action="hand-whisk" transform="translate(${fmt(pose.x)} ${fmt(pose.y-24)})" opacity="${fmt(wandAlpha)}">
         <g data-motion="whisk" transform="translate(0 ${fmt(s.reduced?0:Math.sin(s.phaseSeconds*Math.PI*3)*3)}) rotate(${fmt(s.reduced?0:Math.sin(s.phaseSeconds*Math.PI*3)*7)})">
           <path d="M0 -47V-12" stroke="#805b3b" stroke-width="7" stroke-linecap="round"/>
@@ -323,9 +362,9 @@ const LatteCraft = (() => {
         </g></g>`:' '}
 
       <g data-action="milk-pour" opacity="${fmt(pourAlpha)}">
-        <path d="M${fmt(spout.x)} ${fmt(spout.y)} Q${fmt(mix(spout.x,landingX,.42))} ${fmt(mix(spout.y,landingY,.24)+8)} ${fmt(landingX)} ${fmt(landingY)}" stroke="#ead7b9" stroke-width="${fmt(streamWidth+1.2)}" stroke-linecap="round" fill="none"/>
-        <path d="M${fmt(spout.x-.4)} ${fmt(spout.y)} Q${fmt(mix(spout.x,landingX,.42)-.35)} ${fmt(mix(spout.y,landingY,.24)+7)} ${fmt(landingX-.4)} ${fmt(landingY)}" stroke="#fff9e9" stroke-width="${streamWidth}" stroke-linecap="round" fill="none"/>
-        <ellipse cx="${fmt(landingX)}" cy="${fmt(landingY+1)}" rx="${fmt(mix(4.5,2.3,artPull))}" ry="1.5" fill="#ffefd0" opacity=".92"/>
+        <path data-motion="milk-flow" ${poseMeta(pose,pitcherStrength)} data-end-x="${fmt(landingX)}" data-end-y="${fmt(landingY)}" data-offset="0" d="${milkPath(pose,s.phaseSeconds,s.reduced,pitcherStrength,landingX,landingY)}" stroke="#ead7b9" stroke-width="${fmt(streamWidth+1.2)}" stroke-linecap="round" fill="none"/>
+        <path data-motion="milk-flow" ${poseMeta(pose,pitcherStrength)} data-end-x="${fmt(landingX)}" data-end-y="${fmt(landingY)}" data-offset="-.4" d="${milkPath(pose,s.phaseSeconds,s.reduced,pitcherStrength,landingX,landingY,-.4)}" stroke="#fff9e9" stroke-width="${streamWidth}" stroke-linecap="round" fill="none"/>
+        <ellipse data-motion="milk-ripple" data-x="${fmt(landingX)}" data-y="${fmt(landingY+1)}" cx="${fmt(landingX)}" cy="${fmt(landingY+1)}" rx="${fmt(mix(4.5,2.3,artPull))}" ry="1.5" fill="#ffefd0" opacity=".82"/>
       </g>
       <g data-action="serve" opacity="${fmt(spoonAlpha)}" transform="translate(270 220) rotate(-22)">
         <ellipse cx="-8" cy="0" rx="14" ry="5" fill="url(#${n}_metal)" stroke="#a38c73"/>
@@ -342,15 +381,23 @@ const LatteCraft = (() => {
   }
   function bindMotion(root){
     const stage=root.getAttribute('data-stage');
-    const eligible=el=>{const k=el.getAttribute('data-motion');return k==='vapour'||k.startsWith('drop')&&stage==='extract'||(k==='whisk'||k==='swirl')&&stage==='steam';};
+    const eligible=el=>{const k=el.getAttribute('data-motion');return k==='vapour'||['pitcher-live','milk-flow','milk-ripple'].includes(k)&&['pour','art'].includes(stage)||k.startsWith('drop')&&stage==='extract'||(k==='whisk'||k==='swirl')&&stage==='steam';};
     const nodes=[...root.querySelectorAll('[data-motion]')].filter(eligible).map(el=>{
-      const values=Object.fromEntries(['i','amount','offset','x','end-x','y','stream'].map(k=>[k,Number(el.getAttribute('data-'+k))]));
+      const values=Object.fromEntries(['i','amount','offset','x','end-x','y','end-y','angle','strength','stream'].map(k=>[k,Number(el.getAttribute('data-'+k))]));
       return {el,kind:el.getAttribute('data-motion'),num:k=>values[k]};
     });
     return function motion(seconds){
       for(const {el,kind,num} of nodes){
         const set=(k,v)=>{const value=String(typeof v==='number'?fmt(v):v);if(el.getAttribute(k)!==value)el.setAttribute(k,value);};
-        if(kind==='vapour'){
+        if(kind==='pitcher-live'||kind==='milk-flow'){
+          const base={x:num('x'),y:num('y'),angle:num('angle')},strength=num('strength');
+          if(kind==='pitcher-live'){
+            const p=livePitcher(base,seconds,false,strength);
+            set('transform',`translate(${fmt(p.x)} ${fmt(p.y)}) rotate(${fmt(p.angle)})`);
+          }else set('d',milkPath(base,seconds,false,strength,num('end-x'),num('end-y'),num('offset')));
+        }else if(kind==='milk-ripple'){
+          const f=cycle(seconds/1.7);set('cx',num('x')+Math.sin(seconds*2.6+.4)*1.15);set('rx',2.2+f*3.1);set('opacity',.44+.43*Math.sin(Math.PI*f));
+        }else if(kind==='vapour'){
           const i=num('i'),f=cycle(seconds/2.5+i*.29);
           set('d',`M${fmt((i-1)*12+Math.sin(f*Math.PI*2+i)*4)} ${fmt(-f*9)} c-9 -10 11 -15 3 -25 c-4 -5 -6 -9 1 -17`);
           set('opacity',num('amount')*Math.sin(Math.PI*f)*.67);
