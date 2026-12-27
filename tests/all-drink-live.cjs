@@ -24,7 +24,7 @@ const doc={hidden:false,getElementById:id=>nodes.get(id),createElement:node,head
 const motionQuery={matches:false,addEventListener:(_k,fn)=>events.motion=fn};
 const context=vm.createContext({Date,Math,console,document:doc,window:{addEventListener:(k,fn)=>events[k]=fn},setTimeout:()=>1,clearTimeout(){},
  localStorage:{getItem:k=>storage.get(k)??null,setItem(k,v){storage.set(k,v);writes.push(k)},removeItem:k=>storage.delete(k)},
- matchMedia:()=>motionQuery,requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),ShopModule:{getOwned:()=>({equipment:owned,drinks:[]})}});
+ matchMedia:()=>motionQuery,requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),ShopModule:{getOwned:()=>({equipment:owned,drinks:vm.runInContext('CategoriesModule.ALL_DRINKS.map(d=>d.id)',context)})}});
 for(const name of ['src/goals/script-categories.js','src/cafe/script-drink-recipes.js','src/cafe/script-latte-craft.js','src/cafe/script-drink-craft-profiles.js','src/cafe/script-drink-rarity-effects.js','src/cafe/script-drink-craft.js','src/cafe/script-workshop-renderer.js','src/cafe/script-workshop.js'])
   vm.runInContext(read(name),context);
 vm.runInContext(read('src/cafe/script-drink.js').replace('return { init, onSessionStart','return {audit:{setDrink,DRINK_KEY_TO_RECIPE,EQUIP_ID_MAP,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),context);

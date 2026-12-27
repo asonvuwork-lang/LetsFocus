@@ -105,7 +105,7 @@ const scene=make();scene.parentElement=make();nodes.set('drinkScene',scene);node
 const document={hidden:false,getElementById:id=>nodes.get(id),createElement:make,head:{appendChild:e=>nodes.set(e.id,e)},querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn};
 const motionQuery={matches:false,addEventListener:(_k,fn)=>events.motion=fn};
 const ctx=vm.createContext({Date,Math,console,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),matchMedia:()=>motionQuery,document,window:{addEventListener:(k,fn)=>events[k]=fn},
- CategoriesModule:{getStage:()=>stagePreference,getColor:()=>null},ShopModule:{getOwned:()=>({equipment:ownedEquipment})}});
+ CategoriesModule:{getStage:()=>stagePreference,getColor:()=>null},ShopModule:{getOwned:()=>({equipment:ownedEquipment,drinks:['latte']})}});
 vm.runInContext(read('src/cafe/script-drink-recipes.js'),ctx);vm.runInContext(read('src/cafe/script-latte-craft.js'),ctx);
 vm.runInContext(read('src/cafe/script-drink.js').replace('return { init, onSessionStart','return { audit:{setDrink,getProgress:()=>({currentPct,visualPct,phase:lattePhaseClock?.seconds()??0})},init,onSessionStart'),ctx);
 const api=vm.runInContext('DrinkModule',ctx),a=api.audit;api.init();

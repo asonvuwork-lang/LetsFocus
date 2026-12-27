@@ -415,14 +415,30 @@ const DrinkModule = (function () {
     return combined;
   }
 
+  // Legacy visual aliases are normalized before checking recipe ownership.
+  // Preview rendering remains unrestricted, but a live focus recipe must
+  // be free or an explicitly owned catalog ID (equipment is not a drink).
+  function normalizeSessionDrink(key){
+    if(typeof key==='string'&&key.startsWith('_'))return Object.keys(SHOP_ID_TO_VISUAL).find(id=>SHOP_ID_TO_VISUAL[id]===key)||null;
+    return key;
+  }
+  function isSessionDrinkAvailable(key){
+    key=normalizeSessionDrink(key);
+    if(DRINK_KEYS.includes(key))return true;
+    if(typeof key!=='string'||!Object.hasOwn(SHOP_ID_TO_VISUAL,key)||typeof ShopModule==='undefined')return false;
+    const owned=ShopModule.getOwned().drinks;
+    return Array.isArray(owned)&&owned.includes(key);
+  }
+  function randomBaseDrink(){return DRINK_KEYS[Math.floor(Math.random()*DRINK_KEYS.length)];}
+
   // ---- Pick drink from goal's category ----
   function pickDrinkForGoal(goalCategoryName) {
     if (goalCategoryName && typeof CategoriesModule !== 'undefined') {
       const drink = CategoriesModule.getDrink(goalCategoryName);
-      if (typeof drink==='string'&&(Object.hasOwn(DRINKS,drink)||Object.hasOwn(SHOP_ID_TO_VISUAL,drink))) return drink;
+      if (isSessionDrinkAvailable(drink)) return normalizeSessionDrink(drink);
     }
     // No category or no mapping — pick a truly random drink
-    return DRINK_KEYS[Math.floor(Math.random() * DRINK_KEYS.length)];
+    return randomBaseDrink();
   }
 
   function setDrink(drinkKey, initialPct = 0, publish=true) {
@@ -2423,6 +2439,7 @@ const DrinkModule = (function () {
           <span class="cat-dc-name">${d.label}</span>
         `;
         btn.addEventListener('click', () => {
+          if(d.id!=='🎲 Random'&&!isSessionDrinkAvailable(d.id))return;
           const rs2 = PICKER_RARITY_STYLE[d.rarity] || PICKER_RARITY_STYLE.base;
           selectedDisp.querySelector('.cat-drink-sel-emoji').textContent   = d.emoji;
           selectedDisp.querySelector('.cat-drink-sel-name').textContent    = d.label;
@@ -2440,7 +2457,7 @@ const DrinkModule = (function () {
             if (swapToken !== _drinkSwapToken) return;
             _drinkSwapTimeout = null;
             if (scene) scene.style.animation = '';
-            setDrink(d.id, preservedPct);
+            setDrink(isSessionDrinkAvailable(d.id)?d.id:randomBaseDrink(), preservedPct);
             if(typeof CafeA11y!=='undefined')CafeA11y.close(modal);
             modal.remove();
           }, 400);
@@ -2701,13 +2718,16 @@ const DrinkModule = (function () {
     }
     _currentCategoryName = goalCategoryName || null;  // store for category pill in setDrink
     // If user has an active shop drink set, use that for the recipe
-    let drinkKey = drinkKeyOverride || null;
-    if (!drinkKey && typeof ShopModule !== 'undefined') {
+    let drinkKey = drinkKeyOverride ?? null;
+    if (drinkKey===null && typeof ShopModule !== 'undefined') {
       const owned = ShopModule.getOwned();
-      if (owned.activeDrink) drinkKey = owned.activeDrink;
+      drinkKey=owned.activeDrink??null;
     }
-    if (!drinkKey) drinkKey = pickDrinkForGoal(goalCategoryName);
-    setDrink(drinkKey);
+    if (drinkKey===null) drinkKey = pickDrinkForGoal(goalCategoryName);
+    // Invalid/missing ownership never activates premium artwork or its tier.
+    // Do not overwrite a saved category or active preference: a later unlock
+    // may legitimately make it available again.
+    setDrink(isSessionDrinkAvailable(drinkKey)?normalizeSessionDrink(drinkKey):randomBaseDrink());
   }
 
   // Called by TimerModule every tick with current progress pct

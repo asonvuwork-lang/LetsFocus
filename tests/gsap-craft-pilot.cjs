@@ -98,7 +98,7 @@ nodes.set('drinkScene',scene);for(const id of ['drinkProgressTitle','drinkProgre
 sandbox.document={hidden:false,getElementById:id=>nodes.get(id),createElement:node,head:{appendChild:e=>nodes.set(e.id,e)},querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn};
 const query={matches:false,addEventListener:(_k,fn)=>events.motion=fn};sandbox.matchMedia=()=>query;sandbox.window={addEventListener:(k,fn)=>events[k]=fn};
 sandbox.localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){storage.set(k,v);writes++},removeItem:k=>storage.delete(k)};
-sandbox.ShopModule={getOwned:()=>({equipment:owned,drinks:[]})};
+sandbox.ShopModule={getOwned:()=>({equipment:owned,drinks:['latte']})};
 for(const f of ['src/goals/script-categories.js','src/cafe/script-drink-recipes.js','src/cafe/script-workshop-renderer.js','src/cafe/script-workshop.js','src/cafe/script-drink.js'])load(f);
 const api=vm.runInContext('DrinkModule',ctx);api.init();
 function tick(n=1){for(let i=0;i<n;i++){now+=1000/60;for(const [id,fn] of [...frames]){frames.delete(id);fn(now);}}}

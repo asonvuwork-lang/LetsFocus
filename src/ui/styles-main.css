@@ -2168,6 +2168,8 @@ header { position: relative; }
   color:#4a3429; line-height:1.2; word-break:break-word;
 }
 .cat-drink-catalogue-btn.active .cat-dc-name { color:#f5f1eb; }
+.cat-editor-modal .cat-drink-catalogue-btn:disabled { cursor:not-allowed; border-style:dashed; box-shadow:none; }
+.cat-dc-lock { color:inherit; font:600 .68rem/1.2 "Source Sans Pro",sans-serif; }
 
 /* ── Stage picker ── */
 .cat-stage-grid { display:flex; flex-direction:column; gap:7px; }

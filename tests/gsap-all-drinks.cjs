@@ -9,7 +9,7 @@ Object.defineProperty(scene,'innerHTML',{get:()=>markup,set(v){markup=String(v);
 nodes.set('drinkScene',scene);for(const id of ['drinkProgressTitle','drinkProgressLabel','drinkRecipeBill','timerPage'])nodes.set(id,node());
 env.document={hidden:false,getElementById:id=>nodes.get(id),createElement:node,head:{appendChild:e=>nodes.set(e.id,e)},querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn};
 const query={matches:false,addEventListener:(_k,fn)=>events.motion=fn};env.matchMedia=()=>query;env.window={addEventListener:(k,fn)=>events[k]=fn};env.localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){storage.set(k,v);writes++},removeItem:k=>storage.delete(k)};
-env.ShopModule={getOwned:()=>({equipment:owned,drinks:[]})};
+env.ShopModule={getOwned:()=>({equipment:owned,drinks:Object.keys(P)})};
 for(const f of ['src/goals/script-categories.js','src/cafe/script-drink-recipes.js','src/cafe/script-workshop-renderer.js','src/cafe/script-workshop.js','src/cafe/script-drink.js'])e.load(f);
 const api=e.get('DrinkModule');api.init();
 function tick(n=1){for(let i=0;i<n;i++){now+=1/60;e.clock(now);for(const [id,fn] of [...e.frames]){e.frames.delete(id);fn(now*1000);}}}

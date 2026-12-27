@@ -90,7 +90,7 @@ const CategoriesModule = (function () {
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return saved && saved.length ? saved : JSON.parse(JSON.stringify(DEFAULTS));
+      return Array.isArray(saved) ? saved : JSON.parse(JSON.stringify(DEFAULTS));
     } catch(e) { return JSON.parse(JSON.stringify(DEFAULTS)); }
   }
 
@@ -111,11 +111,19 @@ const CategoriesModule = (function () {
     return cat && /^#[0-9a-f]{6}$/i.test(cat.color) ? cat.color : '#8a6a5a';
   }
 
+  function isDrinkAvailable(drinkId, ownedDrinks){
+    const entry=ALL_DRINKS.find(d=>d.id===drinkId);
+    if(!entry)return false;
+    if(entry.rarity==='base')return true;
+    const owned=ownedDrinks??(typeof ShopModule!=='undefined'?ShopModule.getOwned().drinks:[]);
+    return Array.isArray(owned)&&owned.includes(drinkId);
+  }
+
   function getDrink(name) {
     const cat = getByName(name);
     if (!cat) return null;
     const drinkId = cat.drink;
-    if (!drinkId || drinkId === '🎲 Random') {
+    if (!isDrinkAvailable(drinkId) || drinkId === '🎲 Random') {
       // Random from base drinks only (excluding Random itself)
       const pool = DRINKS.filter(d => d !== '🎲 Random');
       return pool[Math.floor(Math.random() * pool.length)];
@@ -165,7 +173,7 @@ const CategoriesModule = (function () {
 
     // Resolve drink display info
     const drinkEntry = ALL_DRINKS.find(d => d.id === cat.drink);
-    const drinkLabel = drinkEntry ? `${drinkEntry.emoji} ${drinkEntry.label}` : (cat.drink || '🎲 Random');
+    const drinkLabel = drinkEntry ? `${drinkEntry.emoji} ${drinkEntry.label}${isDrinkAvailable(cat.drink)?'':' · 🔒 Locked (base drink until unlocked)'}` : '🎲 Random';
     const drinkRarityStyle = drinkEntry ? RARITY_STYLE[drinkEntry.rarity] : RARITY_STYLE.base;
 
     // Stage badge
@@ -209,6 +217,8 @@ const CategoriesModule = (function () {
     // Find the drink entry for display
     const currentDrinkEntry = ALL_DRINKS.find(d => d.id === current.drink) || ALL_DRINKS[7]; // default Random
     const currentStage = current.stage || 'auto';
+    const ownedDrinks=typeof ShopModule!=='undefined'?(ShopModule.getOwned().drinks||[]):[];
+    const currentLocked=!!current.drink&&currentDrinkEntry.id===current.drink&&!isDrinkAvailable(current.drink,ownedDrinks);
 
     // Group drinks by rarity for section headers
     const rarityOrder = ['base', 'common', 'uncommon', 'rare', 'epic', 'legendary'];
@@ -235,21 +245,25 @@ const CategoriesModule = (function () {
         <button type="button" class="cat-drink-selected" id="catDrinkSelected" aria-expanded="false" aria-controls="catDrinkCatalogue">
           <span class="cat-drink-sel-emoji">${currentDrinkEntry.emoji}</span>
           <span class="cat-drink-sel-name">${currentDrinkEntry.label}</span>
-          <span class="cat-drink-sel-rarity" style="color:${RARITY_STYLE[currentDrinkEntry.rarity].chalk}">${RARITY_STYLE[currentDrinkEntry.rarity].label}</span>
+          <span class="cat-drink-sel-rarity" style="color:${RARITY_STYLE[currentDrinkEntry.rarity].chalk}">${currentLocked?'🔒 Locked':RARITY_STYLE[currentDrinkEntry.rarity].label}</span>
           <span class="cat-drink-sel-arrow" aria-hidden="true">▼</span>
         </button>
+        <p class="cat-editor-hint" id="catDrinkLockHint" ${currentLocked?'':'hidden'}>Your saved drink is locked. Sessions use a free drink until you unlock it.</p>
         <div class="cat-drink-catalogue hidden" id="catDrinkCatalogue">
           ${rarityOrder.map(rarity => `
             <div class="cat-drink-section">
               <div class="cat-drink-section-header" style="color:${RARITY_STYLE[rarity].chalk}">${RARITY_STYLE[rarity].label}</div>
               <div class="cat-drink-section-grid">
-                ${grouped[rarity].map(d => `
-                  <button class="cat-drink-catalogue-btn ${d.id === current.drink ? 'active' : ''}"
+                ${grouped[rarity].map(d => {
+                  const locked=!isDrinkAvailable(d.id,ownedDrinks);
+                  return `
+                  <button type="button" class="cat-drink-catalogue-btn ${d.id === current.drink&&!locked ? 'active' : ''}"
                     data-id="${d.id}" data-emoji="${d.emoji}" data-label="${d.label}" data-rarity="${d.rarity}"
-                    title="${d.label}">
+                    title="${d.label}${locked?' — Locked':''}" ${locked?'disabled':''}>
                     <span class="cat-dc-emoji">${d.emoji}</span>
                     <span class="cat-dc-name">${d.label}</span>
-                  </button>`).join('')}
+                    ${locked?`<span class="cat-dc-lock">🔒 ${d.codeExclusive?'Code unlock':'Locked'}</span>`:''}
+                  </button>`;}).join('')}
               </div>
             </div>`).join('')}
         </div>
@@ -293,7 +307,7 @@ const CategoriesModule = (function () {
     });
 
     // ── Drink catalogue toggle ──
-    let chosenDrink = current.drink || '🎲 Random';
+    let chosenDrink = currentDrinkEntry.id;
     const drinkSelected = modal.querySelector('#catDrinkSelected');
     const drinkCatalogue = modal.querySelector('#catDrinkCatalogue');
 
@@ -307,7 +321,9 @@ const CategoriesModule = (function () {
     modal.querySelectorAll('.cat-drink-catalogue-btn').forEach(btn => {
       btn.setAttribute('aria-pressed',String(btn.dataset.id===chosenDrink));
       btn.addEventListener('click', () => {
+        if(btn.disabled||!isDrinkAvailable(btn.dataset.id))return;
         chosenDrink = btn.dataset.id;
+        modal.querySelector('#catDrinkLockHint').hidden=true;
         // Update selected display
         drinkSelected.querySelector('.cat-drink-sel-emoji').textContent = btn.dataset.emoji;
         drinkSelected.querySelector('.cat-drink-sel-name').textContent  = btn.dataset.label;
@@ -340,6 +356,8 @@ const CategoriesModule = (function () {
     modal.querySelector('.cat-editor-save').addEventListener('click', () => {
       const name = modal.querySelector('#catNameInput').value.trim();
       if (!name) { showCustomAlert('Please enter a category name.'); return; }
+      if(load().some(c=>c.id!==current.id&&String(c.name).trim().toLowerCase()===name.toLowerCase())){showCustomAlert('A category with that name already exists. Choose a different name.');return;}
+      if(chosenDrink!==current.drink&&!isDrinkAvailable(chosenDrink)){showCustomAlert('Unlock that drink before selecting it.');return;}
       const updated = isNew
         ? [...cats, { id: current.id, name, color: chosenColor, drink: chosenDrink, stage: chosenStage }]
         : cats.map(c => c.id === current.id ? { ...c, name, color: chosenColor, drink: chosenDrink, stage: chosenStage } : c);
@@ -378,5 +396,5 @@ const CategoriesModule = (function () {
     });
   }
 
-  return { init, getAll, getByName, getColor, getDrink, getStage, renderTab, injectCategoryStyles, DRINKS, ALL_DRINKS };
+  return { init, getAll, getByName, getColor, getDrink, isDrinkAvailable, getStage, renderTab, injectCategoryStyles, DRINKS, ALL_DRINKS };
 })();
