@@ -4,6 +4,7 @@ const CafeAtmosphereModule = (() => {
   const KEY='letsfocus_cafe_atmosphere_v1';
   const CLARITY_KEY='letsfocus_cafe_clarity_v1';
   const SOLID_KEY='letsfocus_cafe_solid_colour_v1', DEFAULT_SOLID='#806b59';
+  const PHOTO_STYLE_KEY='letsfocus_cafe_photo_style_v1', SKETCH_KEY='letsfocus_cafe_sketch_colour_v1', DEFAULT_SKETCH='#594d69';
   const PHOTO_SIGNAL='letsfocus_cafe_photo_revision_v1';
   const PHOTO_DB='letsfocus_cafe_photo_v1', PHOTO_STORE='photos', PHOTO_ID='background';
   const MAX_SOURCE=15*1024*1024, MAX_PIXELS=48*1000*1000, MAX_EDGE=1920, MAX_OUTPUT=550*1024;
@@ -25,13 +26,64 @@ const CafeAtmosphereModule = (() => {
   const normalize=value=>valid(value)?value:'classic';
   const normalizeClarity=value=>value==='clear'?'clear':'soft';
   const validSolid=value=>typeof value==='string'&&value.length===(value.startsWith('#')?7:6)&&/^#?[0-9a-f]{6}$/i.test(value);
-  const normalizeSolid=value=>validSolid(value)?('#'+value.replace(/^#/,'').toLowerCase()):DEFAULT_SOLID;
-  let preference='classic', clarity='soft', solidColor=DEFAULT_SOLID, status='', photoUrl='', busy=false, photoStarted=false, photoGeneration=0, selectionGeneration=0;
+  const normalizeHex=(value,fallback)=>validSolid(value)?('#'+value.replace(/^#/,'').toLowerCase()):fallback;
+  const normalizeSolid=value=>normalizeHex(value,DEFAULT_SOLID);
+  const normalizeSketch=value=>normalizeHex(value,DEFAULT_SKETCH);
+  const normalizePhotoStyle=value=>value==='sketch'?'sketch':'original';
+  let preference='classic', clarity='soft', solidColor=DEFAULT_SOLID, photoStyle='original', sketchColor=DEFAULT_SKETCH, status='', photoUrl='', busy=false, photoStarted=false, photoGeneration=0, selectionGeneration=0;
+  let sketchMatrix=null, sketchFilterColor='', sketchUnavailable=false;
   const find=selector=>document.querySelectorAll(selector);
   const read=(key)=>{try{return localStorage.getItem(key);}catch{return null;}};
   const canWrite=()=>!document.getElementById('sessionMenuDialog')?.hasAttribute('data-tour-preview')&&
     (typeof TabGuardModule==='undefined'||TabGuardModule.canWrite());
   const photoActive=()=>preference!=='classic'&&preference!=='solid'&&(preference!=='custom'||!!photoUrl);
+  // The shadow ink is the user's own RGB; highlights are pure white. Luma
+  // is measured in sRGB and receives a restrained clipped contrast
+  // so bright areas resemble white paper while fine detail survives.
+  const LUMA_MATRIX=Array(3).fill([.2126*1.14,.7152*1.14,.0722*1.14,0,-.055]).flat().concat([0,0,0,1,0]);
+  function sketchValues(hex){
+    const [r,g,b]=normalizeSketch(hex).slice(1).match(/../g).map(x=>parseInt(x,16)/255);
+    return [1-r,0,0,0,r,0,1-g,0,0,g,0,0,1-b,0,b,0,0,0,1,0];
+  }
+  function svgElement(tag,attrs){
+    const element=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [key,value] of Object.entries(attrs))element.setAttribute(key,String(value));
+    return element;
+  }
+  function ensureSketchFilter(){
+    if(sketchUnavailable)return false;
+    if(sketchMatrix)return true;
+    // This script also runs before <body> and in the timer popup. Wait for
+    // the actual document to exist; never insert markup into the head.
+    if(!document.body)return false;
+    try{
+      if(!document.createElementNS||typeof CSS!=='undefined'&&CSS.supports&&!CSS.supports('filter','url("#cafeSketchFilter")'))throw Error('SVG filters unavailable');
+      const svg=svgElement('svg',{width:0,height:0,'aria-hidden':'true',focusable:'false',style:'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none'});
+      const defs=svgElement('defs',{}), filter=svgElement('filter',{id:'cafeSketchFilter','color-interpolation-filters':'sRGB'});
+      const luminance=svgElement('feColorMatrix',{in:'SourceGraphic',type:'matrix',values:LUMA_MATRIX.join(' '),result:'cafePaperTone'});
+      const ink=svgElement('feColorMatrix',{in:'cafePaperTone',type:'matrix',values:sketchValues(sketchColor).join(' ')});
+      filter.append(luminance,ink);defs.append(filter);svg.append(defs);document.body.append(svg);
+      sketchMatrix=ink;sketchFilterColor=sketchColor;
+      // A fragment URL defined on the document root refers to this document,
+      // not to the external stylesheet. No asset fetch or canvas is needed.
+      document.documentElement.style.setProperty('--cafe-sketch-filter','url("#cafeSketchFilter")');
+      return true;
+    }catch{
+      sketchUnavailable=true;sketchMatrix=null;
+      return false;
+    }
+  }
+  function paintSketch(root){
+    root.dataset.cafePhotoStyle=photoStyle;
+    const active=photoActive()&&photoStyle==='sketch';
+    const ready=active&&ensureSketchFilter();
+    root.dataset.cafeSketchReady=String(ready);
+    if(ready&&sketchColor!==sketchFilterColor){
+      sketchMatrix.setAttribute('values',sketchValues(sketchColor).join(' '));
+      sketchFilterColor=sketchColor;
+    }
+    if(active&&sketchUnavailable&&!status)status='Colour sketch is unavailable in this browser; the original photo is shown.';
+  }
   function paintClarity(el){
     el.setAttribute('aria-pressed',String(clarity==='clear'));
     el.hidden=el.disabled=!photoActive();
@@ -44,6 +96,7 @@ const CafeAtmosphereModule = (() => {
     root.dataset.cafeHasPhoto=String(!!photoUrl);
     root.dataset.cafePhotoActive=String(photoActive());
     root.style?.setProperty('--cafe-solid-colour',solidColor);
+    paintSketch(root);
     if(photoUrl)root.style?.setProperty('--cafe-custom-photo','url("'+photoUrl+'")');
     else root.style?.removeProperty('--cafe-custom-photo');
     find('[data-cafe-atmosphere-select]').forEach(el=>{
@@ -64,6 +117,11 @@ const CafeAtmosphereModule = (() => {
     find('button[data-cafe-solid-swatch]').forEach(el=>{
       el.setAttribute('aria-pressed',String(el.dataset.cafeSolidSwatch===solidColor));
     });
+    find('[data-cafe-photo-style-controls]').forEach(el=>{el.hidden=!photoActive();});
+    find('select[data-cafe-photo-style-select]').forEach(el=>{el.value=photoStyle;});
+    find('[data-cafe-sketch-controls]').forEach(el=>{el.hidden=!photoActive()||photoStyle!=='sketch';});
+    find('input[data-cafe-sketch-picker]').forEach(el=>{el.value=sketchColor;});
+    find('input[data-cafe-sketch-hex]').forEach(el=>{el.value=sketchColor.toUpperCase();});
   }
   function setPreference(next){
     if(!valid(next)||(next==='custom'&&!photoUrl)||!canWrite()){paint();return false;}
@@ -92,6 +150,27 @@ const CafeAtmosphereModule = (() => {
     if(persist){
       try{if(read(SOLID_KEY)!==solidColor)localStorage.setItem(SOLID_KEY,solidColor);}
       catch{status='Colour changed for this visit. Browser storage is unavailable.';}
+    }
+    paint();return true;
+  }
+  function setPhotoStyle(value){
+    if(!canWrite()||!photoActive()||!['original','sketch'].includes(value)){paint();return false;}
+    if(value===photoStyle){paint();return true;}
+    photoStyle=value;status='';
+    try{localStorage.setItem(PHOTO_STYLE_KEY,value);}
+    catch{status='Photo style changed for this visit. Browser storage is unavailable.';}
+    paint();return true;
+  }
+  function setSketchColor(value,{persist=true}={}){
+    if(!canWrite()||!photoActive()||photoStyle!=='sketch'){paint();return false;}
+    if(!validSolid(value)){
+      status='Enter a valid six-digit ink colour, such as #594D69.';
+      paint();return false;
+    }
+    sketchColor=normalizeSketch(value);status='';
+    if(persist){
+      try{if(read(SKETCH_KEY)!==sketchColor)localStorage.setItem(SKETCH_KEY,sketchColor);}
+      catch{status='Sketch colour changed for this visit. Browser storage is unavailable.';}
     }
     paint();return true;
   }
@@ -292,6 +371,25 @@ const CafeAtmosphereModule = (() => {
       el.dataset.cafeSolidBound='true';
       el.addEventListener('click',()=>setSolidColor(el.dataset.cafeSolidSwatch));
     });
+    find('select[data-cafe-photo-style-select]').forEach(el=>{
+      if(el.dataset.cafeStyleBound)return;
+      el.dataset.cafeStyleBound='true';
+      el.addEventListener('change',()=>setPhotoStyle(el.value));
+    });
+    find('input[data-cafe-sketch-picker]').forEach(el=>{
+      if(el.dataset.cafeSketchBound)return;
+      el.dataset.cafeSketchBound='true';
+      el.addEventListener('input',()=>setSketchColor(el.value,{persist:false}));
+      el.addEventListener('change',()=>setSketchColor(el.value));
+    });
+    find('input[data-cafe-sketch-hex]').forEach(el=>{
+      if(el.dataset.cafeSketchBound)return;
+      el.dataset.cafeSketchBound='true';
+      el.addEventListener('change',()=>setSketchColor(el.value.trim()));
+      el.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){e.preventDefault();setSketchColor(el.value.trim());}
+      });
+    });
     find('[data-cafe-photo-input]').forEach(el=>{
       if(el.dataset.cafePhotoBound)return;
       el.dataset.cafePhotoBound='true';
@@ -306,12 +404,12 @@ const CafeAtmosphereModule = (() => {
   }
   function sync(){
     const next=normalize(read(KEY));if(next!==preference)selectionGeneration++;
-    preference=next;clarity=normalizeClarity(read(CLARITY_KEY));solidColor=normalizeSolid(read(SOLID_KEY));status='';paint();
+    preference=next;clarity=normalizeClarity(read(CLARITY_KEY));solidColor=normalizeSolid(read(SOLID_KEY));photoStyle=normalizePhotoStyle(read(PHOTO_STYLE_KEY));sketchColor=normalizeSketch(read(SKETCH_KEY));status='';paint();
     if(preference==='custom'&&!photoUrl&&!busy)refreshPhoto();
   }
-  preference=normalize(read(KEY));clarity=normalizeClarity(read(CLARITY_KEY));solidColor=normalizeSolid(read(SOLID_KEY));paint();
+  preference=normalize(read(KEY));clarity=normalizeClarity(read(CLARITY_KEY));solidColor=normalizeSolid(read(SOLID_KEY));photoStyle=normalizePhotoStyle(read(PHOTO_STYLE_KEY));sketchColor=normalizeSketch(read(SKETCH_KEY));paint();
   window.addEventListener('storage',e=>{
-    if(e.key===KEY||e.key===CLARITY_KEY||e.key===SOLID_KEY)sync();
+    if(e.key===KEY||e.key===CLARITY_KEY||e.key===SOLID_KEY||e.key===PHOTO_STYLE_KEY||e.key===SKETCH_KEY)sync();
     if(e.key===PHOTO_SIGNAL&&!busy)refreshPhoto();
   });
   window.addEventListener('pageshow',e=>{
@@ -320,5 +418,5 @@ const CafeAtmosphereModule = (() => {
   document.addEventListener('DOMContentLoaded',init);
   document.addEventListener('letsfocus:ready',init);
   document.addEventListener('letsfocus:interactive',init);
-  return {normalize,setPreference,getPreference:()=>preference,normalizeClarity,setClarity,getClarity:()=>clarity,normalizeSolid,setSolidColor,getSolidColor:()=>solidColor,makeClarityButton,init};
+  return {normalize,setPreference,getPreference:()=>preference,normalizeClarity,setClarity,getClarity:()=>clarity,normalizeSolid,setSolidColor,getSolidColor:()=>solidColor,setPhotoStyle,getPhotoStyle:()=>photoStyle,setSketchColor,getSketchColor:()=>sketchColor,makeClarityButton,init};
 })();

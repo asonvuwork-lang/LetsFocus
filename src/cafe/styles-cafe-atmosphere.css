@@ -186,7 +186,7 @@
   gap:6px 12px;
 }
 #sessionMenuDialog #timerAtmosphereControl > label { grid-area:name; font-size:.95rem; font-weight:600; }
-#sessionMenuDialog #timerAtmosphereControl select { grid-area:select;width:100%; }
+#sessionMenuDialog #timerAtmosphereControl > select { grid-area:select;width:100%; }
 #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
   grid-area:preview;
   display:block;
@@ -221,13 +221,15 @@
 }
 #timerAtmosphereControl .cafe-solid-inputs label { display:grid; gap:4px; min-width:0; }
 #timerAtmosphereControl input[data-cafe-solid-picker],
-#timerAtmosphereControl input[data-cafe-solid-hex] {
+#timerAtmosphereControl input[data-cafe-solid-hex],
+#timerAtmosphereControl input[data-cafe-sketch-picker],
+#timerAtmosphereControl input[data-cafe-sketch-hex] {
   box-sizing:border-box; min-width:0; width:100%; height:44px;
   background:var(--ui-surface); color:var(--ui-ink);
   border:1px solid var(--ui-border); border-radius:9px; padding:6px 8px;
   font:600 .9rem 'Source Sans Pro',sans-serif;
 }
-#timerAtmosphereControl input[data-cafe-solid-picker] { cursor:pointer; }
+#timerAtmosphereControl :is(input[data-cafe-solid-picker],input[data-cafe-sketch-picker]) { cursor:pointer; }
 #timerAtmosphereControl .cafe-solid-swatches { display:flex; flex-wrap:wrap; gap:7px; }
 :root[data-appearance] #timerPage #timerAtmosphereControl button[data-cafe-solid-swatch] {
   position:relative; flex:0 0 44px; width:44px; min-width:44px; min-height:44px;
@@ -239,7 +241,7 @@
   background:var(--ui-surface); color:var(--ui-ink); border-radius:999px;
   font:700 .9rem 'Source Sans Pro',sans-serif;
 }
-#timerAtmosphereControl :is(input[data-cafe-solid-picker],input[data-cafe-solid-hex],button[data-cafe-solid-swatch]):focus-visible {
+#timerAtmosphereControl :is(input[data-cafe-solid-picker],input[data-cafe-solid-hex],input[data-cafe-sketch-picker],input[data-cafe-sketch-hex],button[data-cafe-solid-swatch]):focus-visible {
   outline:3px solid var(--ui-focus); outline-offset:3px;
 }
 :root[data-cafe-atmosphere="solid"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
@@ -394,4 +396,53 @@
   }
   :root[data-appearance] #timerPage #timerAtmosphereControl button[data-cafe-solid-swatch] { forced-color-adjust:none; border-color:CanvasText!important; }
   #timerAtmosphereControl button[data-cafe-solid-swatch][aria-pressed="true"]::after { background:Canvas;color:CanvasText; }
+}
+
+/* Photo style controls stay in the existing atmosphere drawer. Colour sketch
+   is nondestructive: the original URL/Blob and the solid-color preference
+   never change. The native controls are absent for non-photo backdrops. */
+:root[data-cafe-photo-active="true"] #sessionMenuDialog #timerAtmosphereControl {
+  grid-template-areas:"name preview" "select preview" "desc desc" "style style" "photo photo" "status status";
+}
+#timerAtmosphereControl .cafe-photo-style-controls {
+  flex:1 0 100%; width:100%; min-width:0; display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);
+  align-items:center; gap:8px;
+  color:var(--ui-ink);font:600 .87rem/1.3 'Source Sans Pro',sans-serif;
+}
+#sessionMenuDialog #timerAtmosphereControl .cafe-photo-style-controls { grid-area:style; }
+#timerAtmosphereControl .cafe-photo-style-controls[hidden],
+#timerAtmosphereControl .cafe-sketch-controls[hidden] { display:none!important; }
+#timerAtmosphereControl .cafe-photo-style-controls select { min-width:0; width:100%; }
+#timerAtmosphereControl .cafe-sketch-controls {
+  grid-column:1/-1; display:grid; gap:6px; min-width:0;
+}
+#timerAtmosphereControl .cafe-sketch-controls small { font-weight:400; color:var(--ui-muted); }
+@media(max-width:359px) {
+  #timerAtmosphereControl .cafe-photo-style-controls { grid-template-columns:minmax(0,1fr); }
+}
+
+/* The filter touches only the static outer image and its tiny preview swatch,
+   not the live drink, timer, café worktop, sound panels or data. White paper
+   remains genuinely white in both themes: remove the old photo film only
+   while the sketch filter is actually available. */
+:root[data-appearance][data-cafe-sketch-ready="true"] #timerPage::before,
+:root[data-appearance][data-cafe-sketch-ready="true"] body:has(.po-header)::before {
+  filter:var(--cafe-sketch-filter) blur(12px);
+}
+:root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-clarity="clear"] #timerPage::before,
+:root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-clarity="clear"] body:has(.po-header)::before {
+  filter:var(--cafe-sketch-filter);
+}
+:root[data-appearance][data-cafe-sketch-ready="true"] #timerPage::after,
+:root[data-appearance][data-cafe-sketch-ready="true"] body:has(.po-header)::after {
+  background:transparent;
+}
+:root[data-cafe-sketch-ready="true"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
+  filter:var(--cafe-sketch-filter);
+}
+@media(forced-colors:active) {
+  :root[data-cafe-sketch-ready="true"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
+    filter:none;
+  }
 }

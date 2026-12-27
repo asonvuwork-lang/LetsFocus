@@ -16,7 +16,7 @@ function harness({initial=null,owner=true,failRead=false,failWrite=false}={}){
   let tour=false;
   const doc={
     documentElement:{dataset:{appearance:'dark'}},
-    querySelectorAll:selector=>selector.includes('select')?[select]:selector.includes('description')?[description]:selector.includes('status')?[status]:[],
+    querySelectorAll:selector=>selector==='[data-cafe-atmosphere-select]'?[select]:selector.includes('description')?[description]:selector.includes('status')?[status]:[],
     getElementById:id=>id==='sessionMenuDialog'?{hasAttribute:()=>tour}:null,
     addEventListener:(name,fn)=>events[name]=fn
   };

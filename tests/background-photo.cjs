@@ -65,7 +65,14 @@ function harness(shared={values:new Map([['timerData','{"remain":125}'],['goals'
   assert(!h.select.options[0].disabled&&!h.remove.hidden);
   assert(!h.writes.some(([k])=>!['letsfocus_cafe_photo_revision_v1','letsfocus_cafe_atmosphere_v1','letsfocus_cafe_clarity_v1'].includes(k)));
   assert.equal(h.shared.values.get('timerData'),'{"remain":125}');assert.equal(h.shared.values.get('goals'),'[]');
-  const saved=h.shared.photo;h.quota(true);
+  const saved=h.shared.photo, originalUrl=h.styles.get('--cafe-custom-photo');
+  assert.equal(h.api.setPhotoStyle('sketch'),true,'personal photos use the same nondestructive sketch style');
+  assert.equal(h.api.setSketchColor('#112299'),true);
+  assert.equal(h.shared.photo,saved,'style changes never re-encode the uploaded image');
+  assert.equal(h.styles.get('--cafe-custom-photo'),originalUrl);
+  assert.equal(h.api.setPhotoStyle('original'),true);
+  assert.equal(h.shared.photo,saved);
+  h.quota(true);
   assert.equal(await h.api.usePhoto(file()),false);assert.equal(h.shared.photo,saved);
   assert.match(h.status.textContent,/not enough browser storage/i);assert.equal(h.root.dataset.cafeAtmosphere,'custom');h.quota(false);
   const reload=harness(h.shared);reload.boot();await wait();assert.equal(reload.root.dataset.cafeHasPhoto,'true');assert.equal(reload.root.dataset.cafeAtmosphere,'custom');
