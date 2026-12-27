@@ -40,7 +40,7 @@ const localEntry = (html, name) => {
   return { scripts, styles, local };
 };
 const entry = localEntry(read('index.html'), 'index.html');
-assert.equal(entry.scripts.length, 38);
+assert.equal(entry.scripts.length, 39);
 assert.equal(entry.styles.length, 29);
 // Global scripts still load in their established order. The three theme
 // preference scripts must be before first paint; bootstrap remains last.
@@ -50,7 +50,7 @@ assert.deepEqual(entry.scripts.map(fileName), [
   'script-session-completion.js','script-timer.js','script-music.js','script-stats.js',
   'script-cafe-journal.js','script-drink-recipes.js','script-latte-craft.js',
   'script-drink-craft-profiles.js','script-drink-rarity-effects.js','script-drink-craft.js',
-  'gsap-3.13.0.min.js','script-gsap-craft.js','script-drink.js','script-xp.js','script-templates.js','script-tour.js','script-shop.js',
+  'gsap-3.13.0.min.js','script-gsap-craft.js','script-gsap-drink-craft.js','script-drink.js','script-xp.js','script-templates.js','script-tour.js','script-shop.js',
   'script-daily-orders.js','script-order-stats.js','script-workshop-renderer.js',
   'script-workshop.js','script-collection.js','script-shelf.js','script-timer-layout.js',
   'script-focus-mode.js','script-session-menu.js','script-main-controls.js',

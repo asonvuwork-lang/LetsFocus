@@ -41,7 +41,8 @@ const DrinkCraft=(()=>{
     for(let i=1;i<fills.length;i++)fills[i]=Math.max(fills[i-1],fills[i]);
     const tool=typeof step.tool==='string'&&eligible.gear.has(step.tool)?step.tool:null;
     const kind=step.action,solid=['ice','pearls'].includes(kind),blend=['mix','foam'].includes(kind);
-    const [a,b]=solid?[.17,.86]:kind==='serve'?[0,1]:blend&&tool?[.44,.91]:blend?[.13,.61]:tool?[.36,.88]:[.19,.84];
+    const preparesCollector=tool&&['espresso_machine','pour_over','cold_brew_tower','oat_dispenser','syrup_shelf','steam_wand'].includes(tool)&&['brew','pour','layer','mix','foam'].includes(kind)&&fills[index]>(index?fills[index-1]:0);
+    const [a,b]=solid?[.17,.86]:kind==='serve'?[0,1]:preparesCollector?[.56,.93]:blend&&tool?[.44,.91]:blend?[.13,.61]:tool?[.36,.88]:[.19,.84];
     const fill=mix(index?fills[index-1]:0,fills[index],ease(phase(fraction,a,b)));
     return {id,p,tier:eligible.tier,gear:[...eligible.gear],profile,stages,stageCount:count,index,start,end,fraction,done,
       stage:step.id||'step-'+(index+1),action:step.action,title:done?profile.name+' is ready':step.title,description:done?'Your finished '+profile.name.toLowerCase()+' is ready to enjoy.':step.description,
@@ -510,12 +511,29 @@ const DrinkCraft=(()=>{
   }
   const engage=(q,a=.06,b=.20,c=.79,d=.96)=>ease(phase(q,a,b))*(1-ease(phase(q,c,d)));
   const stageAdds=s=>s.fills[s.index]>(s.index?s.fills[s.index-1]:0)+1e-7;
-  function flowPose(s,cupX,cupTop,q,kind){
-    const kettle=kind==='kettle',rest={x:101,y:kettle?171:183,angle:0};
-    const lift=engage(q,0,.16,.84,1),tilt=engage(q,.09,.27,.76,.91);
-    const x=mix(rest.x,cupX-66,lift),y=mix(rest.y,cupTop-48,lift),angle=46*tilt;
-    const rad=angle*Math.PI/180;
-    return {x,y,angle,spoutX:x+46*Math.cos(rad)+19*Math.sin(rad),spoutY:y+46*Math.sin(rad)-19*Math.cos(rad),lift,tilt};
+  const collectorLocations={espresso_machine:[111,163],pour_over:[114,165],cold_brew_tower:[112,171],oat_dispenser:[130,167],syrup_shelf:[112,173]};
+  function handoff(s){
+    return !!s.tool&&stageAdds(s)&&['brew','pour','layer','mix','foam'].includes(s.action)&&
+      (Object.hasOwn(collectorLocations,s.tool)||s.tool==='steam_wand'||s.tool==='frother');
+  }
+  function collectorInfo(s,liquid){
+    const current=handoff(s)&&collectorLocations[s.tool],old=s.stages.slice(0,s.index).map((step,i)=>({step,i})).reverse().find(({step,i})=>step.action==='brew'&&s.fills[i]<=(i?s.fills[i-1]:0));
+    if(current){
+      const c=palette(s),ink=s.tool==='oat_dispenser'?c.foam:s.tool==='syrup_shelf'?c.accent:c.base;
+      return {rest:current,ink};
+    }
+    if(!old||!/coffee|espresso|ristretto|concentrat|roast|cold brew|filter/i.test(String(s.ingredient)))return null;
+    const {step}=old,rest=collectorLocations[step.tool]||(/cold|cool/i.test(step.ingredient)?[110,180]:[143,174]);
+    return {rest,ink:color(step.color,liquid)};
+  }
+  function flowPose(s,cupX,cupTop,q,kind,collector=null){
+    const kettle=kind==='kettle',movingCollector=kind==='brew-collector';
+    const warm=s.action==='warm'&&kettle;
+    const rest=movingCollector?{x:collector.rest[0],y:collector.rest[1]}:handoff(s)&&s.tool==='steam_wand'?{x:119,y:169}:{x:101,y:kettle?171:183};
+    const lift=warm?engage(q,0,.16,.44,.61):engage(q,0,.16,.84,1),tilt=warm?engage(q,.09,.24,.41,.54):engage(q,.09,.27,.76,.91);
+    const x=mix(rest.x,cupX-(movingCollector?42:66),lift),y=mix(rest.y,cupTop-(movingCollector?38:48),lift),angle=(movingCollector?58:46)*tilt;
+    const rad=angle*Math.PI/180,tipX=movingCollector?21:46,tipY=movingCollector?0:-19;
+    return {x,y,angle,spoutX:x+tipX*Math.cos(rad)-tipY*Math.sin(rad),spoutY:y+tipX*Math.sin(rad)+tipY*Math.cos(rad),lift,tilt};
   }
   // The same pose determines source tip, stream, and impact. Long stages hold
   // an active transfer with gentle fluid variation instead of replaying a
@@ -531,12 +549,20 @@ const DrinkCraft=(()=>{
     </g>`;
   }
   function pouringTool(s,n,cupX,cupTop,liquid,kind='pouring-pitcher',q=s.fraction,targetY=null){
-    const pose=flowPose(s,cupX,cupTop,q,kind),v=vesselShape(s.profile);
+    const collector=kind!=='ganache-pitcher'?collectorInfo(s,liquid):null,delayed=handoff(s);
+    if(collector){kind='brew-collector';liquid=collector.ink;}
+    if(delayed)q=phase(s.fraction,.48,1);
+    const pose=flowPose(s,cupX,cupTop,q,kind,collector),v=vesselShape(s.profile);
     if(/^(warm|hot|cold|cool|filtered|sparkling) water$/i.test(String(s.ingredient)))liquid='#c2d5d3';
-    const ty=targetY??cupTop+(v===shapes.flute?75:v.height)*(1-s.fill*.94),alpha=pose.tilt*ease(phase(q,.16,.25));
-    return `<g data-method="hand-pour" data-source-tilt="${fmt(pose.angle)}">
-      ${contact(n,pose.x,221,43+pose.lift*12,7+pose.lift*3,1-pose.lift*.72)}
-      ${pot(n,pose.x,pose.y,pose.angle,liquid,kind)}
+    const ty=targetY??cupTop+(v===shapes.flute?75:v.height)*(1-s.fill*.94),alpha=pose.tilt*ease(phase(q,.16,.25)),visible=delayed?Number(s.fraction>=.48):1;
+    const remaining=1-ease(phase(q,.22,.79));
+    // A brewed/dispensed collector is the very same vessel picked up from
+    // the outlet. The old stationary collector hides only when its identical
+    // full substitute begins moving from that exact contact position.
+    const source=collector?collectorGlass(n,pose.x,pose.y,pose.angle,liquid,remaining,'brew-collector'):pot(n,pose.x,pose.y,pose.angle,liquid,kind);
+    return `<g data-method="hand-pour" data-source-tilt="${fmt(pose.angle)}" data-craft-key="serving-transfer" opacity="${visible}">
+      ${contact(n,pose.x,221,(collector?27:43)+pose.lift*12,7+pose.lift*3,1-pose.lift*.72)}
+      ${source}
       ${alpha>.005?stream(s,pose.spoutX,pose.spoutY,cupX,ty,liquid,alpha,s.action==='layer'?2.8:4.2,palette(s).foam):''}
     </g>`;
   }
@@ -563,8 +589,11 @@ const DrinkCraft=(()=>{
       <ellipse cx="-31" cy="-5" rx="3.9" ry="4.5" fill="url(#${n}_steelEdge)" stroke="#8b7d6e" stroke-width=".65"/><ellipse cx="-29" cy="25" rx="3.9" ry="4.4" fill="url(#${n}_steelEdge)" stroke="#8b7d6e" stroke-width=".65"/>`;
     return `<g data-object="${kind}" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)})">${art}</g>`;
   }
+  function collectorGlass(n,x,y,angle,fill,q=.7,kind='collector-glass'){
+    return `<g data-object="${kind}" data-spout-x="21" data-spout-y="0" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)})"><path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_glass)" stroke="#9b8975" stroke-width=".85"/><path d="M-19 ${fmt(42*(1-q))}L19 ${fmt(42*(1-q))}L16 40Q0 45 -16 40Z" fill="${fill}" opacity=".87"/><ellipse cy="${fmt(42*(1-q))}" rx="${fmt(17+2*q)}" ry="5.5" fill="${fill}" stroke="#d1b38e" stroke-width=".6"/><path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_refract)"/><path d="M-17 38Q0 45 17 38L16 42Q0 47 -16 42Z" fill="url(#${n}_glassbase)"/><ellipse rx="21" ry="7" fill="none" stroke="url(#${n}_rim)" stroke-width="1.4"/><path d="M-15 5l3 31" stroke="#fffaf0" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><path d="M15 9l-2 22" stroke="#ffe6c4" stroke-width=".7" opacity=".44"/><ellipse data-equipment-outlet="21 0" cx="21" cy="0" rx="1.3" ry=".7" fill="#f7edd9" opacity=".72"/></g>`;
+  }
   function smallGlass(n,x,y,fill,q=.7){
-    return `${contact(n,x,y+43,28,5,.8)}<g data-object="collector-glass" transform="translate(${x} ${y})"><path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_glass)" stroke="#9b8975" stroke-width=".85"/><path d="M-19 ${fmt(42*(1-q))}L19 ${fmt(42*(1-q))}L16 40Q0 45 -16 40Z" fill="${fill}" opacity=".87"/><ellipse cy="${fmt(42*(1-q))}" rx="${fmt(17+2*q)}" ry="5.5" fill="${fill}" stroke="#d1b38e" stroke-width=".6"/><path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_refract)"/><path d="M-17 38Q0 45 17 38L16 42Q0 47 -16 42Z" fill="url(#${n}_glassbase)"/><ellipse rx="21" ry="7" fill="none" stroke="url(#${n}_rim)" stroke-width="1.4"/><path d="M-15 5l3 31" stroke="#fffaf0" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><path d="M15 9l-2 22" stroke="#ffe6c4" stroke-width=".7" opacity=".44"/></g>`;
+    return `${contact(n,x,y+43,28,5,.8)}${collectorGlass(n,x,y,0,fill,q)}`;
   }
   function ingredientProp(s,x,y,size=1){
     const k=keywords(s),c=palette(s),name=String(s.ingredient||'').toLowerCase();
@@ -616,8 +645,14 @@ const DrinkCraft=(()=>{
   }
   function gearTool(s,n,serving){
     if(!s.tool)return '';
-    const c=palette(s),t=s.tool,transfer=stageAdds(s),q=transfer&&s.action==='brew'?ease(phase(s.fraction,0,.39))*(1-ease(phase(s.fraction,.48,.98))):ease(s.fraction),metal='url(#'+n+'_metal)',ceramic='url(#'+n+'_ceramic)';
+    const c=palette(s),t=s.tool,transfer=stageAdds(s),q=handoff(s)?ease(phase(s.fraction,0,.39)):ease(s.fraction),metal='url(#'+n+'_metal)',ceramic='url(#'+n+'_ceramic)';
     const steel='url(#'+n+'_steelCase)',edge='url(#'+n+'_steelEdge)',curve='url(#'+n+'_steelCurve)',rubber='url(#'+n+'_rubber)',bay='url(#'+n+'_brewBay)',shadow='url(#'+n+'_contact)';
+    const prepVisible=handoff(s)?Number(s.fraction<.48):1;
+    const release=handoff(s)?1-ease(phase(s.fraction,.39,.48)):1;
+    const prepFlow=t==='espresso_machine'?ease(phase(s.fraction,.12,.20))*release:release;
+    const wandLevel=engage(s.fraction,0,.13,handoff(s)?.36:.79,handoff(s)?.48:.97);
+    const collecting=(x,y,ink,amount)=>`<g data-craft-key="stationary-collector" opacity="${prepVisible}">${smallGlass(n,x,y,ink,amount)}</g>`;
+    const dripping=(sx,sy,tx,ty,ink)=>`<g opacity="${fmt(prepFlow)}">${droplets(s,sx,sy,tx,ty,ink)}</g>`;
     let v='';
     if(t==='espresso_machine'||t==='steam_wand'){
       const espresso=t==='espresso_machine',left=espresso?30:40,right=espresso?192:153,gx=espresso?57:66;
@@ -629,22 +664,22 @@ const DrinkCraft=(()=>{
         <path d="M${right-4} 72L${right+6} 66V204Q${right+6} 215 ${right-4} 216Z" fill="${curve}" stroke="#9c8d7a" stroke-width=".7"/><path d="M${left+3} 77Q${left+3} 67 ${left+13} 67H${right-14}Q${right-4} 67 ${right-4} 77V202Q${right-4} 213 ${right-14} 213H${left+13}Q${left+3} 213 ${left+3} 202Z" fill="${steel}" stroke="#a0917e" stroke-width=".85"/>
         ${Array.from({length:4},(_,i)=>`<path d="M${fmt(left+18+i*(right-left-34)/4)} 61h14" stroke="#a0937f" stroke-width=".85" stroke-linecap="round"/>`).join('')}
         <path d="M${left+12} 110Q${left+12} 101 ${left+23} 101H${right-23}Q${right-13} 101 ${right-13} 111V196Q${right-13} 205 ${right-24} 205H${left+23}Q${left+12} 204 ${left+12} 195Z" fill="${bay}" stroke="#675c4e"/><path d="M${left+16} 112H${right-17}M${left+17} 114V194M${right-17} 114V194" stroke="#b7a88e" stroke-width="1.1" opacity=".45"/>
-        <path d="M${left+9} 97H${right-9}L${right-13} 107H${left+13}Z" fill="${edge}" stroke="#877968" stroke-width=".9"/>${gauge(n,gx,84,q)}
+        <path d="M${left+9} 97H${right-9}L${right-13} 107H${left+13}Z" fill="${edge}" stroke="#877968" stroke-width=".9"/>${gauge(n,gx,84,espresso?prepFlow*ease(phase(s.fraction,.12,.30)):wandLevel)}
         <rect x="${espresso?90:91}" y="73" width="${espresso?38:27}" height="21" rx="6" fill="#453a31" stroke="#998773"/><rect x="${espresso?94:94}" y="77" width="${espresso?30:21}" height="12" rx="3" fill="#303830"/><path d="M${espresso?98:97} 83h${espresso?21:14}" stroke="#d1b78b" stroke-width="1.45" stroke-dasharray="4 3" opacity="${fmt(.45+.5*q)}"/><path d="M${espresso?96:96} 78h${espresso?25:16}" stroke="#f5e9d6" opacity=".22"/>
         ${knob(n,espresso?163:135,83,espresso?8:6)}<circle cx="${espresso?140:121}" cy="83" r="2.7" fill="${q>.18?'#d9b579':'#8b7d6c'}" stroke="#78614e" stroke-width=".6"/>
         <path d="M${left+2} 200H${right-3}L${right+4} 205L${right-5} 212H${left+7}L${left-4} 207Z" fill="${edge}" stroke="#857667" stroke-width=".8"/><path d="M${left+9} 204H${right-10}L${right-15} 209H${left+14}Z" fill="#60554a" stroke="#bbad96" stroke-width=".8"/>${Array.from({length:9},(_,i)=>`<path d="M${fmt(left+16+i*(right-left-33)/8)} 205v3.5" stroke="#d6c9b4" stroke-width="1" stroke-linecap="round"/>`).join('')}
         ${platform(n,left-5,219,right-left+10,9)}</g>`;
       if(espresso){
         v+=`<g data-equipment-part="group-head"><path d="M87 106H134L130 113H92Z" fill="${edge}" stroke="#736555" stroke-width=".8"/><ellipse cx="111" cy="114" rx="26" ry="7" fill="${curve}" stroke="#786754"/><path d="M88 114Q111 121 134 114L129 122Q111 129 93 122Z" fill="${edge}" stroke="#796b5d" stroke-width=".8"/><ellipse cx="111" cy="114" rx="19" ry="4.5" fill="#40372f" stroke="#bcab91" stroke-width=".7"/>
-        <g data-craft-key="portafilter"><path d="M95 115L84 119" stroke="#c1b29b" stroke-width="7" stroke-linecap="round"/><path d="M85 119L57 132" stroke="${rubber}" stroke-width="10" stroke-linecap="round"/><path d="M82 117L57 129" stroke="#a2856d" stroke-opacity=".68" stroke-width="1.6" stroke-linecap="round"/></g>
-        ${pipe('M102 121Q105 124 105 130',5.5)}${pipe('M120 121Q117 124 117 130',5.5)}<ellipse data-equipment-outlet="105 130" cx="105" cy="130" rx="2.35" ry="1" fill="#4e4033"/><ellipse data-equipment-outlet="117 130" cx="117" cy="130" rx="2.35" ry="1" fill="#4e4033"/></g>${serving?.direct?'':smallGlass(n,111,163,c.base,q)}<g opacity="${fmt(transfer?1-ease(phase(s.fraction,.4,.52)):1)}">${droplets(s,105,130,108,serving?.direct?serving.surface:164+42*(1-q),c.base)}${droplets(s,117,130,116,serving?.direct?serving.surface:164+42*(1-q),c.base)}</g>`;
+        <g data-craft-key="portafilter" transform="rotate(${fmt(-20*(1-ease(phase(s.fraction,0,.12))))} 95 115)"><path d="M95 115L84 119" stroke="#c1b29b" stroke-width="7" stroke-linecap="round"/><path d="M85 119L57 132" stroke="${rubber}" stroke-width="10" stroke-linecap="round"/><path d="M82 117L57 129" stroke="#a2856d" stroke-opacity=".68" stroke-width="1.6" stroke-linecap="round"/></g>
+        ${pipe('M102 121Q105 124 105 130',5.5)}${pipe('M120 121Q117 124 117 130',5.5)}<ellipse data-equipment-outlet="105 130" cx="105" cy="130" rx="2.35" ry="1" fill="#4e4033"/><ellipse data-equipment-outlet="117 130" cx="117" cy="130" rx="2.35" ry="1" fill="#4e4033"/></g>${serving?.direct?'':collecting(111,163,c.base,q)}<g opacity="${fmt(prepFlow)}">${droplets(s,105,130,108,serving?.direct?serving.surface:164+42*(1-q),c.base)}${droplets(s,117,130,116,serving?.direct?serving.surface:164+42*(1-q),c.base)}</g>`;
       }else{
-        v+=`<g data-equipment-part="steam-joint"><circle cx="140" cy="86" r="7" fill="${edge}" stroke="#786a59" stroke-width=".9"/><g data-craft-key="steam-wand">${pipe('M140 86Q170 88 158 119L142 146Q136 155 134 160',7.5)}<path d="M145 141L140 150" stroke="${rubber}" stroke-width="7.2" stroke-linecap="round"/><circle data-equipment-outlet="134 160" cx="134" cy="160" r="2" fill="#6d6051"/></g><circle cx="140" cy="86" r="3.7" fill="#9e907e" stroke="#ece0c9" stroke-width=".7"/></g>${contact(n,119,211,37,6)}${pot(n,119,169,0,c.foam,'pitcher')}${vapour(s,132,159)}`;
+        v+=`<g data-equipment-part="steam-joint"><circle cx="140" cy="86" r="7" fill="${edge}" stroke="#786a59" stroke-width=".9"/><g data-craft-key="steam-wand" transform="rotate(${fmt(-29*(1-wandLevel))} 140 86)">${pipe('M140 86Q170 88 158 119L142 146Q136 155 134 160',7.5)}<path d="M145 141L140 150" stroke="${rubber}" stroke-width="7.2" stroke-linecap="round"/><circle data-equipment-outlet="134 160" cx="134" cy="160" r="2" fill="#6d6051"/></g><circle cx="140" cy="86" r="3.7" fill="#9e907e" stroke="#ece0c9" stroke-width=".7"/></g>`+`<g data-craft-key="stationary-pitcher" opacity="${prepVisible}">${contact(n,119,211,37,6)}${pot(n,119,169,0,c.foam,'pitcher')}</g><g opacity="${fmt(prepFlow*Number(wandLevel>.98))}">${vapour(s,132,159)}</g>`;
       }
     }else if(t==='frother'){
       v=`${contact(n,92,221,55,9)}${platform(n,47,218,89,8)}<path d="M62 210V110Q62 91 83 91H102" stroke="#7a6d5e" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M62 210V110Q62 91 83 91H102" stroke="url(#${n}_steelCurve)" stroke-width="5.7" stroke-linecap="round" fill="none"/><path d="M61 205V109Q61 90 84 90H101" stroke="#ffefd4" stroke-width="1.1" stroke-linecap="round" fill="none"/>${bowl(n,111,166,c.foam,s,true)}<g data-equipment-part="motor"><path d="M103 79Q111 73 118 80L122 94L119 128Q111 136 102 128L99 94Z" fill="${curve}" stroke="#786b5b" stroke-width="1.05"/><path d="M103 85V122" stroke="#fff4dd" stroke-width="1.8" stroke-linecap="round"/><path d="M119 94V119" stroke="#796a5b" opacity=".63"/><rect x="103" y="92" width="15" height="21" rx="6" fill="${rubber}" stroke="#756454" stroke-width=".7"/><circle cx="110.5" cy="99" r="3.1" fill="#c7a878" stroke="#897057"/><ellipse cy="129" cx="110" rx="8" ry="4" fill="${edge}" stroke="#87745f"/></g>${whisk(s,111,162,true)}`;
     }else if(t==='syrup_shelf'){
-      v=`${contact(n,110,222,80,8,.75)}<path d="M41 151Q39 149 43 146H179Q184 150 179 155H43Z" fill="url(#${n}_walnut)" stroke="#77573f"/><path d="M46 154v65m130 -65v65" stroke="url(#${n}_walnut)" stroke-width="6" stroke-linecap="round"/><path d="M48 156H176" stroke="#d4a777" stroke-width="1.2"/>${[0,1,2].map(i=>`<g transform="translate(${62+i*47} 88)"><ellipse cy="59" rx="17" ry="4" fill="${shadow}"/><path d="M-7 3V-1H7V3Q7 8 13 12Q17 15 17 22V53Q17 61 0 61Q-17 61 -17 53V22Q-17 15 -13 12Q-7 8 -7 3Z" fill="url(#${n}_glass)" stroke="#9e8568"/><path d="M-14 18Q0 14 14 18V53Q0 60 -14 53Z" fill="${[c.base,c.accent,'#b57b4e'][i]}" opacity=".88"/><path d="M-13 20V51" stroke="#fff1cf" stroke-width="1.1" opacity=".76"/><path d="M-13 25Q0 28 13 25V40Q0 43 -13 40Z" fill="#ebdcc1" stroke="#bca485" stroke-width=".7"/><path d="M-7 31h14M-5 35h10" stroke="#8c6544" stroke-width=".8" stroke-linecap="round"/><rect x="-9" y="-3" width="18" height="11" rx="3" fill="${edge}" stroke="#8b7964"/>${pipe('M0 -3V-13H13',4.8)}</g>`).join('')}<g data-craft-key="syrup-outlet">${pipe('M109 134Q109 139 121 139V145',4.5)}<ellipse data-equipment-outlet="121 145" cx="121" cy="145" rx="1.8" ry=".7" fill="#746252"/></g>${smallGlass(n,112,173,c.accent,q)}${droplets(s,121,145,112,177,c.accent)}`;
+      v=`${contact(n,110,222,80,8,.75)}<path d="M41 151Q39 149 43 146H179Q184 150 179 155H43Z" fill="url(#${n}_walnut)" stroke="#77573f"/><path d="M46 154v65m130 -65v65" stroke="url(#${n}_walnut)" stroke-width="6" stroke-linecap="round"/><path d="M48 156H176" stroke="#d4a777" stroke-width="1.2"/>${[0,1,2].map(i=>`<g transform="translate(${62+i*47} 88)"><ellipse cy="59" rx="17" ry="4" fill="${shadow}"/><path d="M-7 3V-1H7V3Q7 8 13 12Q17 15 17 22V53Q17 61 0 61Q-17 61 -17 53V22Q-17 15 -13 12Q-7 8 -7 3Z" fill="url(#${n}_glass)" stroke="#9e8568"/><path d="M-14 18Q0 14 14 18V53Q0 60 -14 53Z" fill="${[c.base,c.accent,'#b57b4e'][i]}" opacity=".88"/><path d="M-13 20V51" stroke="#fff1cf" stroke-width="1.1" opacity=".76"/><path d="M-13 25Q0 28 13 25V40Q0 43 -13 40Z" fill="#ebdcc1" stroke="#bca485" stroke-width=".7"/><path d="M-7 31h14M-5 35h10" stroke="#8c6544" stroke-width=".8" stroke-linecap="round"/><rect x="-9" y="-3" width="18" height="11" rx="3" fill="${edge}" stroke="#8b7964"/>${pipe('M0 -3V-13H13',4.8)}</g>`).join('')}<g data-craft-key="syrup-outlet">${pipe('M109 134Q109 139 121 139V145',4.5)}<ellipse data-equipment-outlet="121 145" cx="121" cy="145" rx="1.8" ry=".7" fill="#746252"/></g>${collecting(112,173,c.accent,q)}${dripping(121,145,112,173+42*(1-q),c.accent)}`;
     }else if(t==='boba_cooker'){
       v=`${contact(n,112,221,73,9)}<path d="M52 119Q29 116 28 134Q27 148 51 149M170 119Q193 116 193 134Q194 148 171 149" fill="none" stroke="${rubber}" stroke-width="9" stroke-linecap="round"/><path d="M52 120Q32 119 32 131M170 120Q190 119 190 130" fill="none" stroke="#a88c71" stroke-width="1.3" stroke-linecap="round"/><path d="M49 108Q48 130 52 183L58 203Q112 221 166 203L172 183Q176 130 175 108Z" fill="${steel}" stroke="#927e66" stroke-width="1.2"/><path d="M59 129Q60 160 64 187" stroke="#fff1dc" stroke-width="2.4" stroke-linecap="round" opacity=".8" fill="none"/><path d="M165 128Q166 166 159 189" stroke="#6f6253" stroke-width="1.4" opacity=".65" fill="none"/><ellipse cx="112" cy="109" rx="63" ry="19" fill="${edge}" stroke="#e4d5b9" stroke-width="1.3"/><ellipse cx="112" cy="110" rx="56" ry="15" fill="#715137" stroke="#967655" stroke-width=".9"/>${Array.from({length:12},(_,i)=>`<circle cx="${fmt(111+Math.cos(i*2.2)*(10+i*3.1))}" cy="${fmt(110+Math.sin(i*2.2)*8)}" r="5" fill="url(#${n}_pearl)" stroke="#b08355" stroke-width=".7"/>`).join('')}<path d="M50 110Q112 145 174 110" fill="none" stroke="#fff3da" stroke-width="1.2" opacity=".7"/><path d="M77 176Q112 171 147 176V196Q112 201 77 196Z" fill="${bay}" stroke="#ae977a"/><path d="M88 185H108" stroke="#e6d5bb" stroke-width="1.1" opacity=".67"/><circle data-craft-key="cooker-lamp" cx="112" cy="186" r="4" fill="#dca363" stroke="#bc945e"/>${knob(n,136,186,5.8)}${platform(n,60,212,104,8)}${vapour(s,112,98)}`;
     }else if(t==='ice_bucket'||t==='crushed_ice'){
@@ -667,15 +702,15 @@ const DrinkCraft=(()=>{
         angle=38*lift,kx=mix(69,62,lift),ky=mix(171,70,lift),rad=angle*Math.PI/180,
         sx=kx+46*Math.cos(rad)+19*Math.sin(rad),sy=ky+46*Math.sin(rad)-19*Math.cos(rad),
         water=engage(s.fraction,.08,.15,transfer?.20:.73,transfer?.29:.90);
-      v=`${stand(n,52,218,126,137,18)}<g data-equipment-part="filter"><path d="M72 94H156" stroke="${edge}" stroke-width="7" stroke-linecap="round"/><path d="M79 96Q84 116 105 135H123Q144 116 149 96Z" fill="${ceramic}" stroke="#927354"/>${Array.from({length:6},(_,i)=>`<path d="M${86+i*11} 101L${107+i*2.8} 132" fill="none" stroke="#a78f71" stroke-width=".8" opacity=".66"/>`).join('')}<path d="M149 104Q164 102 162 112Q158 122 140 122" fill="none" stroke="#b9a384" stroke-width="5"/><ellipse cx="114" cy="96" rx="35" ry="10" fill="#9c825e" stroke="#f3dcbb" stroke-width="1.15"/><ellipse cx="114" cy="96" rx="28" ry="7" fill="#5f3924"/><path d="M93 96Q113 91 136 96" fill="none" stroke="#af8256" stroke-width="1.2"/><path d="M107 135H121L119 138H109Z" fill="${edge}" stroke="#8c7259" stroke-width=".6"/><ellipse data-equipment-outlet="114 136" cx="114" cy="136" rx="2" ry=".8" fill="#4e3624"/></g>${smallGlass(n,114,165,c.base,q)}${droplets(s,114,136,114,186,c.base)}<g data-craft-key="pour-over-kettle">${contact(n,kx,217,43,6,1-lift*.72)}${pot(n,kx,ky,angle,'#d0deda','kettle')}</g>${water>.01?`<g data-craft-key="pour-over-water">${stream(s,sx,sy,114,96,'#c4d7d5',water,2.4,'#fff8e4')}</g>`:''}`;
+      v=`${stand(n,52,218,126,137,18)}<g data-equipment-part="filter"><path d="M72 94H156" stroke="${edge}" stroke-width="7" stroke-linecap="round"/><path d="M79 96Q84 116 105 135H123Q144 116 149 96Z" fill="${ceramic}" stroke="#927354"/>${Array.from({length:6},(_,i)=>`<path d="M${86+i*11} 101L${107+i*2.8} 132" fill="none" stroke="#a78f71" stroke-width=".8" opacity=".66"/>`).join('')}<path d="M149 104Q164 102 162 112Q158 122 140 122" fill="none" stroke="#b9a384" stroke-width="5"/><ellipse cx="114" cy="96" rx="35" ry="10" fill="#9c825e" stroke="#f3dcbb" stroke-width="1.15"/><ellipse cx="114" cy="96" rx="28" ry="7" fill="#5f3924"/><path d="M93 96Q113 91 136 96" fill="none" stroke="#af8256" stroke-width="1.2"/><path d="M107 135H121L119 138H109Z" fill="${edge}" stroke="#8c7259" stroke-width=".6"/><ellipse data-equipment-outlet="114 136" cx="114" cy="136" rx="2" ry=".8" fill="#4e3624"/></g>${collecting(114,165,c.base,q)}${dripping(114,136,114,165+42*(1-q),c.base)}<g data-craft-key="pour-over-kettle">${contact(n,kx,217,43,6,1-lift*.72)}${pot(n,kx,ky,angle,'#d0deda','kettle')}</g>${water>.01?`<g data-craft-key="pour-over-water">${stream(s,sx,sy,114,96,'#c4d7d5',water,2.4,'#fff8e4')}</g>`:''}`;
     }else if(t==='cold_brew_tower'){
-      v=`${stand(n,59,219,107,171,11)}<path d="M76 54H149M74 120H151M74 153H151" stroke="url(#${n}_walnut)" stroke-width="5.4" stroke-linecap="round"/><g data-equipment-part="upper-reservoir"><path d="M100 47H124V54Q151 62 149 79Q147 97 112 102Q77 97 75 79Q73 62 100 54Z" fill="url(#${n}_glass)" stroke="#a88e73" stroke-width="1.1"/><path d="M79 75Q112 66 145 75Q147 96 112 100Q78 96 79 75Z" fill="#b4d0cc" opacity=".62"/><ellipse cx="112" cy="75" rx="33" ry="7.2" fill="#c4dcd5" opacity=".8"/><path d="M85 66Q79 81 94 92" stroke="#fff8e6" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="112" cy="48" rx="14" ry="3.7" fill="${edge}" stroke="#9b8669"/><path d="M108 101V120H116V101" fill="${curve}" stroke="#82705c" stroke-width=".7"/><path d="M112 109h16" stroke="${rubber}" stroke-width="4" stroke-linecap="round"/><circle cx="111" cy="109" r="2.8" fill="${edge}" stroke="#9f8b70"/></g><g data-equipment-part="coffee-bed"><path d="M89 124Q112 116 135 124L128 150Q112 156 96 150Z" fill="url(#${n}_glass)" stroke="#a2886b"/><path d="M93 132Q112 125 131 132L126 148Q112 154 98 148Z" fill="${c.base}" stroke="#9e7452"/><ellipse cx="112" cy="132" rx="19" ry="5.5" fill="#785139"/><path d="M100 135L103 148" stroke="#f2dbb5" stroke-width="1.1" opacity=".54"/><ellipse cx="112" cy="124" rx="23" ry="6.4" fill="none" stroke="#ffefd9" stroke-width="1.1"/></g><ellipse data-equipment-outlet="112 150" cx="112" cy="150" rx="2.9" ry="1.1" fill="#72553f"/>${smallGlass(n,112,171,c.base,q)}${droplets(s,112,150,112,194,c.base)}`;
+      v=`${stand(n,59,219,107,171,11)}<path d="M76 54H149M74 120H151M74 153H151" stroke="url(#${n}_walnut)" stroke-width="5.4" stroke-linecap="round"/><g data-equipment-part="upper-reservoir"><path d="M100 47H124V54Q151 62 149 79Q147 97 112 102Q77 97 75 79Q73 62 100 54Z" fill="url(#${n}_glass)" stroke="#a88e73" stroke-width="1.1"/><path d="M79 75Q112 66 145 75Q147 96 112 100Q78 96 79 75Z" fill="#b4d0cc" opacity=".62"/><ellipse cx="112" cy="75" rx="33" ry="7.2" fill="#c4dcd5" opacity=".8"/><path d="M85 66Q79 81 94 92" stroke="#fff8e6" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="112" cy="48" rx="14" ry="3.7" fill="${edge}" stroke="#9b8669"/><path d="M108 101V120H116V101" fill="${curve}" stroke="#82705c" stroke-width=".7"/><path d="M112 109h16" stroke="${rubber}" stroke-width="4" stroke-linecap="round"/><circle cx="111" cy="109" r="2.8" fill="${edge}" stroke="#9f8b70"/></g><g data-equipment-part="coffee-bed"><path d="M89 124Q112 116 135 124L128 150Q112 156 96 150Z" fill="url(#${n}_glass)" stroke="#a2886b"/><path d="M93 132Q112 125 131 132L126 148Q112 154 98 148Z" fill="${c.base}" stroke="#9e7452"/><ellipse cx="112" cy="132" rx="19" ry="5.5" fill="#785139"/><path d="M100 135L103 148" stroke="#f2dbb5" stroke-width="1.1" opacity=".54"/><ellipse cx="112" cy="124" rx="23" ry="6.4" fill="none" stroke="#ffefd9" stroke-width="1.1"/></g><ellipse data-equipment-outlet="112 150" cx="112" cy="150" rx="2.9" ry="1.1" fill="#72553f"/>${collecting(112,171,c.base,q)}${dripping(112,150,112,171+42*(1-q),c.base)}`;
     }else if(t==='siphon'){
       v=`${contact(n,112,225,70,8)}${platform(n,48,224,134,9)}<path d="M65 217V76Q65 54 88 54H133" fill="none" stroke="#5d4330" stroke-width="8.5" stroke-linecap="round"/><path d="M65 217V76Q65 54 88 54H133" fill="none" stroke="url(#${n}_walnut)" stroke-width="5.5" stroke-linecap="round"/><path d="M65 137H91" stroke="${edge}" stroke-width="6" stroke-linecap="round"/><path d="M92 135Q116 124 142 135L139 140H95Z" fill="${edge}" stroke="#8d7357"/>
         <circle cx="117" cy="172" r="36" fill="url(#${n}_glass)" stroke="#aa987d" stroke-width="1.35"/><path d="M83 177Q117 166 151 177Q147 201 117 207Q88 202 83 177Z" fill="${c.base}" opacity=".87"/><ellipse cx="117" cy="177" rx="34" ry="9" fill="${c.base}"/><path d="M89 157Q83 176 98 190" stroke="#fff3d8" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M114 136V100H120V138" fill="${curve}" stroke="#847362" stroke-width=".65"/><path d="M84 61H150L143 111Q117 128 91 111Z" fill="url(#${n}_glass)" stroke="#aa9072"/><path d="M91 99Q117 91 143 99L141 111Q117 125 93 111Z" fill="${c.accent}" opacity=".75"/><ellipse cx="117" cy="99" rx="26" ry="7" fill="${c.accent}" opacity=".85"/><ellipse cx="117" cy="61" rx="34" ry="8" fill="none" stroke="#f7e9d0" stroke-width="1.15"/><path d="M91 67l4 39" stroke="#fff5de" opacity=".75" stroke-width="1.7"/><path d="M104 216Q117 212 130 216V221H104Z" fill="${edge}" stroke="#9b866e"/><path d="M117 215q-12 -11 0 -22q11 11 0 22Z" fill="#ed9b4d"/><path d="M117 213q-5 -7 0 -13q5 7 0 13Z" fill="#ffd39b"/>${motion('bubble',0,{x:111,y:180,span:18,scale:3},s,'#fff0d5')}${motion('bubble',1,{x:123,y:184,span:22,scale:2},s,'#fff0d5')}`;
     }else if(t==='oat_dispenser'){
       v=`${contact(n,112,221,64,8)}<path d="M78 161H88V207H78ZM144 161H153V207H144Z" fill="url(#${n}_steelCase)" stroke="#81715d" stroke-width=".9"/><path d="M81 164V207M147 165V207" stroke="#f9ead1" stroke-width="1.15" opacity=".7"/><path d="M77 63Q112 54 146 63Q157 67 157 80V161Q157 170 146 170H78Q67 170 67 161V80Q67 67 77 63Z" fill="${steel}" stroke="#937e64"/><path d="M149 69V161L143 168H149Q157 164 157 161V80Z" fill="${curve}" stroke="#8e7b65" stroke-width=".7"/><path d="M74 74Q112 61 149 74" fill="none" stroke="#fff0d6" stroke-width="1.4"/><path d="M82 78Q111 72 142 78V124Q111 134 82 124Z" fill="url(#${n}_glass)" stroke="#948a74"/><path d="M85 88Q113 81 139 88V121Q113 130 85 121Z" fill="#ead9b9" stroke="#bfa681" stroke-width=".6"/><ellipse cx="112" cy="88" rx="27" ry="5" fill="#f5ebcf"/><path d="M87 83V119" stroke="#fff9e8" stroke-width="1.4"/><path d="M99 93Q111 101 124 93" stroke="#9b875b" stroke-width="1.55" fill="none"/>
-        <path d="M80 133H146V164H80Z" fill="${bay}" stroke="#9f8567"/><circle cx="112" cy="107" r="6" fill="${edge}" stroke="#8b775c"/><g data-craft-key="oat-spigot">${pipe('M112 107V126Q112 129 117 129H127Q131 129 131 133L130 145',7)}<ellipse data-equipment-outlet="130 145" cx="130" cy="145" rx="3" ry="1.2" fill="#514236"/></g>${platform(n,69,217,90,10)}${smallGlass(n,130,167,c.foam,q)}${droplets(s,130,145,130,188,c.foam)}`;
+        <path d="M80 133H146V164H80Z" fill="${bay}" stroke="#9f8567"/><circle cx="112" cy="107" r="6" fill="${edge}" stroke="#8b775c"/><g data-craft-key="oat-spigot">${pipe('M112 107V126Q112 129 117 129H127Q131 129 131 133L130 145',7)}<ellipse data-equipment-outlet="130 145" cx="130" cy="145" rx="3" ry="1.2" fill="#514236"/></g>${platform(n,69,217,90,10)}${collecting(130,167,c.foam,q)}${dripping(130,145,130,167+42*(1-q),c.foam)}`;
     }else if(t==='gold_flake'){
       v=`${contact(n,110,217,49,7,.7)}<path d="M71 182H149L145 191H75Z" fill="url(#${n}_walnut)" stroke="#806040"/><path d="M77 190V214M143 190V214" stroke="url(#${n}_walnut)" stroke-width="7" stroke-linecap="round"/><path d="M76 184H145" stroke="#d6b382" stroke-width="1.2"/>${contact(n,110,183,48,6,.7)}<g transform="translate(110 141)"><path d="M-34 -30Q0 -36 34 -30L36 29Q36 43 0 43Q-36 43 -36 29Z" fill="url(#${n}_glass)" stroke="#b69a71" stroke-width="1.1"/><path d="M-32 24Q0 18 32 24V30Q0 42 -32 30Z" fill="#d9ad5c" opacity=".36"/><path d="M-29 -20V29" stroke="#fff2ce" stroke-width="1.7"/><path d="M-38 -35Q0 -43 38 -35V-23Q0 -16 -38 -23Z" fill="url(#${n}_bamboo)" stroke="#997b4e"/><ellipse cy="-35" rx="38" ry="8" fill="#dab671" stroke="#f0d99e" stroke-width="1.05"/>${Array.from({length:9},(_,i)=>`<path d="M${-30+i*7.5} -31v7" stroke="#88663d" stroke-width=".75"/>`).join('')}<path d="M-26 -8Q0 -3 26 -8V16Q0 21 -26 16Z" fill="#f0ddb4" stroke="#b9a075" stroke-width=".7"/><path d="M-14 4H14M-8 8H8" stroke="#958057" stroke-width=".9" stroke-linecap="round"/>${Array.from({length:7},(_,i)=>`<path d="M${i*7-23} 23l3 -5 5 4 -3 4Z" fill="#d6a840" stroke="#eecb72" stroke-width=".7"/>`).join('')}</g>${contact(n,172,199,30,6,.55)}<g transform="translate(150 195) rotate(-15)"><path d="M0 0L35 -2Q40 -1 35 2L0 3Z" fill="${edge}" stroke="#8d7e68" stroke-width=".75"/><path d="M0 0L-12 -5L-8 2L0 3Z" fill="${curve}" stroke="#8d7e68" stroke-width=".7"/><path d="M-11 -4L-16 -4M-8 2L-15 2" stroke="#e7d3b7" stroke-width=".85"/></g>`;
     }
@@ -689,7 +724,7 @@ const DrinkCraft=(()=>{
     if(action==='serve')return '';
     if(action==='warm'){
       const pose=flowPose(s,cupX,cupTop,q,'kettle');
-      const amount=engage(q,.16,.28,.52,.68);
+      const amount=engage(q,.16,.28,.42,.50);
       return `<g data-method="warm-vessel">${contact(n,pose.x,221,49,8,1-pose.lift*.72)}
         ${pot(n,pose.x,pose.y,pose.angle,'#d9e2d9','kettle')}
         ${vapour(s,pose.x,pose.y-19)}
@@ -814,7 +849,7 @@ const DrinkCraft=(()=>{
     if(s.done){s.action='serve';s.tool=null;}
     // Warm water is a temporary rinse, not part of recipe volume. Pour, drain
     // into the catch basin, and let the vessel settle before the next stage.
-    s.warmFill=s.action==='warm'?.56*ease(phase(s.fraction,.23,.58))*(1-ease(phase(s.fraction,.66,.94))):0;
+    s.warmFill=s.action==='warm'?.56*ease(phase(s.fraction,.23,.46))*(1-ease(phase(s.fraction,.70,.94))):0;
     const present=s.action==='serve'?ease(s.fraction):s.index===s.stageCount-1?ease(phase(s.fraction,.86,1)):0;
     const v=vesselShape(s.profile);
     const direct=false;
@@ -840,7 +875,7 @@ const DrinkCraft=(()=>{
     const action=gear?`${gear}${secondary}`:manualTool(s,n,cupX,cupTop);
     const entry=1;
     const front=frontAction(s,n,cupX,cupTop,baseY);
-    const warmDraining=s.action==='warm'?engage(s.fraction,.63,.72,.88,.97):0;
+    const warmDraining=s.action==='warm'?engage(s.fraction,.66,.76,.88,.97):0;
     const drainAngle=-13*warmDraining,drainRad=drainAngle*Math.PI/180;
     const drainPivotX=cupX,drainPivotY=baseY;
     const drainX=cupX-v.width*Math.cos(drainRad)-(-v.height)*Math.sin(drainRad);
