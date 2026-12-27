@@ -9,6 +9,11 @@
   --cafe-atmosphere-wood:#69432e;
   --cafe-atmosphere-art-size:100% auto;
 }
+/* User-selected plain background: no film, image, blur, or gradient. */
+:root[data-cafe-atmosphere="solid"] {
+  --cafe-atmosphere-bg:var(--cafe-solid-colour,#806b59);
+  --cafe-atmosphere-window:var(--cafe-solid-colour,#806b59);
+}
 :root[data-appearance="dark"] {
   --cafe-atmosphere-window:linear-gradient(150deg,#493223,#231916);
   --cafe-atmosphere-wood:#533322;
@@ -199,6 +204,48 @@
 }
 #sessionMenuDialog #timerAtmosphereControl [data-cafe-atmosphere-status] { grid-area:status;margin:0; }
 
+/* Compact native picker and optional sample colours, only in Solid mode. */
+:root[data-cafe-atmosphere="solid"] #sessionMenuDialog #timerAtmosphereControl {
+  grid-template-areas:"name preview" "select preview" "desc desc" "solid solid" "photo photo" "status status";
+}
+#timerAtmosphereControl .cafe-solid-controls {
+  flex:1 0 100%; display:grid; gap:8px; min-width:0; width:100%;
+  color:var(--ui-ink); font:600 .87rem/1.3 'Source Sans Pro',sans-serif;
+}
+#sessionMenuDialog #timerAtmosphereControl .cafe-solid-controls { grid-area:solid; }
+#timerAtmosphereControl .cafe-solid-controls[hidden],
+#timerPage .cafe-clarity-btn[hidden] { display:none!important; }
+#timerAtmosphereControl .cafe-solid-inputs {
+  display:grid; grid-template-columns:minmax(58px,1fr) minmax(80px,1.4fr);
+  gap:8px; min-width:0;
+}
+#timerAtmosphereControl .cafe-solid-inputs label { display:grid; gap:4px; min-width:0; }
+#timerAtmosphereControl input[data-cafe-solid-picker],
+#timerAtmosphereControl input[data-cafe-solid-hex] {
+  box-sizing:border-box; min-width:0; width:100%; height:44px;
+  background:var(--ui-surface); color:var(--ui-ink);
+  border:1px solid var(--ui-border); border-radius:9px; padding:6px 8px;
+  font:600 .9rem 'Source Sans Pro',sans-serif;
+}
+#timerAtmosphereControl input[data-cafe-solid-picker] { cursor:pointer; }
+#timerAtmosphereControl .cafe-solid-swatches { display:flex; flex-wrap:wrap; gap:7px; }
+:root[data-appearance] #timerPage #timerAtmosphereControl button[data-cafe-solid-swatch] {
+  position:relative; flex:0 0 44px; width:44px; min-width:44px; min-height:44px;
+  border-radius:12px; border:1px solid var(--ui-border)!important; background:var(--cafe-swatch)!important;
+  cursor:pointer; padding:0;
+}
+#timerAtmosphereControl button[data-cafe-solid-swatch][aria-pressed="true"]::after {
+  content:"✓"; position:absolute; inset:8px; display:grid; place-items:center;
+  background:var(--ui-surface); color:var(--ui-ink); border-radius:999px;
+  font:700 .9rem 'Source Sans Pro',sans-serif;
+}
+#timerAtmosphereControl :is(input[data-cafe-solid-picker],input[data-cafe-solid-hex],button[data-cafe-solid-swatch]):focus-visible {
+  outline:3px solid var(--ui-focus); outline-offset:3px;
+}
+:root[data-cafe-atmosphere="solid"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
+  background:var(--cafe-solid-colour,#806b59); box-shadow:none;
+}
+
 /* Header toggle has a stable accessible name and pressed state. The main
    button remains next to Session menu at the smallest supported viewport. */
 #timerPage.session-calm .session-calm-header { gap:8px; }
@@ -282,23 +329,23 @@
 :root[data-cafe-photo-active="true"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
   background:var(--cafe-atmosphere-photo,none) center/cover no-repeat;
 }
-:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .customizable-layout > .layout-panel > .focus-session-box {
+:root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage.session-calm .customizable-layout > .layout-panel > .focus-session-box {
   padding:clamp(12px,2vw,22px)!important;
   background:color-mix(in srgb,var(--ui-bg) 90%,transparent)!important;
   border-radius:22px!important;
   box-shadow:0 0 20px 5px color-mix(in srgb,var(--ui-bg) 32%,transparent)!important;
 }
-:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .customizable-layout .drink-progress-title,
-:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .sign-wood,
-:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .pomo-session-indicator {
+:root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage.session-calm .customizable-layout .drink-progress-title,
+:root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage.session-calm .sign-wood,
+:root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage.session-calm .pomo-session-indicator {
   background:var(--ui-surface)!important; color:var(--ui-ink)!important;
   border-radius:10px; padding:5px 10px;
 }
-:root[data-appearance][data-cafe-photo-active="true"] #timerPage.session-calm .sign-wood { padding:10px 16px; }
-:root[data-appearance][data-cafe-photo-active="true"] #timerPage:not(.session-calm) .timer-layout-toolbar {
+:root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage.session-calm .sign-wood { padding:10px 16px; }
+:root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage:not(.session-calm) .timer-layout-toolbar {
   background:var(--ui-bg)!important;
 }
-:root[data-appearance][data-cafe-photo-active="true"] body:has(.po-header) :is(.po-header,.po-pct,.po-sync-status) {
+:root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) body:has(.po-header) :is(.po-header,.po-pct,.po-sync-status) {
   background:var(--ui-surface); border-radius:9px;
 }
 
@@ -326,4 +373,25 @@
   :root[data-cafe-atmosphere="enchanted-greenhouse"] { --cafe-photo-position:25% center; }
   :root[data-cafe-atmosphere="sky-islands"] { --cafe-photo-position:10% center; }
   :root[data-cafe-atmosphere="moonlit-city"] { --cafe-photo-position:75% center; }
+}
+
+/* The popup shares the same read-only colour preference. The exact selected
+   RGB remains visible across the page, only text cards use theme colours. */
+:root[data-appearance][data-cafe-atmosphere="solid"] body:has(.po-header) {
+  background:var(--cafe-solid-colour,#806b59)!important;
+}
+:root[data-appearance][data-cafe-atmosphere="solid"] #timerPage.session-calm .customizable-layout > .layout-panel > .focus-session-box {
+  background:var(--ui-surface)!important;
+  box-shadow:none!important;
+}
+@media(forced-colors:active) {
+  :root[data-appearance][data-cafe-atmosphere="solid"] :is(#timerPage,#timerPage.brew-spotlight-theme,body:has(.po-header)),
+  :root[data-appearance][data-cafe-atmosphere="solid"] #timerPage.session-calm .customizable-layout > .layout-panel > .focus-session-box {
+    background:Canvas!important;color:CanvasText!important;box-shadow:none!important;
+  }
+  :root[data-cafe-atmosphere="solid"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
+    background:Canvas!important;border-color:CanvasText;
+  }
+  :root[data-appearance] #timerPage #timerAtmosphereControl button[data-cafe-solid-swatch] { forced-color-adjust:none; border-color:CanvasText!important; }
+  #timerAtmosphereControl button[data-cafe-solid-swatch][aria-pressed="true"]::after { background:Canvas;color:CanvasText; }
 }

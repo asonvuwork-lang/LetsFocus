@@ -90,7 +90,7 @@ assert(source.includes('closePreviewDrawer();setTarget(null)'));
 assert(source.includes("document.body.classList.add('tour-presenting')")&&source.includes("document.body.classList.remove('tour-presenting')"));
 assert(css.includes('body.tour-presenting :is(#goalPanel,.stats-page,.deadlines-page,.categories-page'));
 assert(css.includes('min-height:44px')&&css.includes('color:var(--ui-ink')&&css.includes('safe-area-inset-top'));
-assert(index.includes('src/ui/styles-tour.css?v=3')&&index.includes('src/ui/script-tour.js?v=photo-2'));
+assert(index.includes('src/ui/styles-tour.css?v=3')&&index.includes('src/ui/script-tour.js?v=solid-1'));
 console.log(`Passed ${placements} responsive placement combinations, safe visual viewport, clipped spotlight, inert drawer preview/cleanup, keyboard & copy regression checks.`);
 
 assert(/#sessionMenuDialog\[data-tour-preview\]\s*\{[^}]*z-index:29900/.test(css), 'read-only drawer paints above timer and below tour overlay');

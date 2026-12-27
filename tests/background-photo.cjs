@@ -43,7 +43,7 @@ function harness(shared={values:new Map([['timerData','{"remain":125}'],['goals'
 
 (async()=>{
   const h=harness();h.boot();
-  assert(h.select.options[0].disabled);assert.equal(h.root.dataset.cafeClarityBound,undefined,'the document root is a styling state, never a click target');h.controlEvents.clarity();assert.equal(h.root.dataset.cafeClarity,'clear');assert.equal(h.clarity['aria-pressed'],'true');h.controlEvents.clarity();assert.equal(h.root.dataset.cafeClarity,'soft');h.writes.length=0;assert(h.remove.hidden);assert.equal(h.root.dataset.cafePhotoActive,'false');assert.equal(h.writes.length,0);
+  assert(h.select.options[0].disabled);assert.equal(h.root.dataset.cafeClarityBound,undefined,'the document root is a styling state, never a click target');assert(h.clarity.hidden&&h.clarity.disabled,'Classic has no photograph');h.controlEvents.clarity();assert.equal(h.root.dataset.cafeClarity,'soft');assert.equal(h.writes.length,0);h.api.setPreference('morning');assert(!h.clarity.hidden&&!h.clarity.disabled);h.controlEvents.clarity();assert.equal(h.root.dataset.cafeClarity,'clear');assert.equal(h.clarity['aria-pressed'],'true');h.controlEvents.clarity();assert.equal(h.root.dataset.cafeClarity,'soft');h.api.setPreference('classic');h.writes.length=0;assert(h.remove.hidden);assert.equal(h.root.dataset.cafePhotoActive,'false');assert.equal(h.writes.length,0);
   assert.deepEqual(Array.from(h.api.dimensions(pixels(1400,900))),[1400,900]);
   // JPEG SOF dimensions and WebP extended still-image bounds.
   const jpg=Uint8Array.from([255,216,255,192,0,8,8,0,20,0,30,1]);

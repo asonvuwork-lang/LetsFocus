@@ -93,13 +93,13 @@ const TourModule = (function () {
       page: 'timer', target: '#sessionMenuBtn', fallback: ['#drinkProgressBox .drink-progress-header', '#timerLayoutPreset', '#startPauseBtn'],
       title: '🥤 Make Each Session Your Own',
       text: 'In Calm view, Session menu keeps the extra controls together. In Full controls, use the toolbar and panels directly.',
-      bullets: ['Choose Change drink, or pin goal, sounds, quote or recipe under Show on main display', 'Choose Full controls or Edit layout to customize your saved arrangement; Clear beside Session menu switches between sharp and soft photo', 'Pop Out floats the timer in a separate window where supported'], position: 'left',
+      bullets: ['Choose Change drink, or pin goal, sounds, quote or recipe under Show on main display', 'Choose Full controls or Edit layout to customize your saved arrangement; with a photo selected, Clear beside Session menu switches between sharp and soft', 'Pop Out floats the timer in a separate window where supported'], position: 'left',
     },
     {
       page: 'timer', menuPreview: true, target: '#drinkSwapBtn', fallback: ['#sessionMenuDialog #sessionFullViewBtn','#timerLayoutPreset','#startPauseBtn'],
       title: '🌿 Inside Your Session Controls',
       text: 'Here is a read-only preview. In Calm view, extra controls stay in Session menu unless pinned; Full controls keeps its own layout.',
-      bullets: ['Change drink selects an available recipe; equipment unlocks eligible Signature and Mastercraft tiers', 'Ambient sounds has individual toggles, volumes and Café, Rainy Day, Forest and Deep Work presets', 'Choose Café atmosphere for calm and imaginary scenes, or add your own private photo; Appearance switches light or dark'], position: 'left',
+      bullets: ['Change drink selects an available recipe; equipment unlocks eligible Signature and Mastercraft tiers', 'Ambient sounds has individual toggles, volumes and Café, Rainy Day, Forest and Deep Work presets', 'Choose Café atmosphere for scenes, a solid colour or a private photo; Appearance switches light or dark'], position: 'left',
     },
     // ── 6. Beans & Shop widget ─────────────────────────────────────────────────
     {

@@ -3,7 +3,7 @@
 const TabGuardModule = (() => {
   const LOCK = 'letsfocus-main-writer-v1', LEASE = 'letsfocus_writer_lease_v1';
   const TTL = 70000, HEARTBEAT = 10000, SETTLE = 100;
-  const passiveKeys = new Set(['letsfocus_timer_cmd', 'letsfocus_volumes', 'letsfocus_appearance_v1', 'letsfocus_cafe_atmosphere_v1', 'letsfocus_cafe_clarity_v1', 'letsfocus_cafe_photo_revision_v1', 'letsfocus_break_window_v1']);
+  const passiveKeys = new Set(['letsfocus_timer_cmd', 'letsfocus_volumes', 'letsfocus_appearance_v1', 'letsfocus_cafe_atmosphere_v1', 'letsfocus_cafe_clarity_v1', 'letsfocus_cafe_solid_colour_v1', 'letsfocus_cafe_photo_revision_v1', 'letsfocus_break_window_v1']);
   const legacyKeys = new Set(['goals', 'categories', 'timerData']);
   let state = 'idle', mode = null, token, releaseLock, heartbeat, onReady, panel;
 

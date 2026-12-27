@@ -3,11 +3,13 @@
 const CafeAtmosphereModule = (() => {
   const KEY='letsfocus_cafe_atmosphere_v1';
   const CLARITY_KEY='letsfocus_cafe_clarity_v1';
+  const SOLID_KEY='letsfocus_cafe_solid_colour_v1', DEFAULT_SOLID='#806b59';
   const PHOTO_SIGNAL='letsfocus_cafe_photo_revision_v1';
   const PHOTO_DB='letsfocus_cafe_photo_v1', PHOTO_STORE='photos', PHOTO_ID='background';
   const MAX_SOURCE=15*1024*1024, MAX_PIXELS=48*1000*1000, MAX_EDGE=1920, MAX_OUTPUT=550*1024;
   const descriptions=Object.freeze({
     classic:'Original walnut and warm honey light.',
+    solid:'A plain colour, exactly as you choose. Clear and blur only apply to photo backgrounds.',
     rainy:'Rain-streaked windows over a quiet street.',
     morning:'Soft sunlight and a green garden beyond the glass.',
     midnight:'Moonlight and distant city lights.',
@@ -22,17 +24,26 @@ const CafeAtmosphereModule = (() => {
   const valid=value=>typeof value==='string'&&Object.hasOwn(descriptions,value);
   const normalize=value=>valid(value)?value:'classic';
   const normalizeClarity=value=>value==='clear'?'clear':'soft';
-  let preference='classic', clarity='soft', status='', photoUrl='', busy=false, photoStarted=false, photoGeneration=0, selectionGeneration=0;
+  const validSolid=value=>typeof value==='string'&&value.length===(value.startsWith('#')?7:6)&&/^#?[0-9a-f]{6}$/i.test(value);
+  const normalizeSolid=value=>validSolid(value)?('#'+value.replace(/^#/,'').toLowerCase()):DEFAULT_SOLID;
+  let preference='classic', clarity='soft', solidColor=DEFAULT_SOLID, status='', photoUrl='', busy=false, photoStarted=false, photoGeneration=0, selectionGeneration=0;
   const find=selector=>document.querySelectorAll(selector);
   const read=(key)=>{try{return localStorage.getItem(key);}catch{return null;}};
   const canWrite=()=>!document.getElementById('sessionMenuDialog')?.hasAttribute('data-tour-preview')&&
     (typeof TabGuardModule==='undefined'||TabGuardModule.canWrite());
+  const photoActive=()=>preference!=='classic'&&preference!=='solid'&&(preference!=='custom'||!!photoUrl);
+  function paintClarity(el){
+    el.setAttribute('aria-pressed',String(clarity==='clear'));
+    el.hidden=el.disabled=!photoActive();
+    el.title=photoActive()?(clarity==='clear'?'Soften the background photo':'See the background photo clearly'):'Choose a photo to use clear or blurred backgrounds.';
+  }
   function paint(){
     const root=document.documentElement;
     root.dataset.cafeAtmosphere=preference;
     root.dataset.cafeClarity=clarity;
     root.dataset.cafeHasPhoto=String(!!photoUrl);
-    root.dataset.cafePhotoActive=String(preference!=='classic'&&(preference!=='custom'||!!photoUrl));
+    root.dataset.cafePhotoActive=String(photoActive());
+    root.style?.setProperty('--cafe-solid-colour',solidColor);
     if(photoUrl)root.style?.setProperty('--cafe-custom-photo','url("'+photoUrl+'")');
     else root.style?.removeProperty('--cafe-custom-photo');
     find('[data-cafe-atmosphere-select]').forEach(el=>{
@@ -46,9 +57,12 @@ const CafeAtmosphereModule = (() => {
     find('[data-cafe-atmosphere-status]').forEach(el=>{el.textContent=status;});
     find('[data-cafe-photo-input]').forEach(el=>{el.disabled=busy;});
     find('[data-cafe-photo-remove]').forEach(el=>{el.hidden=!photoUrl;el.disabled=busy;});
-    find('button[data-cafe-clarity]').forEach(el=>{
-      el.setAttribute('aria-pressed',String(clarity==='clear'));
-      el.title=preference==='classic'?'Choose a photo in Café atmosphere to see the effect.':clarity==='clear'?'Soften the background photo':'See the background photo clearly';
+    find('button[data-cafe-clarity]').forEach(paintClarity);
+    find('[data-cafe-solid-controls]').forEach(el=>{el.hidden=preference!=='solid';});
+    find('input[data-cafe-solid-picker]').forEach(el=>{el.value=solidColor;});
+    find('input[data-cafe-solid-hex]').forEach(el=>{el.value=solidColor.toUpperCase();});
+    find('button[data-cafe-solid-swatch]').forEach(el=>{
+      el.setAttribute('aria-pressed',String(el.dataset.cafeSolidSwatch===solidColor));
     });
   }
   function setPreference(next){
@@ -59,11 +73,26 @@ const CafeAtmosphereModule = (() => {
     paint();return true;
   }
   function setClarity(value){
-    if(!canWrite()||!['clear','soft'].includes(value)){paint();return false;}
+    if(!canWrite()||!photoActive()||!['clear','soft'].includes(value)){paint();return false;}
     if(value===clarity)return true;
     clarity=value;
     try{localStorage.setItem(CLARITY_KEY,clarity);}
     catch{status='Background clarity changed for this visit. Browser storage is unavailable.';}
+    paint();return true;
+  }
+  // Native picker input is live; commit only on change to avoid storage writes
+  // for every drag sample. A valid text entry or swatch commits immediately.
+  function setSolidColor(value,{persist=true}={}){
+    if(!canWrite()||preference!=='solid'){paint();return false;}
+    if(!validSolid(value)){
+      status='Enter a valid six-digit hex colour, such as #806B59.';
+      paint();return false;
+    }
+    solidColor=normalizeSolid(value);status='';
+    if(persist){
+      try{if(read(SOLID_KEY)!==solidColor)localStorage.setItem(SOLID_KEY,solidColor);}
+      catch{status='Colour changed for this visit. Browser storage is unavailable.';}
+    }
     paint();return true;
   }
   function bindClarity(el){
@@ -75,7 +104,7 @@ const CafeAtmosphereModule = (() => {
     const button=document.createElement('button');
     button.type='button';button.className='cafe-clarity-btn';button.dataset.cafeClarity='';
     button.textContent='Clear';button.setAttribute('aria-label','Clear background photo');
-    button.setAttribute('aria-pressed',String(clarity==='clear'));bindClarity(button);
+    paintClarity(button);bindClarity(button);
     return button;
   }
 
@@ -244,6 +273,25 @@ const CafeAtmosphereModule = (() => {
       el.dataset.cafeAtmosphereBound='true';el.addEventListener('change',()=>setPreference(el.value));
     });
     find('button[data-cafe-clarity]').forEach(bindClarity);
+    find('input[data-cafe-solid-picker]').forEach(el=>{
+      if(el.dataset.cafeSolidBound)return;
+      el.dataset.cafeSolidBound='true';
+      el.addEventListener('input',()=>setSolidColor(el.value,{persist:false}));
+      el.addEventListener('change',()=>setSolidColor(el.value));
+    });
+    find('input[data-cafe-solid-hex]').forEach(el=>{
+      if(el.dataset.cafeSolidBound)return;
+      el.dataset.cafeSolidBound='true';
+      el.addEventListener('change',()=>setSolidColor(el.value.trim()));
+      el.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){e.preventDefault();setSolidColor(el.value.trim());}
+      });
+    });
+    find('button[data-cafe-solid-swatch]').forEach(el=>{
+      if(el.dataset.cafeSolidBound)return;
+      el.dataset.cafeSolidBound='true';
+      el.addEventListener('click',()=>setSolidColor(el.dataset.cafeSolidSwatch));
+    });
     find('[data-cafe-photo-input]').forEach(el=>{
       if(el.dataset.cafePhotoBound)return;
       el.dataset.cafePhotoBound='true';
@@ -258,12 +306,12 @@ const CafeAtmosphereModule = (() => {
   }
   function sync(){
     const next=normalize(read(KEY));if(next!==preference)selectionGeneration++;
-    preference=next;clarity=normalizeClarity(read(CLARITY_KEY));status='';paint();
+    preference=next;clarity=normalizeClarity(read(CLARITY_KEY));solidColor=normalizeSolid(read(SOLID_KEY));status='';paint();
     if(preference==='custom'&&!photoUrl&&!busy)refreshPhoto();
   }
-  preference=normalize(read(KEY));clarity=normalizeClarity(read(CLARITY_KEY));paint();
+  preference=normalize(read(KEY));clarity=normalizeClarity(read(CLARITY_KEY));solidColor=normalizeSolid(read(SOLID_KEY));paint();
   window.addEventListener('storage',e=>{
-    if(e.key===KEY||e.key===CLARITY_KEY)sync();
+    if(e.key===KEY||e.key===CLARITY_KEY||e.key===SOLID_KEY)sync();
     if(e.key===PHOTO_SIGNAL&&!busy)refreshPhoto();
   });
   window.addEventListener('pageshow',e=>{
@@ -272,5 +320,5 @@ const CafeAtmosphereModule = (() => {
   document.addEventListener('DOMContentLoaded',init);
   document.addEventListener('letsfocus:ready',init);
   document.addEventListener('letsfocus:interactive',init);
-  return {normalize,setPreference,getPreference:()=>preference,normalizeClarity,setClarity,getClarity:()=>clarity,makeClarityButton,init};
+  return {normalize,setPreference,getPreference:()=>preference,normalizeClarity,setClarity,getClarity:()=>clarity,normalizeSolid,setSolidColor,getSolidColor:()=>solidColor,makeClarityButton,init};
 })();

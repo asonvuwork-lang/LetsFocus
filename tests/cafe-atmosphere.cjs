@@ -3,7 +3,7 @@ const code=fs.readFileSync('src/cafe/script-cafe-atmosphere.js','utf8');
 const KEY='letsfocus_cafe_atmosphere_v1';
 const originals=['classic','rainy','morning','midnight','snowy'];
 const worlds=['lantern-library','starlit-cafe','enchanted-greenhouse','sky-islands','moonlit-city'];
-const modes=[...originals,...worlds];
+const modes=[originals[0],'solid',...originals.slice(1),...worlds];
 const clarityKey='letsfocus_cafe_clarity_v1';
 
 function harness({initial=null,owner=true,failRead=false,failWrite=false}={}){
@@ -69,13 +69,13 @@ const blocked=harness({failRead:true,failWrite:true});assert.equal(blocked.root.
 assert.equal(blocked.api.setPreference('snowy'),true);assert.equal(blocked.api.getPreference(),'snowy');
 for(const world of worlds){assert.equal(h.api.normalize(world),world);}
 assert.equal(h.api.setPreference('custom'),false,'must upload a photo before selecting it');
-const clarity=harness();clarity.boot();assert.equal(clarity.api.getClarity(),'soft');
+const clarity=harness({initial:'rainy'});clarity.boot();assert.equal(clarity.api.getClarity(),'soft');
 assert.equal(clarity.api.setClarity('clear'),true);assert.equal(clarity.root.dataset.cafeClarity,'clear');
 assert.deepEqual(clarity.writes.at(-1),[clarityKey,'clear']);clarity.setTour(true);
 assert.equal(clarity.api.setClarity('soft'),false);clarity.setTour(false);clarity.setOwner(false);
 assert.equal(clarity.api.setClarity('soft'),false);clarity.setOwner(true);clarity.values.set(clarityKey,'soft');
 clarity.windowEvents.storage({key:clarityKey});assert.equal(clarity.api.getClarity(),'soft');
-console.log('Café atmosphere: read-only first paint, 10 built-in choices and photo opt-in, clarity, persistence, appearance/pins/timer isolation, storage events, writer/tour guards, storage failure verified.');
+console.log('Café atmosphere: read-only first paint, 10 scenes, solid colour and photo opt-in, clarity, persistence, appearance/pins/timer isolation, storage events, writer/tour guards, storage failure verified.');
 
 const src=fs.readFileSync('index.html','utf8');
 assert(src.indexOf('src/cafe/script-cafe-atmosphere.js')<src.indexOf('src/ui/styles-main.css'));
