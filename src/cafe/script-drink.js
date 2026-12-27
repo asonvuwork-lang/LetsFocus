@@ -549,18 +549,18 @@ const DrinkModule = (function () {
     progressFrame=null;
     lattePhaseClock?.freeze();
   }
-  function latteVisible() {
+  function latteVisible(checkLayout=true) {
     if(document.hidden)return false;
     const scene=document.getElementById('drinkScene'),page=document.getElementById('timerPage');
     return !!scene && scene.isConnected!==false && !page?.classList?.contains('hidden') &&
-      (typeof scene.getClientRects!=='function'||scene.getClientRects().length>0);
+      (!checkLayout||typeof scene.getClientRects!=='function'||scene.getClientRects().length>0);
   }
   function isBespokeGsap(){return !currentWorkshopRecipe&&typeof GsapCraft!=='undefined'&&GsapCraft.available(currentDrinkId);}
   function isGenericGsap(){return !currentWorkshopRecipe&&typeof GsapDrinkCraft!=='undefined'&&GsapDrinkCraft.available(currentDrinkId);}
   function isPilotCraft(){return isBespokeGsap()||isGenericGsap();}
-  function canAnimateLatte() {
+  function canAnimateLatte(checkLayout=true) {
     return isCraftDrink()&&(currentPct>0||currentPct===0&&pilotZeroRun&&isPilotCraft())&&currentPct<100&&playback.running&&playback.brewing&&
-      !reducedLatteMotion()&&latteVisible()&&typeof requestAnimationFrame==='function';
+      !reducedLatteMotion()&&latteVisible(checkLayout)&&typeof requestAnimationFrame==='function';
   }
   function driveLatteProgress() {
     if(currentPct===100||currentPct===0&&!(pilotZeroRun&&isPilotCraft()&&playback.running&&playback.brewing)) {
@@ -575,10 +575,12 @@ const DrinkModule = (function () {
     if(progressFrame!==null)return;
     // Every built-in craft uses the existing single rAF slot, with a bounded ~24-fps
     // repaint cadence. A paused/hidden frame never advances its visual phase.
-    let lastPaint=null;
+    let lastPaint=null,lastLayoutCheck=-Infinity;
     const tick=time=>{
       progressFrame=null;
-      if(!canAnimateLatte()){
+      const checkLayout=time-lastLayoutCheck>=250;
+      if(checkLayout)lastLayoutCheck=time;
+      if(!canAnimateLatte(checkLayout)){
         lattePhaseClock?.freeze();
         if(isCraftDrink()&&playback.running&&playback.brewing&&latteVisible()&&reducedLatteMotion()){
           visualPct=currentPct;renderCup(visualPct);
@@ -2108,7 +2110,7 @@ const DrinkModule = (function () {
         scene.classList.add('drink-craft-scene');
         scene.parentElement?.classList.add('drink-craft-row');
         scene.style.filter='';
-        lattePainter=isBespokeGsap()?GsapCraft.createPainter(scene,paintScene,'live'):isGenericGsap()?GsapDrinkCraft.createPainter(scene,paintScene,'live'):DrinkCraft.createPainter(scene,paintScene,'live');
+        lattePainter=isBespokeGsap()?GsapCraft.createPainter(scene,paintScene,'live'):isGenericGsap()?GsapDrinkCraft.createPainter(scene,(target,markup)=>{target.innerHTML=markup;},'live'):DrinkCraft.createPainter(scene,paintScene,'live');
       }
       lattePainter.draw(currentDrinkId,pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0,ownedEquipment:craftOwnedEquipment,durationSeconds:pilotDurationSeconds,activeAtZero:pilotZeroRun&&playback.running&&playback.brewing});
       return;

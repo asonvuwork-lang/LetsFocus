@@ -57,7 +57,13 @@ const GsapDrinkCraft=(()=>{
   }
   function merge(node,fresh,k){
     node.samples.set(k,fresh.attrs);node.texts.set(k,fresh.text);
-    const a=node.children,b=fresh.children,an=a.length,bn=b.length,sa=a.map(n=>n.sig),sb=b.map(signature);
+    const a=node.children,b=fresh.children,an=a.length,bn=b.length;
+    if(!an&&!bn)return;
+    const sa=a.map(n=>n.sig),sb=b.map(signature);
+    if(an===bn&&sa.every((sig,i)=>sig===sb[i])){
+      for(let i=0;i<an;i++)merge(a[i],b[i],k);
+      return;
+    }
     // Ordered longest matching subsequence maintains stacking and prevents a
     // conditional stream/solid/optical detail from morphing a different prop.
     const dp=Array.from({length:an+1},()=>new Uint16Array(bn+1));
@@ -217,11 +223,23 @@ const GsapDrinkCraft=(()=>{
     return {};
   }
   function pick(track,i,f){return track.interpolation[i]?track.interpolation[i](f):track.values[i];}
-  const put=(el,key,value)=>{if(!el||value==null)return 0;const v=String(value);if(el.getAttribute(key)===v)return 0;el.setAttribute(key,v);return 1;};
+  // SVG reads cross the DOM boundary. Cache our exclusively owned stage
+  // attributes, keeping setAttribute for actual mutations only.
+  const attrCache=new WeakMap();
+  function getAttr(el,key){
+    let cache=attrCache.get(el);if(!cache){cache=Object.create(null);attrCache.set(el,cache);}
+    if(!Object.hasOwn(cache,key))cache[key]=el.getAttribute(key);
+    return cache[key];
+  }
+  function put(el,key,value){
+    if(!el||value==null)return 0;const v=String(value);
+    if(getAttr(el,key)===v)return 0;
+    el.setAttribute(key,v);attrCache.get(el)[key]=v;return 1;
+  }
   function bind(root,atlas){
     const lookup=new Map([[String(atlas.root.i),root]]);
     for(const el of root.querySelectorAll('[data-atlas-node]'))lookup.set(el.getAttribute('data-atlas-node'),el);
-    for(const record of atlas.records)record.el=lookup.get(String(record.i));
+    for(const record of atlas.records){record.el=lookup.get(String(record.i));if(record.el)attrCache.delete(record.el);}
     if(atlas.records.some(r=>!r.el))throw Error('Incomplete stage SVG mount');
     // Stream paths are linked to source by hierarchy, not arbitrary query
     // selectors. Recompute exact moving outlet coordinates after geometry.
@@ -235,6 +253,21 @@ const GsapDrinkCraft=(()=>{
       return pot&&paths.length?{group,pot,paths,drops,ripple}:null;
     }).filter(Boolean);
     atlas.motions=atlas.records.filter(r=>r.motion);
+    const active=new Set();
+    for(const r of atlas.records)if(r.motion||r.tracks.length||r.opacityTrack){
+      for(let p=r;p&&!active.has(p);p=p.parent)active.add(p);
+    }
+    for(const x of atlas.transfers){
+      // Linked fluid track geometry is applied once, at the corrected tip,
+      // never first written at an obsolete sampled pose and overwritten.
+      x.pathTrack=x.paths[0].tracks.find(tr=>tr.key==='d');
+      for(const r of x.paths){r.linkedKeys=new Set(['d']);}
+      for(const r of [...x.drops,x.ripple].filter(Boolean))r.linkedKeys=new Set(['data-x','data-y','data-span','data-dx']);
+      for(const r of [x.group,x.pot,...x.paths,...x.drops,x.ripple].filter(Boolean))
+        for(let p=r;p&&!active.has(p);p=p.parent)active.add(p);
+    }
+    atlas.active=atlas.records.filter(r=>active.has(r));
+    atlas.lastQ=null;atlas.fxTick=-1;atlas.lastReduced=null;
   }
   function apply(atlas,q,t,reduced){
     const gs=lib(),n=atlas.knots.length;
@@ -243,7 +276,12 @@ const GsapDrinkCraft=(()=>{
     while(i<n-2&&at>=atlas.knots[i+1]-1e-10)i++;
     const f=phase(at,atlas.knots[i],atlas.knots[i+1]);
     let writes=0;
-    for(const r of atlas.records){
+    const geometryChanged=at!==atlas.lastQ||atlas.lastReduced!==reduced;
+    // Slow atmospheric gradients repaint a much larger region than drink
+    // tools. Update their ornamental intensity at 15 Hz with the same
+    // deterministic clock; all principal geometry remains frame-driven.
+    const fxTick=Math.floor(t*15+1e-7),fxChanged=fxTick!==atlas.fxTick||atlas.lastReduced!==reduced;
+    if(geometryChanged)for(const r of atlas.active){
       const parentAlpha=r.parent?r.parent.visibleAlpha:1,appear=r.presence[i]?1:0,appearNext=r.presence[i+1]?1:0;
       const presence=r.strict?(f<.99999?appear:appearNext):mix(appear,appearNext,f);
       let ownAlpha=r.motion?presence:r.initialOpacity;
@@ -252,16 +290,19 @@ const GsapDrinkCraft=(()=>{
       const trackOpacity=r.opacityTrack;
       if(trackOpacity)ownAlpha=Number(pick(trackOpacity,i,f));
       r.visibleAlpha=r.def?1:parentAlpha*clamp(ownAlpha);
-      if(trackOpacity)writes+=put(r.el,'opacity',F(ownAlpha));
+      if(trackOpacity){
+        const ambient=r.base['data-rarity-effect']||r.base['data-effect-foreground'];
+        if(!ambient||fxChanged||atlas.lastQ===null)writes+=put(r.el,'opacity',F(ambient?Math.round(ownAlpha*50)/50:ownAlpha));
+      }
       if(r.motion){r.motionAlpha=presence;if(!r.visibleAlpha)writes+=put(r.el,'opacity',0);}
       if(r.def||r.visibleAlpha>0||r===atlas.root){
-        for(const tr of r.tracks)writes+=put(r.el,tr.key,pick(tr,i,f));
+        for(const tr of r.tracks)if(!r.linkedKeys?.has(tr.key))writes+=put(r.el,tr.key,pick(tr,i,f));
       }
     }
-    for(const {group,pot,paths,drops,ripple} of atlas.transfers){
+    if(geometryChanged)for(const {group,pot,paths,drops,ripple,pathTrack} of atlas.transfers){
       if(group.visibleAlpha<.005)continue;
-      const p=pot.el.getAttribute('transform')?.match(/translate\(([-.\d]+) ([-.\d]+)\)\s*rotate\(([-.\d]+)\)/);
-      const d=paths[0].el.getAttribute('d')?.match(/^M([-.\d]+) ([-.\d]+) Q([-.\d]+) ([-.\d]+) ([-.\d]+) ([-.\d]+)$/);
+      const p=getAttr(pot.el,'transform')?.match(/translate\(([-.\d]+) ([-.\d]+)\)\s*rotate\(([-.\d]+)\)/);
+      const d=(pathTrack?pick(pathTrack,i,f):getAttr(paths[0].el,'d'))?.match(/^M([-.\d]+) ([-.\d]+) Q([-.\d]+) ([-.\d]+) ([-.\d]+) ([-.\d]+)$/);
       if(!p||!d)continue;
       const angle=Number(p[3])*Math.PI/180,tipX=Number(pot.base['data-spout-x']??46),tipY=Number(pot.base['data-spout-y']??-19),
         x=Number(p[1])+tipX*Math.cos(angle)-tipY*Math.sin(angle),
@@ -273,11 +314,14 @@ const GsapDrinkCraft=(()=>{
     }
     for(const r of atlas.motions){
       if(r.visibleAlpha<=0)continue;
-      const get=k=>Number(r.el.getAttribute('data-'+k)),v={x:get('x'),y:get('y'),dx:get('dx'),span:get('span')};
+      const decorative=r.kind.startsWith('fx-');
+      if(decorative&&!fxChanged&&atlas.lastQ!==null)continue;
+      const get=k=>Number(getAttr(r.el,'data-'+k)),v={x:get('x'),y:get('y'),dx:get('dx'),span:get('span')};
       const attrs=nativeMotion(r.kind,r.motionIndex,v,t,reduced);
       for(const [key,value] of Object.entries(attrs))writes+=put(r.el,key,key==='opacity'?F(Number(value)*r.motionAlpha):value);
       if(!Object.hasOwn(attrs,'opacity'))writes+=put(r.el,'opacity',F(r.motionAlpha));
     }
+    atlas.lastQ=at;atlas.fxTick=fxTick;atlas.lastReduced=reduced;
     return writes;
   }
   function createPainter(scene,paint,namespace='live'){
@@ -362,7 +406,7 @@ const GsapDrinkCraft=(()=>{
       // No scheduled background work. Pause, break, hidden and reduced motion
       // leave this builder dormant. Only one next stage is retained.
       if(atlas&&!reduced&&(activeSecs>0||opts.activeAtZero)&&s.index<s.stageCount-1){
-        upcoming=nextJob(s,gs);if(upcoming&&!upcoming.builder.result)upcoming.builder.advance();
+        if(!upcoming)upcoming=nextJob(s,gs);if(upcoming&&!upcoming.builder.result)upcoming.builder.advance();
         if(upcoming?.builder.result&&!upcoming.counted){upcoming.counted=true;stats.prewarmed++;}
       }
       return true;
