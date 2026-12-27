@@ -91,7 +91,7 @@ assert(!fs.readFileSync('src/core/script-cloud.js','utf8').includes(KEY),'local 
 assert(fs.readFileSync('src/core/script-tab-guard.js','utf8').includes(KEY));
 const css=fs.readFileSync('src/cafe/styles-cafe-atmosphere.css','utf8');
 assert.match(css,/--cafe-atmosphere-bg:var\(--cafe-hero\)/,'default stays exactly the original cafe palette');
-assert.doesNotMatch(css,/animation:|@keyframes|transition:|background-attachment:\s*fixed|backdrop-filter/,'no added animation or scroll repaint tricks');
+assert.doesNotMatch(css.replace(/(?:animation|transition):\s*none!important;/g,''),/animation:|@keyframes|transition:|background-attachment:\s*fixed|backdrop-filter/,'no added animation or scroll repaint tricks; disabling the old title shimmer is allowed');
 assert.doesNotMatch(code,/requestAnimationFrame|setInterval|Audio\(/,'no animation/timer/audio loop');
 let bytes=0;
 for(const mood of originals.slice(1)){

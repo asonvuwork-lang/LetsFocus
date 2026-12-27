@@ -300,13 +300,6 @@
   :root[data-cafe-atmosphere] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview { background:Canvas!important; border-color:CanvasText; box-shadow:none; }
 }
 
-/* Preserve a readable stage caption even over winter frost/window muntins. */
-:root[data-cafe-atmosphere]:not([data-cafe-atmosphere="classic"]) #timerPage.session-calm #drinkProgressLabel {
-  display:table; max-width:100%; margin-inline:auto;
-  padding:4px 12px; border-radius:999px;
-  background:var(--ui-surface); color:var(--ui-ink)!important;
-}
-
 /* Last in the component: override only photo-backed surfaces. The small
    clock scrim affords contrast against arbitrary personal photography, even
    a solid-white image in dark mode. The café window itself remains intact. */
@@ -337,7 +330,6 @@
   border-radius:22px!important;
   box-shadow:0 0 20px 5px color-mix(in srgb,var(--ui-bg) 32%,transparent)!important;
 }
-:root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage.session-calm .customizable-layout .drink-progress-title,
 :root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage.session-calm .sign-wood,
 :root[data-appearance]:is([data-cafe-photo-active="true"],[data-cafe-atmosphere="solid"]) #timerPage.session-calm .pomo-session-indicator {
   background:var(--ui-surface)!important; color:var(--ui-ink)!important;
@@ -449,4 +441,76 @@
 :root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"][data-cafe-clarity="soft"] #timerPage::before,
 :root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"][data-cafe-clarity="soft"] body:has(.po-header)::before {
   filter:blur(2px);
+}
+
+/* The drink name is editorial ink, never a badge. A fine contrasting glyph
+   halo keeps the word readable on arbitrary photos and RGB wallpapers
+   without covering a rectangular area of the scene. Rare drinks retain a
+   restrained, static colour accent; the timer remains the visual hero. */
+:root {
+  --drink-title-ink:#38271e; --drink-title-halo:#fff6e7;
+  --drink-rare-ink:#613083; --drink-epic-ink:#83234f; --drink-legendary-ink:#73420b;
+}
+:root[data-appearance="dark"] {
+  --drink-title-ink:#f6e6d3; --drink-title-halo:#241915;
+  --drink-rare-ink:#d6a9f1; --drink-epic-ink:#ffa9ce; --drink-legendary-ink:#f7ce82;
+}
+:root[data-appearance] #timerPage #drinkProgressTitle,
+:root[data-appearance] #poDrinkLabel {
+  font-family:'Playfair Display',Georgia,serif;
+  font-size:1.15rem;
+  font-weight:700!important;
+  font-style:normal;
+  line-height:1.22;
+  letter-spacing:.01em;
+  color:var(--drink-title-ink)!important;
+  -webkit-text-fill-color:currentColor!important;
+  background:none!important;
+  border:0!important;
+  border-radius:0!important;
+  padding:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+  animation:none!important;
+  transition:none!important;
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+  text-shadow:-.8px 0 var(--drink-title-halo),.8px 0 var(--drink-title-halo),0 -.8px var(--drink-title-halo),0 .8px var(--drink-title-halo),0 1px 2px var(--drink-title-halo)!important;
+}
+:root[data-appearance] #timerPage #drinkProgressTitle { font-size:clamp(1.05rem,3.2cqw,1.48rem); }
+:root[data-appearance] #timerPage.session-calm #drinkProgressTitle { font-size:clamp(1.15rem,3.8cqw,1.75rem); text-align:center; }
+:root[data-appearance] #poDrinkLabel { font-size:clamp(1.08rem,4.5vw,1.35rem); text-align:center; }
+:root[data-appearance] #timerPage #drinkProgressTitle.drink-name-rare { color:var(--drink-rare-ink)!important; }
+:root[data-appearance] #timerPage #drinkProgressTitle.drink-name-epic { color:var(--drink-epic-ink)!important; }
+:root[data-appearance] #timerPage #drinkProgressTitle.drink-name-legendary { color:var(--drink-legendary-ink)!important; }
+@supports(paint-order:stroke fill) {
+  :root[data-appearance] #timerPage #drinkProgressTitle,
+  :root[data-appearance] #poDrinkLabel {
+    -webkit-text-stroke:1.3px var(--drink-title-halo);
+    paint-order:stroke fill;
+  }
+}
+@media(forced-colors:active) {
+  :root[data-appearance] #timerPage #drinkProgressTitle:is(.drink-progress-title,.drink-name-rare,.drink-name-epic,.drink-name-legendary),
+  :root[data-appearance] #poDrinkLabel {
+    color:CanvasText!important;
+    -webkit-text-fill-color:CanvasText!important;
+    -webkit-text-stroke:0!important;
+    text-shadow:none!important;
+  }
+}
+
+/* Keep brew status for screen readers and the stage renderer, but remove its
+   visible caption and layout footprint. Craft stage changes still announce
+   from their existing status role. Recipe/shop/studio labels are untouched. */
+#timerPage #drinkProgressLabel {
+  position:absolute!important;
+  width:1px!important; height:1px!important;
+  padding:0!important; margin:-1px!important; border:0!important;
+  overflow:hidden!important; white-space:nowrap!important;
+  clip:rect(0,0,0,0)!important; clip-path:inset(50%)!important;
+  background:transparent!important;
 }

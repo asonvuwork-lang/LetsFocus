@@ -1052,8 +1052,8 @@ const TimerModule = (function() {
 <script src="src/ui/script-appearance.js?v=1"><\/script>
 <script src="src/cafe/script-cafe-atmosphere.js?v=bitmap-2"><\/script>
 <link rel="stylesheet" href="src/ui/styles-appearance.css?v=7">
-<link rel="stylesheet" href="src/cafe/styles-cafe-atmosphere.css?v=bitmap-1">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@0;1&family=Source+Sans+Pro&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/cafe/styles-cafe-atmosphere.css?v=title-1">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Sans+Pro&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e1a0c 74%,#140b04 100%); min-height:100vh; font-family:'Source Sans Pro',sans-serif; color:#f5f1eb; overflow-x:hidden; }
@@ -1089,8 +1089,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 .po-sync-status { text-align:center; font-size:0.72rem; color:rgba(212,165,116,0.5); padding-bottom:8px; font-style:italic; }
 .po-drink { padding:4px 16px 22px; text-align:center; }
 .po-drink-divider { height:1px; background:linear-gradient(90deg,transparent,rgba(212,165,116,0.3),transparent); margin:4px 0 14px; }
-.po-drink-label { font-family:'Playfair Display',serif; font-size:0.85rem; color:#e0b57e; font-style:italic; letter-spacing:0.3px; display:inline-block; padding:6px 16px; border-radius:20px; background:rgba(212,165,116,0.08); border:1px solid rgba(212,165,116,0.22); position:relative; overflow:hidden; margin-bottom:10px; animation:poHighlightGlow 3.2s ease-in-out infinite; }
-.po-drink-label::after { content:''; position:absolute; top:0; left:-60%; width:36%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.32),transparent); animation:poHighlightSweep 5.5s ease-in-out infinite; pointer-events:none; }
+.po-drink-label { font-family:'Playfair Display',serif; font-size:1.15rem; font-weight:700; color:#e0b57e; display:block; line-height:1.22; overflow-wrap:anywhere; margin:0 0 10px; }
 .po-drink-cup { display:flex; justify-content:center; }
 .po-drink-cup svg { width:min(100%,320px); height:auto; max-height:260px; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.4)); }
 @keyframes poWaveMove { 0%,100%{transform:translateX(-2px);} 50%{transform:translateX(2px);} }
@@ -1130,7 +1129,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 @keyframes poHighlightSweep { 0%{left:-60%;} 18%{left:130%;} 100%{left:130%;} }
 @media (prefers-reduced-motion: reduce) {
   .po-progress-fill, .po-btn, .po-sounds-toggle, .po-sounds-toggle::after,
-  .po-sounds-arrow, .po-sounds-body, .po-drink-label, .po-drink-label::after,
+  .po-sounds-arrow, .po-sounds-body,
   .po-drink-cup *, .po-drink-cup svg * {
     animation: none !important;
     transition: none !important;
@@ -1175,7 +1174,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <script src="src/cafe/script-drink-craft-profiles.js?v=choreography-1"><\/script>
 <script src="src/cafe/script-drink-rarity-effects.js?v=3"><\/script>
 <script src="src/cafe/script-drink-craft.js?v=choreography-1"><\/script>
-<script src="src/focus/script-timer.js?v=gsap-pilot-bitmap-2"><\/script>
+<script src="src/focus/script-timer.js?v=gsap-pilot-title-1"><\/script>
 <script src="src/focus/script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
 
