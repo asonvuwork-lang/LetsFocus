@@ -1048,7 +1048,7 @@ const TimerModule = (function() {
     return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <title>LetsFocus Timer</title>
 <script src="src/ui/script-appearance.js?v=1"><\/script>
-<script src="src/cafe/script-cafe-atmosphere.js?v=photo-2"><\/script>
+<script src="src/cafe/script-cafe-atmosphere.js?v=photo-3"><\/script>
 <link rel="stylesheet" href="src/ui/styles-appearance.css?v=7">
 <link rel="stylesheet" href="src/cafe/styles-cafe-atmosphere.css?v=photo-2">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@0;1&family=Source+Sans+Pro&display=swap" rel="stylesheet">
@@ -1173,7 +1173,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <script src="src/cafe/script-drink-craft-profiles.js?v=choreography-1"><\/script>
 <script src="src/cafe/script-drink-rarity-effects.js?v=3"><\/script>
 <script src="src/cafe/script-drink-craft.js?v=choreography-1"><\/script>
-<script src="src/focus/script-timer.js?v=choreography-1"><\/script>
+<script src="src/focus/script-timer.js?v=choreography-2"><\/script>
 <script src="src/focus/script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
 

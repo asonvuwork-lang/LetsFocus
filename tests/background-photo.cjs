@@ -11,7 +11,7 @@ function harness(shared={values:new Map([['timerData','{"remain":125}'],['goals'
   const select={value:'',options:[{value:'custom',disabled:true}],dataset:{},addEventListener:(n,f)=>controlEvents.select=f},
     status={textContent:''},description={textContent:''},clarity={dataset:{},setAttribute(k,v){this[k]=v},addEventListener:(n,f)=>controlEvents.clarity=f},
     input={dataset:{},addEventListener:(n,f)=>controlEvents.input=f,disabled:false},remove={dataset:{},hidden:true,addEventListener:(n,f)=>controlEvents.remove=f,disabled:false};
-  const controls={'[data-cafe-atmosphere-select]':[select],'[data-cafe-atmosphere-description]':[description],'[data-cafe-atmosphere-status]':[status],'[data-cafe-clarity]':[clarity],'[data-cafe-photo-input]':[input],'[data-cafe-photo-remove]':[remove]};
+  const controls={'[data-cafe-atmosphere-select]':[select],'[data-cafe-atmosphere-description]':[description],'[data-cafe-atmosphere-status]':[status],'[data-cafe-clarity]':[root,clarity],'button[data-cafe-clarity]':[clarity],'[data-cafe-photo-input]':[input],'[data-cafe-photo-remove]':[remove]};
   let owner=true,tour=false,quota=false,failRemove=false,defer=false,waiting,serial=0,largestCanvas=0;
   const fakeDB={
     objectStoreNames:{contains:()=>true},close(){},
@@ -43,7 +43,7 @@ function harness(shared={values:new Map([['timerData','{"remain":125}'],['goals'
 
 (async()=>{
   const h=harness();h.boot();
-  assert(h.select.options[0].disabled);assert(h.remove.hidden);assert.equal(h.root.dataset.cafePhotoActive,'false');assert.equal(h.writes.length,0);
+  assert(h.select.options[0].disabled);assert.equal(h.root.dataset.cafeClarityBound,undefined,'the document root is a styling state, never a click target');h.controlEvents.clarity();assert.equal(h.root.dataset.cafeClarity,'clear');assert.equal(h.clarity['aria-pressed'],'true');h.controlEvents.clarity();assert.equal(h.root.dataset.cafeClarity,'soft');h.writes.length=0;assert(h.remove.hidden);assert.equal(h.root.dataset.cafePhotoActive,'false');assert.equal(h.writes.length,0);
   assert.deepEqual(Array.from(h.api.dimensions(pixels(1400,900))),[1400,900]);
   // JPEG SOF dimensions and WebP extended still-image bounds.
   const jpg=Uint8Array.from([255,216,255,192,0,8,8,0,20,0,30,1]);

@@ -46,7 +46,7 @@ const CafeAtmosphereModule = (() => {
     find('[data-cafe-atmosphere-status]').forEach(el=>{el.textContent=status;});
     find('[data-cafe-photo-input]').forEach(el=>{el.disabled=busy;});
     find('[data-cafe-photo-remove]').forEach(el=>{el.hidden=!photoUrl;el.disabled=busy;});
-    find('[data-cafe-clarity]').forEach(el=>{
+    find('button[data-cafe-clarity]').forEach(el=>{
       el.setAttribute('aria-pressed',String(clarity==='clear'));
       el.title=preference==='classic'?'Choose a photo in Café atmosphere to see the effect.':clarity==='clear'?'Soften the background photo':'See the background photo clearly';
     });
@@ -243,7 +243,7 @@ const CafeAtmosphereModule = (() => {
       if(el.dataset.cafeAtmosphereBound)return;
       el.dataset.cafeAtmosphereBound='true';el.addEventListener('change',()=>setPreference(el.value));
     });
-    find('[data-cafe-clarity]').forEach(bindClarity);
+    find('button[data-cafe-clarity]').forEach(bindClarity);
     find('[data-cafe-photo-input]').forEach(el=>{
       if(el.dataset.cafePhotoBound)return;
       el.dataset.cafePhotoBound='true';
