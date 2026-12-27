@@ -64,7 +64,7 @@ const DrinkShelfModule = (function () {
   // Liquid display colour per drink key (for cup fill)
   const LIQUID_COLOR = {
     coffee: '#3d1f0a', matcha: '#4a7c4e', milktea: '#c4a882',
-    oj: '#e8820a', chamomile: '#c8a840', smoothie: '#b050a0', lemonade: '#d4d820',
+    oj: '#e8820a', chamomile: '#c8a840', smoothie: '#b050a0', lemonade: '#f4e3a0',
     espresso: '#1c0a04', americano: '#1e1008', flat_white: '#9a7868',
     hot_choc: '#2e1508', matcha_latte: '#3a7040', egg_coffee: '#4a3020',
     boba: '#3a1a08', caramel_mac: '#8a5030', latte: '#c0a080',

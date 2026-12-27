@@ -149,14 +149,14 @@ const DrinkCraftProfiles = (() => {
       S('serve',1,'berry smoothie','Serve the berry blend','The thick swirl holds its shape under a little berry garnish.','berry garnish','#b050a0')
     ]);
 
-  add('🍋 Lemonade','Lemonade','base','juice','tall',['#d4d820','#a4c34a','#f8f8a0'],
+  add('🍋 Lemonade','Lemonade','base','juice','tall',['#f4e3a0','#e9bd43','#fff2c5'],
     ['fresh lemons','sugar syrup','water','ice'],['lemon half','syrup swirl','ice cubes','lemon wheel'],
     'Pale lemon juice spirals through clear syrup and ice, ending with a floating lemon wheel.',null,[
-      S('press',0,'lemon halves','Squeeze the lemons','Two bright citrus halves release pale juice.','lemon half','#e5df43'),
-      S('mix',.20,'lemon juice and syrup','Sweeten the lemon','A clear sugar ribbon dissolves in the concentrated juice.','syrup swirl','#e1e48e'),
+      S('press',0,'lemon halves','Squeeze the lemons','Two bright citrus halves release pale juice.','lemon half','#efd273'),
+      S('mix',.20,'lemon juice and syrup','Sweeten the lemon','A clear sugar ribbon dissolves in the concentrated juice.','syrup swirl','#efda8b'),
       S('ice',.36,'ice cubes','Add ice','Clear cubes splash through the soft yellow base.','ice cubes','#e5f4e9'),
-      S('pour',.95,'cold water','Lengthen the lemonade','A sparkling clear stream brightens the pale yellow glass.','lemon ripple','#d9e594'),
-      S('garnish',1,'lemon wheel','Serve with a lemon wheel','A thin lemon wheel turns upright along the glass rim.','lemon wheel','#d4d820')
+      S('pour',.95,'cold water','Lengthen the lemonade','A sparkling clear stream brightens the pale yellow glass.','lemon ripple','#f5e9b5'),
+      S('garnish',1,'lemon wheel','Serve with a lemon wheel','A thin lemon wheel turns upright along the glass rim.','lemon wheel','#efc64d')
     ]);
 
   // Grounded coffee-shop classics.

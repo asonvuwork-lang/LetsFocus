@@ -199,6 +199,11 @@ const DrinkCraft=(()=>{
     }
     return shape?`<g data-accent="${esc(s.accent||s.profile.accents?.[0]||'finish')}" opacity="${a}">${shape}</g>`:'';
   }
+  // A cut lemon has golden peel, pale pith and distinct juicy segments.
+  // Keep orange and other citrus recipes on their existing fruit treatment.
+  function lemonWheel(){
+    return `<g data-material="lemon-wheel"><circle r="14" fill="#e6b43c" stroke="#bd8c29" stroke-width=".8"/><circle r="11.65" fill="#fff4c5"/>${Array.from({length:8},(_,i)=>`<path d="M0 -1.4Q-1.3 -3 -3.8 -9.6A10.35 10.35 0 0 1 3.8 -9.6Q1.4 -3 0 -1.4Z" transform="rotate(${i*45})" fill="${['#f2cc64','#f6d77d','#efd064'][i%3]}"/>`).join('')}<circle r="1.4" fill="#fff5d5"/><path d="M-11.7 -4.1A12.4 12.4 0 0 1 4.1 -11.7" fill="none" stroke="#ffeb93" stroke-width=".85" stroke-linecap="round"/><path d="M-4 -7l.3 2M7 3l-1.6 -.6M-3 7l.8 -1.6" stroke="#fff2ad" stroke-width=".55" stroke-linecap="round"/></g>`;
+  }
   function embellishment(s,n,rx,y,amount){
     if(cleanHigh(s.id))return cleanFinish(s,n,rx,y,amount);
     const k=keywords(s),gold=s.tier==='mastercraft'&&s.gear.includes('gold_flake'),acc=s.id==='the_void'&&gold?'#d3a54a':palette(s).accent,foam=palette(s).foam,a=fmt(clamp(amount));
@@ -223,6 +228,8 @@ const DrinkCraft=(()=>{
     }else if(s.id!=='vienna_coffee'&&/lavender|cherry|rose|petal|floral|blossom/.test(k)){
       art+=`<g transform="translate(0 ${y}) scale(1 .52)">${Array.from({length:5},(_,i)=>`<ellipse cx="0" cy="-9" rx="5" ry="12" fill="${acc}" stroke="${foam}" stroke-width=".7" transform="rotate(${i*72}) scale(${a})"/>`).join('')}<circle r="4" fill="#f2d4a1"/></g>`;
       if(/lavender/.test(k))art+=`<path d="M${fmt(rx*.35)} ${y}l16 -20" stroke="#63825c" stroke-width="1.5"/>${Array.from({length:5},(_,i)=>`<ellipse cx="${fmt(rx*.35+4+i*2.6)}" cy="${fmt(y-5-i*3)}" rx="2.8" ry="2" fill="#a58ab8"/>`).join('')}`;
+    }else if(s.id==='🍋 Lemonade'){
+      art+=`<g transform="translate(${fmt(rx*.77)} ${fmt(y-9)}) rotate(-23) scale(${a})">${lemonWheel()}</g>`;
     }else if(/orange|lemon|citrus/.test(k)){
       art+=`<g transform="translate(${fmt(rx*.77)} ${fmt(y-9)}) rotate(-23) scale(${a})"><circle r="14" fill="${acc}" stroke="#e1a83b" stroke-width="2"/><circle r="10" fill="none" stroke="#fff3c9" stroke-width="1.6"/>${[0,60,120,180,240,300].map(d=>`<path d="M0 0v-10" transform="rotate(${d})" stroke="#fff3c9" stroke-width="1"/>`).join('')}</g>`;
     }else if(/boba|pearl|milk.tea/.test(k)){
@@ -748,6 +755,8 @@ const DrinkCraft=(()=>{
     if(/matcha|spirulina|cocoa|powder|grounds/.test(name)&&!/leaf/.test(name)){
       const green=/matcha|spirulina/.test(name),ink=green?(name.includes('spirulina')?'#3b7daf':'#6a903a'):'#68412a';
       v=`<ellipse cy="4" rx="17" ry="5.8" fill="#c3a47f" stroke="#8f7559"/><path d="M-15 3Q-7 -13 0 -11Q7 -17 15 3Q0 10 -15 3Z" fill="${ink}" stroke="#7a6a44" stroke-width=".45"/>${Array.from({length:8},(_,i)=>`<circle cx="${(i-3.5)*3.4}" cy="${fmt(Math.sin(i*1.7)*3)}" r=".65" fill="#d1c79b" opacity=".55"/>`).join('')}`;
+    }else if(s.id==='🍋 Lemonade'&&/lemon/.test(name)&&!/juice|syrup/.test(name)){
+      v=lemonWheel();
     }else if(/orange|lemon|fruit|citrus/.test(name)){
       v=`<circle r="14" fill="${c.accent}" stroke="#b67f39" stroke-width="1.4"/><circle r="10" fill="none" stroke="#fff3c8" stroke-width="1.3"/>${[0,60,120,180,240,300].map(a=>`<path d="M0 0V-10" transform="rotate(${a})" stroke="#fff1c6"/>`).join('')}`;
     }else if(/flower|petal|rose|lavender|cherry|chamomile|tea leaf|matcha|mint|herb/.test(name)){

@@ -144,8 +144,8 @@ const DrinkModule = (function () {
     },
     '🍋 Lemonade': {
       label: '🍋 Lemonade', type: 'lemonade',
-      liquidColor: '#d4d820', liquidColor2: '#e8f040',
-      foamColor: '#f8f8a0', cupTint: '#b0b818',
+      liquidColor: '#f4e3a0', liquidColor2: '#f5e9b5',
+      foamColor: '#fff2c5', cupTint: '#e9bd43',
       bobas: false, hasFoam: false, hasIce: true, rarity: 'base',
     },
     '🎲 Random': {
@@ -1847,11 +1847,11 @@ const DrinkModule = (function () {
       if (fillH > 20) {
         const lsX = CX+72, lsY = fillY+fillH*0.50;
         inner += `
-          <circle cx="${lsX}" cy="${lsY}" r="11" fill="rgba(255,255,100,0.28)" stroke="rgba(200,200,0,0.38)" stroke-width="1"/>
-          <line x1="${lsX-11}" y1="${lsY}" x2="${lsX+11}" y2="${lsY}" stroke="rgba(180,180,0,0.28)" stroke-width="0.75"/>
-          <line x1="${lsX}" y1="${lsY-11}" x2="${lsX}" y2="${lsY+11}" stroke="rgba(180,180,0,0.28)" stroke-width="0.75"/>
-          <line x1="${lsX-8}" y1="${lsY-8}" x2="${lsX+8}" y2="${lsY+8}" stroke="rgba(180,180,0,0.18)" stroke-width="0.75"/>
-          <line x1="${lsX+8}" y1="${lsY-8}" x2="${lsX-8}" y2="${lsY+8}" stroke="rgba(180,180,0,0.18)" stroke-width="0.75"/>`;
+          <circle cx="${lsX}" cy="${lsY}" r="11" fill="rgba(246,215,125,0.28)" stroke="rgba(204,154,44,0.38)" stroke-width="1"/>
+          <line x1="${lsX-11}" y1="${lsY}" x2="${lsX+11}" y2="${lsY}" stroke="rgba(179,130,39,0.28)" stroke-width="0.75"/>
+          <line x1="${lsX}" y1="${lsY-11}" x2="${lsX}" y2="${lsY+11}" stroke="rgba(179,130,39,0.28)" stroke-width="0.75"/>
+          <line x1="${lsX-8}" y1="${lsY-8}" x2="${lsX+8}" y2="${lsY+8}" stroke="rgba(179,130,39,0.18)" stroke-width="0.75"/>
+          <line x1="${lsX+8}" y1="${lsY-8}" x2="${lsX-8}" y2="${lsY+8}" stroke="rgba(179,130,39,0.18)" stroke-width="0.75"/>`;
       }
       if (fillH > 10)
         [{x:CX+18,d:1.8},{x:CX+35,d:2.3},{x:CX+52,d:1.5},{x:CX+68,d:2.1},{x:CX+82,d:1.9},{x:CX+44,d:2.4},{x:CX+60,d:1.7}]
