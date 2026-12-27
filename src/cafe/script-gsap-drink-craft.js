@@ -145,7 +145,7 @@ const GsapDrinkCraft=(()=>{
     if(['steep','grind','press','blend'].includes(s.action))return {duration:5.8,a:.19,b:.82};
     return {duration:5.5,a:.21,b:.8};
   };
-  const strictDeposit=a=>['stationary-collector','stationary-pitcher','serving-transfer'].includes(a['data-craft-key'])||['data-liquid-star','data-deposited-scoop','data-cake-tier','data-quiet-ice','data-liquid-band'].some(k=>Object.hasOwn(a,k))||a['data-material']==='tapioca';
+  const strictDeposit=a=>['stationary-collector','stationary-pitcher','serving-transfer'].includes(a['data-craft-key'])||['data-liquid-star','data-deposited-scoop','data-deposited-solid','data-cake-tier','data-quiet-ice','data-liquid-band'].some(k=>Object.hasOwn(a,k))||a['data-material']==='tapioca'||(Object.hasOwn(a,'data-solid-in-flight')&&!!a['data-craft-key']);
   const defTags=new Set(['defs','clipPath','linearGradient','radialGradient','stop','pattern','mask','filter']);
   function stageBuilder(s,ns,gs){
     const knots=knotsFor(s),records=[],ids=new Set(),keyframes=knots.length;
