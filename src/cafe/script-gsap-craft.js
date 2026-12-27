@@ -311,8 +311,8 @@ const GsapCraft=(()=>{
       mx=mp.x+(activeSource===2?wristX:0),ma=s.ma+(activeSource===2?sw:0),
       sx=sp.x+(activeSource===3?wristX:0),sa=s.sa+(activeSource===3?sw:0);
     tx('kettle',kx,s.ky,ka);put('kettle','opacity',kp.alpha);tx('milk',mx,s.my,ma);put('milk','opacity',mp.alpha);tx('shot',sx,s.sy,sa);put('shot','opacity',sp.alpha);
-    tx('whisk',s.wx+wiggle,s.wy+wiggleY,s.wa+wiggle*.7);put('whisk','opacity',s.wvis);
-    tx('frother',s.fx+wiggle*.54,s.fy+wiggleY*.36,s.fa+wiggle*.32);put('frother','opacity',s.fvis);tx('scoop',tp.x,s.ty,s.ta);put('scoop','opacity',tp.alpha);
+    tx('whisk',s.wx+(s.wvis>0?wiggle:0),s.wy+(s.wvis>0?wiggleY:0),s.wa+(s.wvis>0?wiggle*.7:0));put('whisk','opacity',s.wvis);
+    tx('frother',s.fx+(s.fvis>0?wiggle*.54:0),s.fy+(s.fvis>0?wiggleY*.36:0),s.fa+(s.fvis>0?wiggle*.32:0));put('frother','opacity',s.fvis);tx('scoop',tp.x,s.ty,s.ta);put('scoop','opacity',tp.alpha);
     // Heavy equipment never physically slides around on the counter.
     tx('machine',0,0);put('machine','opacity',phase(s.machine,-220,0));tx('filter',0,0);put('filter','opacity',phase(s.filter,-160,0));
     tx('catch',0,0);put('catch','opacity',phase(s.catchX,-180,0));tx('powderTray',0,0);put('powderTray','opacity',phase(s.tray,-170,0));
@@ -341,36 +341,47 @@ const GsapCraft=(()=>{
     tx('powderDrop',tp.x+5,s.ty+9+phase(s.powderDrop,0,1)*9);
     const sl=s.shot,shotY=42*(1-sl*.94);
     put('shotLiquid','d',`M-18 ${F(shotY)}H18L17 42Q0 47 -17 42Z`);put('shotLiquid','opacity',sl>0?.96:0);
-    put('milkSwirl','opacity',s.swirl);put('milkSwirl','transform',`rotate(${F(reduced?0:Math.sin(phaseSeconds*3.4)*8)} 0 -15)`);
+    put('milkSwirl','opacity',s.swirl);if(s.swirl>0)put('milkSwirl','transform',`rotate(${F(reduced?0:Math.sin(phaseSeconds*3.4)*8)} 0 -15)`);
     const [cx,cy]=[s.cupX,232-h*s.cupScale],surfaceY=cy+(m?surfTop:liqY)*s.cupScale;
     const src=Math.round(s.source),source=src===1?point(kx,s.ky,ka,47,-23):src===2?point(mx,s.my,ma,43,-26):src===3?point(sx,s.sy,sa,22,-3):[106,129];
     let target=[s.landX,surfaceY+s.landY];
     if(src===5)target=[108,s.sy+42*(1-s.shot*.94)];
     else if(src===1&&s.landY<0)target=[111,114];
     const width=src===2?3.5:src===3?3.15:src===5?2.4:3.4;
-    const d=`M${F(source[0])} ${F(source[1])}Q${F(lerp(source[0],target[0],.38))} ${F(lerp(source[1],target[1],.27))} ${F(target[0])} ${F(target[1])}`;
     const active=clamp(s.flow);put('stream','opacity',active);put('stream','data-source',['none','kettle','milk','shot','unused','espresso'][src]||'none');
-    put('streamShade','d',d);put('streamShade','stroke-width',width+1.6);put('streamCore','d',d);
-    put('streamCore','stroke',src===3||src===5||s.ink>.55?'#6b3a1f':src===1?'#c1d4d0':'#f6e9d0');put('streamCore','stroke-width',width);
-    put('streamShine','d',d);put('streamShine','stroke-dasharray',src===5?'3 7':'7 18');put('streamShine','stroke-dashoffset',reduced?0:-phaseSeconds*45%25);
-    put('impact','cx',target[0]);put('impact','cy',target[1]);put('impact','rx',reduced?6:5.5+Math.sin(phaseSeconds*7)*1.6);
-    put('impact','opacity',active*.82);
-    const aux=src===5?active:s.filterDrip,auxX=src===5?118:111,auxY=src===5?129:151,auxTargetX=src===5?116:111,auxTargetY=s.sy+42*(1-s.shot*.94);
-    const auxD=`M${F(auxX)} ${F(auxY)} Q${F(lerp(auxX,auxTargetX,.5))} ${F(lerp(auxY,auxTargetY,.40))} ${F(auxTargetX)} ${F(auxTargetY)}`;
-    put('auxStream','opacity',aux);put('auxCore','d',auxD);put('auxCore','stroke-dashoffset',reduced?0:-phaseSeconds*35%8.5);put('auxShine','d',auxD);
-    const drainPoint=point(cx,cy+h*s.cupScale,s.tilt,-w*s.cupScale,-h*s.cupScale);
-    const drain=`M${F(drainPoint[0])} ${F(drainPoint[1])}Q${F(lerp(drainPoint[0],192,.45))} ${F(lerp(drainPoint[1],229,.36))} 192 229`;
-    put('drain','opacity',s.drain);put('drainCore','d',drain);put('drainShine','d',drain);
+    // Hidden highlights used to update their decorative dash offsets even
+    // while no liquid was flowing. Apply their geometry only when visible;
+    // every visible frame still uses the identical connected source math.
+    if(active>0){
+      const d=`M${F(source[0])} ${F(source[1])}Q${F(lerp(source[0],target[0],.38))} ${F(lerp(source[1],target[1],.27))} ${F(target[0])} ${F(target[1])}`;
+      put('streamShade','d',d);put('streamShade','stroke-width',width+1.6);put('streamCore','d',d);
+      put('streamCore','stroke',src===3||src===5||s.ink>.55?'#6b3a1f':src===1?'#c1d4d0':'#f6e9d0');put('streamCore','stroke-width',width);
+      put('streamShine','d',d);put('streamShine','stroke-dasharray',src===5?'3 7':'7 18');put('streamShine','stroke-dashoffset',reduced?0:-phaseSeconds*45%25);
+      put('impact','cx',target[0]);put('impact','cy',target[1]);put('impact','rx',reduced?6:5.5+Math.sin(phaseSeconds*7)*1.6);put('impact','opacity',active*.82);
+    }
+    const aux=src===5?active:s.filterDrip;
+    put('auxStream','opacity',aux);
+    if(aux>0){
+      const auxX=src===5?118:111,auxY=src===5?129:151,auxTargetX=src===5?116:111,auxTargetY=s.sy+42*(1-s.shot*.94);
+      const auxD=`M${F(auxX)} ${F(auxY)} Q${F(lerp(auxX,auxTargetX,.5))} ${F(lerp(auxY,auxTargetY,.40))} ${F(auxTargetX)} ${F(auxTargetY)}`;
+      put('auxCore','d',auxD);put('auxCore','stroke-dashoffset',reduced?0:-phaseSeconds*35%8.5);put('auxShine','d',auxD);
+    }
+    put('drain','opacity',s.drain);
+    if(s.drain>0){
+      const drainPoint=point(cx,cy+h*s.cupScale,s.tilt,-w*s.cupScale,-h*s.cupScale);
+      const drain=`M${F(drainPoint[0])} ${F(drainPoint[1])}Q${F(lerp(drainPoint[0],192,.45))} ${F(lerp(drainPoint[1],229,.36))} 192 229`;
+      put('drainCore','d',drain);put('drainShine','d',drain);
+    }
     const steamX=s.cupX!==278?s.cupX:s.steamX,steamY=s.steamY;tx('steam',steamX,steamY);put('steam','opacity',s.steam);
-    for(let i=0;i<parts.steamPaths.length;i++){
+    if(s.steam>0)for(let i=0;i<parts.steamPaths.length;i++){
       const f=reduced?.35:(phaseSeconds/2.6+i*.29)%1;
       set(parts.steamPaths[i],'opacity',Math.sin(Math.PI*f)*.74);
       set(parts.steamPaths[i],'transform',`translate(${F(Math.sin(f*Math.PI*2+i)*2.8)} ${F(-f*9)})`);
     }
     const cupFlow=src!==5&&!(src===1&&s.landY<0),ripple=clamp((cupStir||milkStir?s.stir*.72:0)+(cupFlow?active*.22:0)+s.rinse*.46);
     const rippleAt=milkStir?point(mx,s.my,ma,0,-15):[cx,surfaceY];
-    put('surfaceRipple','opacity',ripple);put('surfaceRipple','cx',rippleAt[0]);put('surfaceRipple','cy',rippleAt[1]);
-    put('surfaceRipple','rx',reduced?13:12+Math.sin(phaseSeconds*7)*5);
+    put('surfaceRipple','opacity',ripple);
+    if(ripple>0){put('surfaceRipple','cx',rippleAt[0]);put('surfaceRipple','cy',rippleAt[1]);put('surfaceRipple','rx',reduced?13:12+Math.sin(phaseSeconds*7)*5);}
     for(let i=0;i<parts.artLeaves.length;i++){
       const a=phase(s.art,i*.84/parts.artLeaves.length,(i+1)*.84/parts.artLeaves.length);
       set(parts.artLeaves[i],'opacity',a);
@@ -432,10 +443,11 @@ const GsapCraft=(()=>{
       // Cancel its global ticker immediately; never leave a pending frame.
       lib.ticker.sleep();
       apply(root,parts,entry.state,id,effective,resolved.done||reduced?0:phaseSeconds,reduced||resolved.done);
-      root.setAttribute('data-progress',String(F(p)));root.setAttribute('data-stage',String(resolved.stage));root.setAttribute('data-action',String(resolved.action||resolved.stage));
-      root.setAttribute('data-reduced-motion',String(reduced));root.setAttribute('data-pilot-stage-time',String(F(t)));
-      root.setAttribute('data-pilot-stage-duration',String(entry.plan.duration));
-      root.setAttribute('data-pilot-fill',String(F(entry.state.fill)));root.setAttribute('data-pilot-rinse',String(F(entry.state.rinse)));
+      const rootPut=(key,value)=>{const text=String(value);if(root.getAttribute(key)!==text)root.setAttribute(key,text);};
+      rootPut('data-progress',F(p));rootPut('data-stage',resolved.stage);rootPut('data-action',resolved.action||resolved.stage);
+      rootPut('data-reduced-motion',reduced);rootPut('data-pilot-stage-time',F(t));
+      rootPut('data-pilot-stage-duration',entry.plan.duration);
+      rootPut('data-pilot-fill',F(entry.state.fill));rootPut('data-pilot-rinse',F(entry.state.rinse));
       lastPhase=phaseSeconds;lastPct=p;stats.frames++;stats.motion++;
       return true;
     }
