@@ -22,7 +22,7 @@ const TimerModule = (function() {
   let configHours = 0, configMinutes = 25, configSeconds = 0;
   let selectedGoal = null;
   let pendingWorkshopRecipe = null;
-  let popOutWindow = null;
+  let popOutWindow = null, popupLinkId = null, lastPopupCommand = 0;
   let mainPageScrollY = 0;
 
   // Pomodoro state
@@ -40,6 +40,7 @@ const TimerModule = (function() {
     cancelPomoAutoStart(); clearInterval(timerInterval); timerRunning=false;
     drinkSessionActive=false; focusRunStartedAtMs=null; phaseEndsAtMs=0;
     if(typeof MusicModule!=='undefined') MusicModule.stopAllAudio();
+    notifyPopupUnavailable();
     syncTimerVisualState();
   }
 
@@ -250,13 +251,29 @@ const TimerModule = (function() {
     }, 1800);
   }
 
+  function popupSessionActive(){
+    return drinkSessionActive&&!sessionStatsRecorded&&!completionPending()&&
+      !document.getElementById('timerPage')?.classList.contains('hidden');
+  }
+
+  function notifyPopupUnavailable(){
+    // Do not write a stale sync value after losing the main writer lock.
+    // Notify only the actual popup opened by this main document instead.
+    if(!popupLinkId||!popOutWindow||popOutWindow.closed)return;
+    try{
+      const origin=window.location?.origin;
+      popOutWindow.postMessage({type:'letsfocus-popup-unavailable',popupLinkId},origin&&origin!=='null'?origin:'*');
+    }catch(_){}
+  }
+
   function broadcastState(extra) {
-    if (!canWrite()) return;
+    if (!canWrite()) { notifyPopupUnavailable(); return; }
     saveRecovery();
     try {
       localStorage.setItem(SYNC_KEY, JSON.stringify({
         remaining: remainingSeconds,
         total: totalSeconds,
+        popupLinkId, sessionId, active: popupSessionActive(),
         running: timerRunning,
         durationSeconds: totalSeconds,
         brewing: drinkSessionActive && remainingMs > 0 && isFocusPhase(),
@@ -265,7 +282,7 @@ const TimerModule = (function() {
         ts: Date.now(),
         ...extra
       }));
-    } catch(e) {}
+    } catch(e) { notifyPopupUnavailable(); }
   }
 
   // ---- Motivational quotes ----
@@ -1000,10 +1017,16 @@ const TimerModule = (function() {
   }
 
   function openPopOut() {
-    if (popOutWindow && !popOutWindow.closed) { popOutWindow.focus(); return; }
+    if(!canWrite()||!popupSessionActive())return;
+    // Reopening is an explicit reconnect, including after a lost reply,
+    // main-page reload or browser storage error. Reuse the named window,
+    // but bind a new connection to this document and current session.
+    if(popOutWindow&&!popOutWindow.closed){try{popOutWindow.close();}catch(_){}}
 
     const sounds = JSON.parse(localStorage.getItem('letsfocus_volumes') || '{}');
-    const state = { remaining: remainingSeconds, total: totalSeconds, running: timerRunning, brewing: drinkSessionActive && remainingMs > 0 && isFocusPhase(), h: timerHours, m: timerMinutes, s: timerSeconds };
+    popupLinkId=newSessionId();lastPopupCommand=0;
+    const state = { remaining: remainingSeconds, total: totalSeconds, running: timerRunning, brewing: drinkSessionActive && remainingMs > 0 && isFocusPhase(), h: timerHours, m: timerMinutes, s: timerSeconds,
+      popupLinkId, sessionId:currentSessionId(), active:true };
     let drinkVisual = null;
     try { drinkVisual = JSON.parse(localStorage.getItem('letsfocus_drink_sync') || 'null'); } catch(e) {}
 
@@ -1011,9 +1034,10 @@ const TimerModule = (function() {
     if(visualInfo)drinkVisual=visualInfo;
     const popHTML = buildPopOutHTML(sounds, state, drinkVisual);
     popOutWindow = window.open('', 'LetsFocusTimer', 'width=400,height=600,resizable=yes,scrollbars=no,toolbar=no,menubar=no,location=no,status=no');
-    if (!popOutWindow) { showCustomAlert('Pop-out blocked! Please allow pop-ups for this site.'); return; }
+    if (!popOutWindow) { popupLinkId=null;showCustomAlert('Pop-out blocked! Please allow pop-ups for this site.'); return; }
     popOutWindow.document.write(popHTML);
     popOutWindow.document.close();
+    broadcastState();
   }
 
   function buildPopOutHTML(sounds, state, drinkVisual) {
@@ -1070,7 +1094,8 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 .po-start { background:linear-gradient(135deg,#10b981,#059669); color:#fff; }
 .po-start.pause { background:linear-gradient(135deg,#f59e0b,#d97706); }
 .po-reset { background:rgba(212,165,116,0.2); border:1px solid rgba(212,165,116,0.4); color:#d4a574; }
-.po-btn:hover { transform:translateY(-2px); opacity:0.9; }
+.po-btn:hover:not(:disabled) { transform:translateY(-2px); opacity:0.9; }
+.po-btn:disabled { opacity:0.58; cursor:not-allowed; }
 .po-progress { margin:0 16px 8px; background:rgba(255,255,255,0.1); border-radius:8px; height:6px; overflow:hidden; }
 .po-progress-fill { height:100%; background:linear-gradient(90deg,#6b4423,#d9a978); border-radius:8px; transition:width 1s linear; width:0%; }
 .po-pct { text-align:center; font-size:0.78rem; color:rgba(212,165,116,0.7); margin-bottom:8px; }
@@ -1152,7 +1177,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 </div>
 <div class="po-progress"><div class="po-progress-fill" id="poProgressFill" style="width:${initialPct}%"></div></div>
 <div class="po-pct" id="poPct">${Math.round(initialPct)}%</div>
-<div class="po-sync-status" id="poSyncStatus">🔄 Synced with main window</div>
+<div class="po-sync-status" id="poSyncStatus" role="status">Connecting to main timer…</div>
 <div class="po-sounds">
   <div class="po-sounds-toggle" id="poSoundsToggle">
     <span class="po-sounds-title">🎵 White Noise</span>
@@ -1176,23 +1201,33 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <script src="src/cafe/script-drink-rarity-effects.js?v=3"><\/script>
 <script src="src/cafe/script-drink-craft.js?v=all-motion-2"><\/script>
 <script src="src/focus/script-timer.js?v=all-motion-2"><\/script>
-<script src="src/focus/script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
+<script src="src/focus/script-timer-popout.js?v=popup-ack-1"><\/script></body></html>`;
   }
 
   // Listen for commands from pop-out
   function listenForPopOutCommands() {
     const CMD_KEY = 'letsfocus_timer_cmd';
-    let lastCmdTs = 0;
     window.addEventListener('storage', (e) => {
-      if (e.key !== CMD_KEY || !canWrite() || completionPending()) return;
-      try {
-        const data = JSON.parse(e.newValue);
-        if (data.ts <= lastCmdTs) return;
-        lastCmdTs = data.ts;
-        if (!drinkSessionActive || document.getElementById('timerPage')?.classList.contains('hidden') || document.getElementById('sessionRecovery')) return;
-        if (data.cmd === 'toggle') toggleTimer();
-        else if (data.cmd === 'reset') resetTimer();
-      } catch(err) {}
+      if(e.key!==CMD_KEY||!popupLinkId||!canWrite())return;
+      try{
+        const data=JSON.parse(e.newValue);
+        if(!data||data.popupLinkId!==popupLinkId||!Number.isSafeInteger(data.seq)||
+          data.seq<=lastPopupCommand||!['start','pause','reset'].includes(data.cmd))return;
+        lastPopupCommand=data.seq;
+        let accepted=false;
+        if(data.sessionId===sessionId&&popupSessionActive()&&!document.getElementById('sessionRecovery')){
+          if(data.cmd==='reset')accepted=resetTimer()!==false;
+          else if(data.cmd==='start'&&remainingMs<=0)accepted=false;
+          else{
+            const requestedRunning=data.cmd==='start';
+            if(timerRunning!==requestedRunning)toggleTimer();
+            accepted=timerRunning===requestedRunning;
+          }
+        }
+        // The popup never assumes its request succeeded. The response includes
+        // authoritative state even if the request was stale or rejected.
+        broadcastState({popupAck:data.seq,popupAccepted:accepted});
+      }catch(_){}
     });
   }
 
@@ -1723,7 +1758,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
     initInlineTimerEdit();
     initKeyboardShortcuts();
     initSoundPresets();
-    window.addEventListener('pagehide', saveRecovery);
+    window.addEventListener('pagehide', () => {saveRecovery();notifyPopupUnavailable();});
     document.addEventListener('letsfocus:writerlost', stopForWriterLoss);
     document.addEventListener('visibilitychange', saveRecovery);
     // Bootstrap initializes drinks after the timer module.

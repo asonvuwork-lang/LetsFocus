@@ -62,6 +62,8 @@ const StatsModule = (function () {
   }
 
   function formatTime(secs) {
+    secs=Math.max(0,Math.floor(Number(secs)||0));
+    if(secs<60)return `${secs}s`;
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     if (h > 0) return `${h}h ${m}m`;
@@ -87,8 +89,8 @@ const StatsModule = (function () {
 
     if (bestEl) {
       if (data.bestSession) {
-        const d = new Date(data.bestSession.date + 'T00:00:00');
-        const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const d = new Date(data.bestSession.date + 'T00:00:00Z');
+        const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone:'UTC' });
         bestEl.textContent = `${formatTime(data.bestSession.seconds)} on ${dateStr}${data.bestSession.goal ? ' — ' + data.bestSession.goal : ''}`;
       } else {
         bestEl.textContent = 'No sessions yet — start your first focus session!';
@@ -100,10 +102,13 @@ const StatsModule = (function () {
       chartEl.innerHTML = '';
       const daily = data.daily || {};
       const days = [];
+      // Persisted history uses UTC day keys. Derive both chart dates and
+      // weekday labels in UTC, rather than mixing two calendar days.
+      const now=new Date();now.setUTCHours(0,0,0,0);
       for (let i = 6; i >= 0; i--) {
-        const d = new Date(); d.setDate(d.getDate() - i);
+        const d = new Date(now); d.setUTCDate(d.getUTCDate() - i);
         const key = d.toISOString().slice(0, 10);
-        days.push({ key, label: DAYS[d.getDay()], isToday: i === 0, secs: daily[key] || 0 });
+        days.push({ key, label: DAYS[d.getUTCDay()], isToday: i === 0, secs: daily[key] || 0 });
       }
       const maxSecs = Math.max(...days.map(d => d.secs), 60);
       days.forEach(day => {
@@ -116,7 +121,7 @@ const StatsModule = (function () {
         const bar = document.createElement('div');
         bar.className = 'stats-bar' + (day.isToday ? ' today' : '');
         bar.style.height = heightPct + 'px';
-        bar.title = day.label + ': ' + formatTime(day.secs);
+        bar.title = day.label + ' ' + day.key + ' (UTC): ' + formatTime(day.secs);
         const lbl = document.createElement('div');
         lbl.className = 'stats-bar-day';
         lbl.textContent = day.isToday ? 'Today' : day.label;
