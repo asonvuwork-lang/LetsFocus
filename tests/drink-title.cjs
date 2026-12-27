@@ -22,8 +22,11 @@ function luminance(hex){
   const rgb=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
 }
-const palette=[...css.matchAll(/:root(?:\[data-appearance="dark"\])?\s*\{\s*--drink-title-ink:(#[0-9a-f]{6});\s*--drink-title-halo:(#[0-9a-f]{6});\s*--drink-rare-ink:(#[0-9a-f]{6});\s*--drink-epic-ink:(#[0-9a-f]{6});\s*--drink-legendary-ink:(#[0-9a-f]{6});/g)];
+const palette=[...css.matchAll(/:root(?:,\s*:root\[data-cafe-sketch-ready="true"\]\[data-cafe-photo-style="outline"\]|\[data-appearance="dark"\])?\s*\{\s*--drink-title-ink:(#[0-9a-f]{6});\s*--drink-title-halo:(#[0-9a-f]{6});\s*--drink-rare-ink:(#[0-9a-f]{6});\s*--drink-epic-ink:(#[0-9a-f]{6});\s*--drink-legendary-ink:(#[0-9a-f]{6});/g)];
 assert.equal(palette.length,2);
+assert.match(palette[0][0],/data-cafe-sketch-ready="true"\]\[data-cafe-photo-style="outline"\]/,'only ready white-paper outline reuses the lighter theme ink palette');
+assert.match(css,/\[data-cafe-sketch-ready="true"\]\[data-cafe-photo-style="outline"\] #poDrinkLabel \{\s*-webkit-text-stroke:\.55px var\(--drink-title-halo\)/);
+assert.match(css,/\[data-cafe-sketch-ready="true"\]\[data-cafe-photo-style="outline"\] #poDrinkLabel \{\s*text-shadow:0 0 1px var\(--drink-title-halo\)/);
 let min=Infinity;
 for(const [,base,halo,rare,epic,legend] of palette)for(const ink of [base,rare,epic,legend]){
   const [hi,lo]=[luminance(ink),luminance(halo)].sort((a,b)=>b-a);
@@ -45,7 +48,7 @@ const popupSource=timer.replace('return { init, showTimerPage','return { buildPo
 const context=vm.createContext({});vm.runInContext(popupSource,context);
 const popup=vm.runInContext('TimerModule.buildPopOutHTML({}, {running:false,remaining:100,total:150,h:0,m:1,s:40,drinkPct:33}, null)',context);
 assert(popup.includes('id="poDrinkLabel"'));assert(!popup.includes('id="drinkProgressLabel"'),'popup already has no separate stage caption');
-assert.match(popup,/styles-cafe-atmosphere\.css\?v=title-1/);
+assert.match(popup,/styles-cafe-atmosphere\.css\?v=title-2/);
 const popName=popup.match(/\.po-drink-label\s*\{([^}]+)\}/)[1];assert.match(popName,/font-weight:700/);assert.doesNotMatch(popName,/background:|border:|animation:|font-style:italic/);
 assert.doesNotMatch(popup,/\.po-drink-label::after\s*\{/,'remove old animated title sweep');
 console.log(`Drink titles: bold transparent lettering, both themes and rarity halo contrast >= ${min.toFixed(2)}:1, 320/390/768/1280 hierarchy/wrapping, accessible 1px stage status, popup title and no stage badge; no new animation.`);

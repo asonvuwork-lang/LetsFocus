@@ -447,7 +447,8 @@
    halo keeps the word readable on arbitrary photos and RGB wallpapers
    without covering a rectangular area of the scene. Rare drinks retain a
    restrained, static colour accent; the timer remains the visual hero. */
-:root {
+:root,
+:root[data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"] {
   --drink-title-ink:#38271e; --drink-title-halo:#fff6e7;
   --drink-rare-ink:#613083; --drink-epic-ink:#83234f; --drink-legendary-ink:#73420b;
 }
@@ -486,11 +487,22 @@
 :root[data-appearance] #timerPage #drinkProgressTitle.drink-name-rare { color:var(--drink-rare-ink)!important; }
 :root[data-appearance] #timerPage #drinkProgressTitle.drink-name-epic { color:var(--drink-epic-ink)!important; }
 :root[data-appearance] #timerPage #drinkProgressTitle.drink-name-legendary { color:var(--drink-legendary-ink)!important; }
+/* Ink outline deliberately renders white paper independent of app theme.
+   Dark editorial ink reads naturally there, with only a faint warm halo
+   around strokes that happen to cross a detail in the outline. */
+:root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"] #timerPage #drinkProgressTitle,
+:root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"] #poDrinkLabel {
+  text-shadow:0 0 1px var(--drink-title-halo),0 .5px 1px var(--drink-title-halo)!important;
+}
 @supports(paint-order:stroke fill) {
   :root[data-appearance] #timerPage #drinkProgressTitle,
   :root[data-appearance] #poDrinkLabel {
     -webkit-text-stroke:1.3px var(--drink-title-halo);
     paint-order:stroke fill;
+  }
+  :root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"] #timerPage #drinkProgressTitle,
+  :root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"] #poDrinkLabel {
+    -webkit-text-stroke:.55px var(--drink-title-halo);
   }
 }
 @media(forced-colors:active) {
