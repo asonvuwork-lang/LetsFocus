@@ -523,7 +523,8 @@ document.addEventListener('letsfocus:ready', function() {
   const _bView = document.getElementById('goalBoardView');
 
   const _fBtn = document.getElementById('viewFocusBtn');
-  function selectGoalView(view) {
+  function selectGoalView(view, persist=true) {
+    if(persist)MainControlsModule.setGoalView(view);
     const focus = document.getElementById('focusNextCard');
     [[_lBtn,_lView,'list'],[_bBtn,_bView,'board'],[_fBtn,focus,'focus']].forEach(([button,panel,name]) => {
       const active = view === name;
@@ -539,7 +540,7 @@ document.addEventListener('letsfocus:ready', function() {
   _lBtn?.addEventListener('click', () => selectGoalView('list'));
   _bBtn?.addEventListener('click', () => selectGoalView('board'));
   _fBtn?.addEventListener('click', () => selectGoalView('focus'));
-  selectGoalView('list');
+  selectGoalView(MainControlsModule.getGoalView(),false);
 
   // ---- Shop full page ----
   function openShopPage() {

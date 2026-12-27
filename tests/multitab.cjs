@@ -56,7 +56,7 @@ function harness({useLocks=true,initial=[]}={}){
   b.goals.completeGoalByIndex(0,[]);await flush();
   assert.deepEqual(JSON.parse(origin.data.get('goals')).map(g=>g.text),['first tab']);assert.equal(b.rewards,0);
   // The timer pop-out may send commands/volume edits without invalidating the owner.
-  for(const key of ['letsfocus_timer_cmd','letsfocus_volumes','letsfocus_cafe_solid_colour_v1','letsfocus_cafe_photo_style_v1','letsfocus_cafe_sketch_colour_v1','unrelated'])a.window.emit('storage',{key});
+  for(const key of ['letsfocus_timer_cmd','letsfocus_volumes','letsfocus_cafe_solid_colour_v1','letsfocus_cafe_photo_style_v1','letsfocus_cafe_sketch_colour_v1','letsfocus_goal_view_v1','unrelated'])a.window.emit('storage',{key});
   assert.equal(a.guard.canWrite(),true);
   a.window.emit('pagehide');await flush();assert(a.flushSawOwner,'pending writes flush before releasing lock');
   const c=origin.makeTab();c.start();await flush();

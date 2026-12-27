@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="src/focus/styles-timer-layout.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="src/focus/styles-session-completion.css?v=drink-title-1">
   <link rel="stylesheet" href="src/focus/styles-focus-mode.css?v=appearance-1">
-  <link rel="stylesheet" href="src/ui/styles-main-controls.css?v=guest-rc-20261224">
+  <link rel="stylesheet" href="src/ui/styles-main-controls.css?v=onboarding-focus-1">
   <link rel="stylesheet" href="src/integrations/styles-account.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="src/progress/styles-leaderboard.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="src/cafe/style-workshop.css?v=guest-rc-20261224">
@@ -113,6 +113,14 @@
       <div class="container">
         <main id="goalPanel">
           <h2>Goal Area</h2>
+          <section id="firstVisitWelcome" class="focus-welcome" aria-label="Welcome to LetsFocus" hidden>
+            <p><strong>Welcome to your focus café</strong><small>Explore at your own pace. The tour is optional.</small></p>
+            <div class="focus-welcome-actions"><button type="button" id="welcomeTourBtn">Show me around</button><button type="button" id="welcomeDismissBtn">Not now</button></div>
+          </section>
+          <div class="quick-focus-entry">
+            <p><strong>Ready to focus?</strong><small>Start a timer with no goal required.</small></p>
+            <button type="button" id="quickFocusBtn" aria-haspopup="dialog" aria-controls="timerConfirmOverlay">☕ Quick focus</button>
+          </div>
           <div class="goal-controls">
             <div class="controls-center">
               <div class="goal-input-wrap">
@@ -208,7 +216,7 @@
           <!-- Coffee Timer Widget -->
           <div class="widget coffee-timer-widget">
             <div class="coffee-container" id="coffeeContainer">
-              <div class="coffee-cup" id="coffeeCup" role="button" tabindex="0" aria-label="Choose a goal and focus time">
+              <div class="coffee-cup" id="coffeeCup" role="button" tabindex="0" aria-label="Configure a focus session, with or without a goal">
                 <div class="coffee-handle"></div>
                 <div class="coffee-body">
                   <span class="coffee-text">Time</span>
@@ -461,9 +469,8 @@
       <!-- Step 1: Pick a goal -->
       <div id="configStep1" class="config-step">
         <div class="timer-config-title">What are you focusing on? ☕</div>
-        <div class="goal-picker-list" id="goalPickerList">
-          <p class="goal-picker-empty">No goals yet — add one on the Goals tab first!</p>
-        </div>
+        <p class="focus-prep-note">Choose an unfinished goal, or focus without one.</p>
+        <div class="goal-picker-list" id="goalPickerList"></div>
         <div class="timer-confirm-controls">
           <button id="goalPickerNextBtn" class="timer-confirm-btn start" disabled>Next →</button>
           <button id="goalPickerCancelBtn" class="timer-confirm-btn cancel">Cancel</button>
@@ -472,7 +479,7 @@
 
       <!-- Step 2: Set time -->
       <div id="configStep2" class="config-step hidden">
-        <div class="timer-config-title">Set Your Focus Time</div>
+        <div class="timer-config-title">Prepare your focus session</div>
         <div class="selected-goal-preview" id="selectedGoalPreview"></div>
 
         <!-- Pomodoro / Custom toggle -->
@@ -506,10 +513,13 @@
           </div>
         </div>
         <div class="timer-input-hint">Set hours, minutes and seconds · Tab to move between fields</div>
-
-        <div class="timer-confirm-controls">
-          <button id="confirmStartBtn" class="timer-confirm-btn start">Start Session</button>
+        <label class="config-drink-control" for="configDrinkSelect"><span>Your drink</span><select id="configDrinkSelect" aria-label="Choose an available drink for this session"></select></label>
+        <p class="focus-prep-note">Open your timer, then press Start whenever you're ready.</p>
+        <p id="focusSetupStatus" role="status"></p>
+        <div class="timer-confirm-controls focus-setup-actions">
+          <button id="confirmStartBtn" class="timer-confirm-btn start">Open timer</button>
           <button id="confirmBackBtn" class="timer-confirm-btn cancel">← Back</button>
+          <button id="confirmCancelBtn" class="timer-confirm-btn cancel" type="button">Cancel</button>
         </div>
       </div>
 
@@ -574,17 +584,17 @@
       <!-- LEFT: Timer Display -->
       <div class="timer-left-col">
         <div class="focus-session-box">
-          <h1 class="timer-title">Focus Session</h1>
+          <div class="timer-heading-row"><h1 class="timer-title">Focus Session</h1><button id="editTimerBtn" class="timer-edit-link" type="button" aria-haspopup="dialog" aria-controls="timerEditDialog">Edit time</button></div>
           <div class="pomo-session-indicator hidden" id="pomoSessionIndicator">
             <span class="pomo-phase-badge" id="pomoPhaseLabel">🍅 Work</span>
             <span class="pomo-cycle-tracker" id="pomoCycleTracker"></span>
           </div>
           <div class="timer-display-large">
-            <span id="timerHours" role="button" tabindex="0" aria-label="Edit hours">00</span>
+            <span id="timerHours" role="button" tabindex="0" aria-label="Edit remaining hours" aria-haspopup="dialog" aria-controls="timerEditDialog">00</span>
             <span class="timer-colon">:</span>
-            <span id="timerMinutes" role="button" tabindex="0" aria-label="Edit minutes">25</span>
+            <span id="timerMinutes" role="button" tabindex="0" aria-label="Edit remaining minutes" aria-haspopup="dialog" aria-controls="timerEditDialog">25</span>
             <span class="timer-colon">:</span>
-            <span id="timerSeconds" role="button" tabindex="0" aria-label="Edit seconds">00</span>
+            <span id="timerSeconds" role="button" tabindex="0" aria-label="Edit remaining seconds" aria-haspopup="dialog" aria-controls="timerEditDialog">00</span>
           </div>
           <div class="timer-progress-container">
             <div class="timer-progress-bar">
@@ -600,7 +610,7 @@
             <span class="kbd-key">Space</span> pause &nbsp;·&nbsp;
             <span class="kbd-key">R</span> reset &nbsp;·&nbsp;
             <span class="kbd-key">Esc</span> back &nbsp;·&nbsp;
-            <span class="kbd-key">click digit</span> edit
+            <span class="kbd-key">Edit time</span> change duration
           </div>
           <div class="session-stats">
             <div class="stat-item">
@@ -718,6 +728,19 @@
 
       </div>
     </div>
+    <dialog id="timerEditDialog" class="main-action-dialog timer-edit-dialog" aria-labelledby="timerEditTitle" aria-describedby="timerEditHint">
+      <h2 id="timerEditTitle">Edit remaining time</h2>
+      <p id="timerEditHint">Your timer pauses while editing. Only time spent focusing counts; today's orders still require their minimum.</p>
+      <form id="timerEditForm">
+        <div class="timer-edit-fields">
+          <label for="editHours">Hours<input id="editHours" type="number" inputmode="numeric" min="0" max="23" step="1" required></label>
+          <label for="editMinutes">Minutes<input id="editMinutes" type="number" inputmode="numeric" min="0" max="59" step="1" required></label>
+          <label for="editSeconds">Seconds<input id="editSeconds" type="number" inputmode="numeric" min="0" max="59" step="1" required></label>
+        </div>
+        <p id="timerEditStatus" role="status"></p>
+        <div class="main-action-buttons"><button type="button" id="timerEditCancel">Cancel</button><button type="submit">Apply time</button></div>
+      </form>
+    </dialog>
   </div><!-- end timerPage -->
 
   <!-- Guest-only launch: backup validation, accessibility and recovery, no account SDK. -->
@@ -727,7 +750,7 @@
   <script src="src/goals/script-categories.js?v=vietnamese-1"></script>
   <script src="src/goals/script-goals.js?v=responsive-1"></script>
   <script src="src/focus/script-session-completion.js?v=pomo-break-1"></script>
-  <script src="src/focus/script-timer.js?v=all-motion-2"></script>
+  <script src="src/focus/script-timer.js?v=onboarding-focus-1"></script>
   <script src="src/focus/script-music.js?v=guest-rc-20261224"></script>
   <script src="src/progress/script-stats.js?v=short-sessions-1"></script>
   <script src="src/progress/script-cafe-journal.js?v=2"></script>
@@ -742,7 +765,7 @@
   <script src="src/cafe/script-drink.js?v=all-motion-2"></script>
   <script src="src/progress/script-xp.js?v=guest-rc-20261224"></script>
   <script src="src/goals/script-templates.js?v=guest-rc-20261224"></script>
-  <script src="src/ui/script-tour.js?v=outline-1"></script>
+  <script src="src/ui/script-tour.js?v=onboarding-focus-1"></script>
   <script src="src/cafe/script-shop.js?v=inventory-refresh-1"></script>
   <script src="src/cafe/script-daily-orders.js?v=3"></script>
   <script src="src/progress/script-order-stats.js?v=1"></script>
@@ -753,11 +776,11 @@
   <script src="src/focus/script-timer-layout.js?v=cafe-atmosphere-1"></script>
   <script src="src/focus/script-focus-mode.js?v=guest-rc-20261224"></script>
   <script src="src/focus/script-session-menu.js?v=photo-2"></script>
-  <script src="src/ui/script-main-controls.js?v=guest-rc-20261224"></script>
+  <script src="src/ui/script-main-controls.js?v=onboarding-focus-1"></script>
   <script src="src/progress/script-leaderboard.js?v=guest-rc-20261224"></script>
-  <script src="src/core/script-tab-guard.js?v=outline-1"></script>
+  <script src="src/core/script-tab-guard.js?v=onboarding-focus-1"></script>
   <script src="src/core/script-completion-journal.js?v=daily-orders-1"></script>
   <!-- Bootstrap last -->
-  <script src="src/core/script-main.js?v=wordmark-1"></script>
+  <script src="src/core/script-main.js?v=onboarding-focus-1"></script>
 </body>
 </html>

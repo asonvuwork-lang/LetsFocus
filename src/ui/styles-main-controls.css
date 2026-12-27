@@ -78,3 +78,66 @@
 #brewProgressBar.brew-celebrate::after { animation:brew-finish .9s ease-out 1; }
 @keyframes brew-finish { to { transform:translateX(110%); } }
 @media(prefers-reduced-motion:reduce) { #brewProgressBar .progress { transition:none; } #brewProgressBar.brew-celebrate::after { animation:none; } }
+
+/* A first visit is a welcome, not a forced modal. Quick focus is always
+   available above the goal controls, even before a user writes a goal. */
+#goalPanel .focus-welcome,#goalPanel .quick-focus-entry {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+  padding:12px 14px;margin:0 0 12px;border-radius:12px;border:1px solid var(--ui-border);
+  background:var(--ui-surface);color:var(--ui-ink);text-align:left;
+}
+#goalPanel .focus-welcome[hidden] { display:none!important; }
+#goalPanel .focus-welcome p,#goalPanel .quick-focus-entry p { margin:0;min-width:0;flex:1;overflow-wrap:anywhere; }
+#goalPanel .focus-welcome strong,#goalPanel .quick-focus-entry strong { display:block;font:600 1rem 'Source Sans Pro',sans-serif; }
+#goalPanel .focus-welcome small,#goalPanel .quick-focus-entry small { display:block;font:.83rem/1.35 'Source Sans Pro',sans-serif;color:var(--ui-muted); }
+#goalPanel .focus-welcome-actions { display:flex;gap:8px;flex-wrap:wrap; }
+#goalPanel :is(#quickFocusBtn,#welcomeTourBtn,#welcomeDismissBtn) {
+  min-height:44px;max-width:100%;font:600 .92rem 'Source Sans Pro',sans-serif;
+  padding:8px 13px;border-radius:9px;border:1px solid var(--ui-border);
+  background:var(--ui-raised);color:var(--ui-ink);cursor:pointer;
+}
+#goalPanel #quickFocusBtn { background:var(--ui-primary);color:var(--ui-primary-ink);border-color:var(--ui-primary); }
+@media(max-width:430px) {
+  #goalPanel .focus-welcome-actions { flex-basis:100%; }
+  #goalPanel .quick-focus-entry p { flex:1 1 130px; }
+}
+#timerConfirmOverlay .focus-prep-note,#focusSetupStatus {
+  color:var(--ui-muted);font:.9rem/1.4 'Source Sans Pro',sans-serif;margin:10px 0;
+}
+#focusSetupStatus:not(:empty),#timerEditStatus:not(:empty) { color:var(--ui-danger);font-weight:600; }
+#focusSetupStatus:empty,#timerEditStatus:empty { display:none; }
+#timerConfirmOverlay .goal-picker-item { min-height:44px;flex-wrap:wrap;text-align:left;gap:4px 12px;min-width:0; }
+#timerConfirmOverlay .goal-picker-text { min-width:0;overflow-wrap:anywhere; }
+#timerConfirmOverlay .goal-picker-sub { white-space:normal; }
+#timerConfirmOverlay .config-drink-control {
+  display:grid;gap:6px;text-align:left;max-width:440px;margin:14px auto;
+  color:var(--ui-ink);font:600 .93rem 'Source Sans Pro',sans-serif;
+}
+#timerConfirmOverlay #configDrinkSelect {
+  width:100%;min-width:0;min-height:44px;padding:8px 10px;
+  font:inherit;color:var(--ui-ink);background:var(--ui-raised);
+  border:1px solid var(--ui-border);border-radius:9px;
+}
+#timerConfirmOverlay #configStep2 .timer-config { margin-bottom:12px; }
+#timerConfirmOverlay #configStep2 .timer-config-title { margin-bottom:12px; }
+#timerConfirmOverlay .focus-setup-actions { display:flex;flex-wrap:wrap;gap:8px; }
+#timerConfirmOverlay .focus-setup-actions button { flex:1 1 110px;min-height:44px;white-space:normal; }
+@media(max-width:480px) {
+  #timerConfirmOverlay .focus-setup-actions #confirmStartBtn { flex-basis:100%; }
+}
+#timerPage .timer-heading-row { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;max-width:100%; }
+#timerPage .timer-heading-row .timer-title { margin:0; }
+#timerPage #editTimerBtn {
+  min-height:44px;padding:4px 12px;border:0;border-radius:8px;
+  background:transparent;color:var(--ui-muted);text-decoration:underline;
+  font:600 .85rem 'Source Sans Pro',sans-serif;cursor:pointer;
+}
+#timerPage #editTimerBtn[hidden] { display:none!important; }
+#timerPage :is(#timerHours,#timerMinutes,#timerSeconds):focus-visible,#timerPage #editTimerBtn:focus-visible {
+  outline:3px solid var(--ui-focus);outline-offset:4px;border-radius:8px;
+}
+#timerEditDialog h2 { font:600 1.3rem 'Playfair Display',serif;margin:0 0 12px; }
+#timerEditDialog .timer-edit-fields { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+#timerEditDialog .timer-edit-fields label { display:grid;gap:5px;min-width:0;text-align:center;font:600 .85rem 'Source Sans Pro',sans-serif; }
+#timerEditDialog .timer-edit-fields input { width:100%;min-width:0;min-height:44px;margin:0;text-align:center;padding:7px;font:600 1.1rem 'Source Sans Pro',sans-serif; }
+#timerEditDialog .main-action-buttons { margin-top:16px;flex-wrap:wrap; }

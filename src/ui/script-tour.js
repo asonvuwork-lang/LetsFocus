@@ -73,10 +73,10 @@ const TourModule = (function () {
       tab: 'goals',
       target: '#coffeeCup',
       title: '⏱ Focus Sessions & Your Drink',
-      text: 'Tap the coffee cup to choose your goal and focus duration. A drink is prepared as the timer runs.',
+      text: 'Quick focus opens the timer setup without a goal. The coffee cup lets you choose a goal or skip it. A drink is prepared as the timer runs.',
       bullets: [
         '⚙ Custom time or 🍅 Pomodoro (25 min work → 5 min break × 4)',
-        'Use Your next focus for a quick start, or Resume session to continue saved progress',
+        'Choose your duration and drink, then Open timer; press Start when ready',
         'See your chosen drink brew through distinct preparation stages',
         'Completion offers a break, continued focus or finishing the session',
       ],
@@ -87,7 +87,7 @@ const TourModule = (function () {
       page: 'timer', target: '#startPauseBtn', fallback: '.timer-controls-large',
       title: '⏯ A Timer That Follows Your Pace',
       text: 'This is a preview of your focus space. The tour does not start or reset a session.',
-      bullets: ['Start or pause here; your drink holds its progress while paused', 'Tap or click the time digits to edit the duration', 'Find Pop Out in Session menu or the Full controls toolbar'], position: 'bottom',
+      bullets: ['Start or pause here; your drink holds its progress while paused', 'Tap the time digits or Edit time to change a Custom timer', 'Find Pop Out in Session menu or the Full controls toolbar'], position: 'bottom',
     },
     {
       page: 'timer', target: '#sessionMenuBtn', fallback: ['#drinkProgressBox .drink-progress-header', '#timerLayoutPreset', '#startPauseBtn'],
@@ -252,7 +252,7 @@ const TourModule = (function () {
         'Space — pause / resume timer',
         'R — reset timer',
         'Esc — go back to goals',
-        'Tap or click any HH / MM / SS digit to edit inline',
+        'Tap the time digits or Edit time to edit remaining time',
       ],
       position: 'bottom',
       isLast: true,
@@ -497,6 +497,7 @@ const TourModule = (function () {
     saved={focus:document.activeElement,scrollX:window.scrollX,scrollY:window.scrollY,tab:document.querySelector('.tab-btn.active')?.dataset.tab,
       scrolls:[...document.querySelectorAll('body *')].filter(el=>el.scrollHeight>el.clientHeight||el.scrollWidth>el.clientWidth).map(el=>[el,el.scrollLeft,el.scrollTop]),
       pages:pageIds.map(id=>({id,hidden:document.getElementById(id)?.classList.contains('hidden')})),inert:[]};
+    const welcome=document.getElementById('firstVisitWelcome');if(welcome)welcome.hidden=true;
     overlay=document.createElement('div');overlay.id='tourOverlay';
     overlay.innerHTML=`<svg id="tourMask" aria-hidden="true" preserveAspectRatio="none"><path fill-rule="evenodd"/></svg>
       <div id="tourHighlight" aria-hidden="true"></div>
@@ -545,7 +546,7 @@ const TourModule = (function () {
     saved.scrolls.forEach(([el,left,top])=>el.scrollTo({left,top,behavior:'instant'}));
     window.scrollTo({left:saved.scrollX,top:saved.scrollY,behavior:'instant'});
     const focus=saved.focus;
-    if(focus?.isConnected&&focus!==document.body)focus.focus({preventScroll:true});
+    if(focus?.isConnected&&focus!==document.body&&focus.getClientRects?.().length)focus.focus({preventScroll:true});
     else document.getElementById('helpBtn')?.focus({preventScroll:true});
     saved=null;
     try{localStorage.setItem(STORAGE_KEY,'1');sessionStorage.removeItem(SESSION_KEY);}catch(_){}
@@ -553,12 +554,16 @@ const TourModule = (function () {
   function init() {
     document.addEventListener?.('letsfocus:writerlost',()=>stop(false));
     document.getElementById('helpBtn')?.addEventListener('click',()=>start(0));
-    try{
-      if(!localStorage.getItem(STORAGE_KEY)){
-        const resume=Number(sessionStorage.getItem(SESSION_KEY)||0);
-        setTimeout(()=>{try{if(!overlay&&!localStorage.getItem(STORAGE_KEY))start(resume);}catch(_){}},800);
-      }
-    }catch(_){}
+    const welcome=document.getElementById('firstVisitWelcome');
+    if(welcome){
+      try{welcome.hidden=!!localStorage.getItem(STORAGE_KEY);}catch{welcome.hidden=false;}
+      document.getElementById('welcomeTourBtn')?.addEventListener('click',()=>start(0));
+      document.getElementById('welcomeDismissBtn')?.addEventListener('click',()=>{
+        if(!canPresent())return;
+        welcome.hidden=true;
+        try{localStorage.setItem(STORAGE_KEY,'1');sessionStorage.removeItem(SESSION_KEY);}catch{}
+      });
+    }
   }
   return { init, start, stop };
 })();

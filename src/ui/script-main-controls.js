@@ -14,6 +14,9 @@ const MainControlsModule = (() => {
   }
   function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
   function write(key,value){if(!canWrite())return;try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
+  const GOAL_VIEW_KEY='letsfocus_goal_view_v1',validGoalView=view=>['list','board','focus'].includes(view);
+  function getGoalView(){try{const value=localStorage.getItem(GOAL_VIEW_KEY);return validGoalView(value)?value:'list';}catch{return 'list';}}
+  function setGoalView(view){if(!validGoalView(view)||!canWrite()||document.body.classList.contains('tour-presenting'))return false;try{localStorage.setItem(GOAL_VIEW_KEY,view);return true;}catch{return false;}}
   function dayKey(date=new Date()){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
   function dueDays(date,now=new Date()){if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return Infinity;const today=new Date(now);today.setHours(0,0,0,0);return Math.round((new Date(date+'T00:00:00')-today)/86400000);}
   function duration(seconds){const n=Math.max(0,Math.floor(seconds||0));return n>=3600?`${Math.floor(n/3600)}h ${Math.floor(n%3600/60)}m`:n>=60?`${Math.floor(n/60)}m ${n%60}s`:`${n}s`;}
@@ -38,9 +41,9 @@ const MainControlsModule = (() => {
       const select=document.createElement('select');select.id='focusNextGoal';
       goals.forEach(g=>{const o=document.createElement('option');o.value=String(g.id);o.textContent=g.text;o.selected=g===next;select.append(o);});
       select.onchange=()=>write('letsfocus_focus_next',select.value);
-      const start=document.createElement('button');start.textContent='Start focus';start.onclick=()=>TimerModule.startGoal(select.value);
+      const start=document.createElement('button');start.textContent='Set up focus';start.onclick=()=>TimerModule.startGoal(select.value);
       const row=document.createElement('div');row.className='focus-next-controls';row.append(label,select,start);card.append(row);
-    }else{const empty=document.createElement('p');empty.textContent='Add a goal below to choose your next focus.';card.append(empty);}
+    }else{const empty=document.createElement('p');empty.textContent='No unfinished goals. Quick focus above starts a timer without one.';card.append(empty);}
     renderReminder(goals);
   }
   function renderReminder(goals){
@@ -81,5 +84,5 @@ const MainControlsModule = (() => {
     },true);
   }
   document.addEventListener('letsfocus:interactive',init);
-  return {offerUndo,commitUndo,hasPendingUndo:()=>!!pendingUndo,render,dueDays,dayKey,duration};
+  return {offerUndo,commitUndo,hasPendingUndo:()=>!!pendingUndo,render,dueDays,dayKey,duration,getGoalView,setGoalView};
 })();

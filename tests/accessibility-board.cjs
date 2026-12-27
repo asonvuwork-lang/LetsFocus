@@ -39,14 +39,14 @@ function element(tag='DIV'){
   for(const id of ['segHours','segMinutes','segSeconds'])assert(new RegExp(`<input[^>]*id="${id}"[^>]*type="number"[^>]*inputmode="numeric"`).test(html),id);
   const nodes=new Map();for(const id of ['segHours','segMinutes','segSeconds','goalPickerList','goalPickerNextBtn','selectedGoalPreview'])nodes.set(id,element());
   const document={getElementById:id=>nodes.get(id),createElement:tag=>element(tag.toUpperCase()),querySelectorAll:()=>nodes.get('goalPickerList').children};
-  const context=vm.createContext({document,localStorage:{getItem:()=>null},GoalsModule:{getGoals:()=>[{id:1,text:'Read chapter',subgoals:[]}]},console});
+  const context=vm.createContext({document,localStorage:{getItem:()=>null},GoalsModule:{getGoals:()=>[{id:1,text:'Read chapter',subgoals:[]},{id:2,text:'Finished',completed:true,subgoals:[]}]},console});
   let source=read('src/focus/script-timer.js').replace('return { init, showTimerPage','return { audit:{initSegmentedInput,populateGoalPicker,segState}, init, showTimerPage');
   vm.runInContext(source+';this.timer=TimerModule;',context);const a=context.timer.audit;a.initSegmentedInput();
   const hours=nodes.get('segHours'),seconds=nodes.get('segSeconds');
   hours.value='50';hours.handlers.input();assert.equal(a.segState.hours,23);hours.handlers.blur();assert.equal(hours.value,'23');
   seconds.value='-4';seconds.handlers.input();assert.equal(a.segState.seconds,0);
   for(const node of [hours,seconds]){let prevented=false;node.handlers.keydown({key:'Tab',preventDefault(){prevented=true;}});assert(!prevented);}
-  a.populateGoalPicker();const goal=nodes.get('goalPickerList').children[0];
+  a.populateGoalPicker();const choices=nodes.get('goalPickerList').children;assert.equal(choices.length,2,'quick focus and unfinished goal only');const goal=choices[1];
   assert.equal(goal.tagName,'BUTTON');assert.equal(goal.attrs['aria-pressed'],'false');assert(nodes.get('goalPickerNextBtn').disabled);
   goal.handlers.click();assert.equal(goal.attrs['aria-pressed'],'true');assert(!nodes.get('goalPickerNextBtn').disabled);
 }
