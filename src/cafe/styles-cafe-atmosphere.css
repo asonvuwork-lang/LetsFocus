@@ -270,7 +270,7 @@
 :root[data-appearance][data-cafe-photo-active="true"] body:has(.po-header)::before {
   content:""!important; display:block!important; position:absolute; inset:-16px;
   width:auto; height:auto; opacity:1; pointer-events:none; z-index:-2;
-  background:var(--cafe-atmosphere-photo,none) center/cover no-repeat;
+  background:var(--cafe-atmosphere-photo,none) var(--cafe-photo-position,center)/cover no-repeat;
   filter:var(--cafe-photo-blur);
 }
 :root[data-appearance][data-cafe-photo-active="true"] #timerPage::after,
@@ -316,4 +316,14 @@
   :root[data-cafe-photo-active="true"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
     background:Canvas!important;border-color:CanvasText;
   }
+}
+
+/* Wide fictional scenes use deliberate focal crops on portrait phones: keep
+   the library shelves, planet and waterfall in frame without distortion. */
+@media(max-width:599px) and (orientation:portrait) {
+  :root[data-cafe-atmosphere="lantern-library"] { --cafe-photo-position:90% center; }
+  :root[data-cafe-atmosphere="starlit-cafe"] { --cafe-photo-position:10% center; }
+  :root[data-cafe-atmosphere="enchanted-greenhouse"] { --cafe-photo-position:25% center; }
+  :root[data-cafe-atmosphere="sky-islands"] { --cafe-photo-position:10% center; }
+  :root[data-cafe-atmosphere="moonlit-city"] { --cafe-photo-position:75% center; }
 }
