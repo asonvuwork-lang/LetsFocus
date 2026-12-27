@@ -67,9 +67,9 @@
 }
 :root[data-appearance] .session-completion .completion-counter-caption { color:var(--ui-muted); }
 .completion-rarity {
-  display:inline-flex; padding:4px 12px; margin:13px auto 0;
-  border:1px solid currentColor; border-radius:999px;
-  font:600 .78rem/1.4 'Source Sans Pro',sans-serif;
+  display:block; padding:0; margin:13px auto 0;
+  border:0; background:transparent;
+  font:700 .9rem/1.4 'Playfair Display',serif;
   color:var(--ui-accent,#80532e);
 }
 .completion-rarity:not([hidden]) + .completion-counter-caption { margin-top:6px; }

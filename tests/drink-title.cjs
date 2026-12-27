@@ -44,6 +44,10 @@ for(const viewport of [320,390,768,1280]){
   assert(name<clock*.6,'clock remains dominant over drink title');
   assert(name*1.22<width,'wrapped title can fit narrow panel');
 }
+const completionStyle=fs.readFileSync('src/focus/styles-session-completion.css','utf8');
+const completionTitle=completionStyle.match(/\.completion-rarity\s*\{([^}]+)\}/)[1];
+for (const prop of ['padding:0','border:0','background:transparent','font:700']) assert(completionTitle.includes(prop),prop);
+assert.match(html,/styles-session-completion\.css\?v=drink-title-1/);
 const popupSource=timer.replace('return { init, showTimerPage','return { buildPopOutHTML, init, showTimerPage');
 const context=vm.createContext({});vm.runInContext(popupSource,context);
 const popup=vm.runInContext('TimerModule.buildPopOutHTML({}, {running:false,remaining:100,total:150,h:0,m:1,s:40,drinkPct:33}, null)',context);
