@@ -60,3 +60,29 @@ assert(prep.includes('data-object="kettle" transform="translate(62 70) rotate(38
 assert(!handoff.includes('data-craft-key="pour-over-water"'),'prep water ends before transfer');
 assert(handoff.includes('data-object="kettle" transform="translate(69 171) rotate(0)"'),'kettle returns to worktop during handoff');
 assert(handoff.includes('data-method="hand-pour"'),'existing receiving cup transfer still visible');
+// Separate stage transitions put shot glass on the counter, not its absent machine tray.
+const stageFrame=(id,tier,index,q)=>{
+  const p=profiles[id],steps=tier==='house'?p.stages:p.variants[tier].stages;
+  return craft.render(id,(index+q)*100/steps.length,tier,'handoff',{ownedEquipment:p.gear[tier]||[],phaseSeconds:.3});
+};
+const coffeeRest=stageFrame('☕ Coffee','mastercraft',2,0);
+assert(coffeeRest.includes('data-object="brew-collector" data-spout-x="21" data-spout-y="0" transform="translate(111 178) rotate(0)"'));
+const coffeePour=stageFrame('☕ Coffee','mastercraft',2,.6);
+const collector=coffeePour.match(/data-object="brew-collector"[^>]*transform="translate\(([-.\d]+) ([-.\d]+)\) rotate\(([-.\d]+)\)"/);
+const stream=coffeePour.match(/data-fluid-transfer="true"[^>]*>\s*<path d="M([-.\d]+) ([-.\d]+)/);
+assert(collector&&stream,'actual serving transfer geometry');
+const [cx,cy,deg]=collector.slice(1).map(Number),angle=deg*Math.PI/180;
+assert(Math.hypot(cx+21*Math.cos(angle)-Number(stream[1]),cy+21*Math.sin(angle)-Number(stream[2]))<.03);
+const bobaPrep=stageFrame('boba','mastercraft',4,.32),bobaTransfer=stageFrame('boba','mastercraft',4,.65);
+assert(bobaPrep.includes('data-craft-key="stationary-pitcher" opacity="1"'));
+assert(bobaTransfer.includes('data-craft-key="stationary-pitcher" opacity="0"'));
+assert(bobaTransfer.includes('data-craft-key="serving-transfer" opacity="1"'));
+assert(!bobaPrep.includes('data-object="mixing-bowl"'));
+const cakeMix=stageFrame('birthday_cake','house',0,.72);
+assert(!cakeMix.includes('data-action="stir-serving"'));
+for(const tier of ['house','signature','mastercraft']){
+  assert(stageFrame('americano',tier,1,.75).includes('data-water-body="true"'),'initial water stays transparent');
+  const done=stageFrame('americano',tier,4,1);
+  assert(!done.includes('fill="#dacbb0" opacity=".85"'),'finished coffee has no pale water stripe');
+}
+console.log('Grounded separate collector, exact transformed spout, single frother vessel, cake stirring and mixed Americano checks passed.');
