@@ -727,7 +727,7 @@ const GoalsModule = (function() {
     const text = document.getElementById('brewProgressText');
     const number = document.getElementById('brewProgressPercent');
     const track = document.getElementById('brewProgressBar');
-    const message = !goals.length ? 'Add your first goal to start brewing' : completed === goals.length ? `Your brew is complete · ${completed} of ${goals.length} goals` : `${completed} of ${goals.length} goals complete`;
+    const message = !goals.length ? 'Quick focus or add your first goal' : completed === goals.length ? `Your brew is complete · ${completed} of ${goals.length} goals` : `${completed} of ${goals.length} goals complete`;
     if (text) text.textContent = message;
     if (number) number.textContent = `${percent}%`;
     if (track) {

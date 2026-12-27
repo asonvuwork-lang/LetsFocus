@@ -3,7 +3,7 @@
 :is(.timer-confirm-overlay,.timer-page,#shopPage) :is(button,[role=button],input,[tabindex]):focus-visible { outline-color:#ffdb9e; }
 .timer-confirm-content { background:#403025; }
 .goal-picker-empty,.timer-input-hint { color:#f4dfc2; }
-.selected-goal-preview { color:#fff2dc; background:#634a36; overflow-wrap:anywhere; }
+.selected-goal-preview { color:var(--ui-ink,#fff2dc); background:var(--ui-raised,#634a36); border-color:var(--ui-border); overflow-wrap:anywhere; }
 .goal-picker-item { width:100%; text-align:left; border-radius:12px; min-height:44px; }
 .goal-picker-text { overflow-wrap:anywhere; min-width:0; }
 .timer-confirm-overlay .timer-config-desktop { display:flex !important; }

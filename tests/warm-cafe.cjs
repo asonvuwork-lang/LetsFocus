@@ -8,6 +8,10 @@ assert(page.indexOf('src/ui/styles-appearance.css?v=7')<page.indexOf('src/ui/sty
 assert(page.indexOf('src/ui/styles-warm-cafe.css?v=2')<page.indexOf('src/ui/styles-responsive-layout.css'));
 assert(timer.includes('src/ui/styles-appearance.css?v=7'),'popup receives the updated palette through existing stylesheet');
 assert(!/@import|@font-face|url\(/i.test(theme),'no new fonts/assets/downloads');
+const accessibility=fs.readFileSync('src/ui/styles-accessibility.css','utf8');
+assert.match(accessibility,/\.selected-goal-preview\s*\{[^}]*color:var\(--ui-ink,[^)]+\)[^}]*background:var\(--ui-raised,[^)]+\)/,'goal preview pairs tested ink and raised surface tokens in both appearances');
+assert(page.includes('Quick focus or add your first goal'));
+assert(fs.readFileSync('src/goals/script-goals.js','utf8').includes('Quick focus or add your first goal'));
 
 function luminance(hex){
   const rgb=hex.match(/[\da-f]{2}/gi).map(n=>parseInt(n,16)/255);

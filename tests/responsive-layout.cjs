@@ -11,7 +11,7 @@ const fix = sheets.findIndex(s=>s.startsWith('src/ui/styles-responsive-layout.cs
 assert(fix>0);
 for (const name of ['src/ui/styles-main.css','src/ui/styles-responsive.css','src/ui/styles-appearance.css','src/focus/styles-session-menu.css','src/cafe/styles-drink-craft.css']) { const component=sheets.findIndex(s=>s.split('?')[0]===name); assert(component>=0 && component<fix, name); }
 assert(sheets.slice(fix+1).every(s=>s.startsWith('src/ui/styles-tour.css?v=')));
-assert(html.includes('src/goals/script-goals.js?v=acceptance-1'));
+assert(html.includes('src/goals/script-goals.js?v=quick-focus-copy-1'));
 assert(html.includes('width=device-width, initial-scale=1.0'));
 
 // Goals uses generated wrappers for each dropdown; test the actual wrapper
