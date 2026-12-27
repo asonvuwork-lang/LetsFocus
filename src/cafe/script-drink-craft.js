@@ -445,6 +445,41 @@ const DrinkCraft=(()=>{
     }
     return out.sort((a,b)=>a.y-b.y);
   }
+  // Two milk drinks need an optical blend rather than stacked, opaque
+  // ingredient bands. Retain the real, tier-specific volume and foam cap.
+  function recipeBlend(s){
+    if(s.id==='matcha_latte'){
+      const seed=s.stages[1].color||'#4e803d',
+        milk=ease(phase(s.fill,s.fills[2],s.fills[3])),
+        mingle=s.stages[4].action==='mix'?ease(phase(s.fill,s.fills[3],s.fills[4])):milk*.55;
+      return [blendColor(seed,blendColor('#eff1dd','#d7e6c3',mingle),milk),
+        blendColor(seed,blendColor('#b5cd99','#aec792',mingle),milk),
+        blendColor(seed,blendColor('#6e9b50','#7da75b',mingle),milk)];
+    }
+    if(s.id==='boba'){
+      const syrup=s.stages[0].color||'#693916',
+        tea=ease(phase(s.fill,s.fills[2],s.fills[3])),
+        milk=s.tier==='mastercraft'?tea:ease(phase(s.fill,s.fills[3],s.fills[4]));
+      return [
+        blendColor(blendColor(syrup,'#bc8a58',tea),'#e6c59c',milk),
+        blendColor(blendColor(syrup,'#a36a37',tea),'#d4a571',milk),
+        blendColor(syrup,'#975b2c',tea)];
+    }
+    return null;
+  }
+  function brownSugarCoating(s,n){
+    if(s.id!=='boba')return '';
+    const coated=ease(phase(s.fill,0,s.fills[0]));
+    // The coating is caramel on the inner wall, not floating central
+    // stripes. Three tapered, asymmetrical trails vanish into the syrup
+    // at the foot and remain behind the naturally settled pearls.
+    return `<g data-boba-sugar-coating="true" data-craft-key="brown-sugar-coating" opacity="${fmt(coated)}" fill="url(#${n}_caramelWall)">
+      <path d="M-39 24Q-31 9 -32 29C-33 46 -25 56 -27 75Q-30 94 -19 114L-13 121H-33Q-38 88 -34 72Q-31 51 -39 24Z"/>
+      <path d="M39 15Q32 26 34 42C38 57 26 66 29 85Q33 101 18 117L14 121H34Q39 90 35 76Q41 48 39 15Z"/>
+      <path d="M-25 72Q-20 65 -20 79C-22 94 -13 112 -6 121H-17Q-23 103 -25 72Z" opacity=".66"/>
+      <path d="M-32 40Q-26 56 -29 72M33 47Q33 59 29 69" fill="none" stroke="#e6b16d" stroke-width="1.2" stroke-opacity=".38" stroke-linecap="round"/>
+    </g>`;
+  }
   function liquidSurface(n,radius,y,ry,tone){
     // A single apparent liquid surface. The front arc is the meniscus, not
     // another stripe through the cup; both are clipped to the same vessel.
@@ -461,7 +496,8 @@ const DrinkCraft=(()=>{
     const liquid=visibleLiquid(s),surface=fmt(depth*(1-liquid*.94)),
       topRx=fmt(mix(r*(g===shapes.flute?.20:.64),r*.925,liquid)),topRy=fmt(mix(r*.19,r*.28,liquid)), finishStage=s.stages.findIndex(v=>['art','garnish','serve'].includes(v.action)),
       finish=finishStage<0?ease(phase(s.p,83,100)):clamp((s.index-finishStage+s.fraction)/Math.max(1,s.stageCount-finishStage));
-    const clean=cleanHigh(s.id),bands=clean?cleanLiquidBands(s):null,fillColor=clean?(bands.find(b=>liquid<=b.end+1e-9)||bands[bands.length-1]).fill:layerTone(s),k=keywords(s),ice=!['affogato','🥤 Smoothie'].includes(s.id)&&s.stages.some(step=>step.action==='ice'),pearls=s.stages.some(step=>step.action==='pearls'),cake=/birthday.cake/.test(k);
+    const blended=recipeBlend(s);
+    const clean=cleanHigh(s.id),bands=clean?cleanLiquidBands(s):null,fillColor=blended?blended[0]:clean?(bands.find(b=>liquid<=b.end+1e-9)||bands[bands.length-1]).fill:layerTone(s),k=keywords(s),ice=!['affogato','🥤 Smoothie'].includes(s.id)&&s.stages.some(step=>step.action==='ice'),pearls=s.stages.some(step=>step.action==='pearls'),cake=/birthday.cake/.test(k);
     const actionAmount=kind=>s.stages.slice(0,s.index).some(i=>i.action===kind)?1:s.action===kind?ease(phase(s.fraction,.17,.86)):0;
     const iceAmount=actionAmount('ice'),pearlsAmount=actionAmount('pearls');
     const artAt=s.done?1:finish;
@@ -486,8 +522,8 @@ const DrinkCraft=(()=>{
       if(rarityEffects?.has(s.id))content+=rarityEffects.liquid(s,n,{h,r,surface});
       content+=pureWater?`<ellipse data-liquid-surface="true" cy="${surface}" rx="${topRx}" ry="${topRy}" fill="#b7cfcd" fill-opacity=".43" stroke="#e5e9e0" stroke-opacity=".8" stroke-width=".8"/>`:`${liquidSurface(n,topRx,surface,topRy,fillColor)}`;
     }else if(liquid>0){
-      content+=pureWater?`<rect data-water-body="true" x="-65" y="${surface}" width="130" height="${fmt(depth+12-surface)}" fill="#b5cbc9" opacity=".34"/>`:`<rect x="-65" y="${surface}" width="130" height="${fmt(depth+12-surface)}" fill="url(#${n}_beverage)" opacity="${s.id==='americano'?fmt(mix(.34,1,ease(phase(s.fill,.52,.90)))):1}"/>`;
-      if(!pureWater&&s.id!=='americano'&&(s.stages.some(step=>step.action==='layer')||/macchiato|dalgona|egg.coffee|condensed|golden|aurora|affogato/.test(k))){
+      content+=pureWater?`<rect data-water-body="true" x="-65" y="${surface}" width="130" height="${fmt(depth+12-surface)}" fill="#b5cbc9" opacity=".34"/>`:`<rect x="-65" y="${surface}" width="130" height="${fmt(depth+12-surface)}" fill="url(#${n}_${blended?'recipeBlend':'beverage'})" opacity="${s.id==='americano'?fmt(mix(.34,1,ease(phase(s.fill,.52,.90)))):1}"/>`;
+      if(!blended&&!pureWater&&s.id!=='americano'&&(s.stages.some(step=>step.action==='layer')||/macchiato|dalgona|egg.coffee|condensed|golden|aurora|affogato/.test(k))){
         let previous=0;
         for(let i=0;i<=s.index;i++){
           const stop=Math.min(s.fill,s.fills[i]);
@@ -526,6 +562,7 @@ const DrinkCraft=(()=>{
         for(let i=0;i<5;i++)content+=motion('bubble',i,{x:-r*.5+i*r*.25,y:h-5,span:Math.max(1,h-surface-7),scale:1.4+(i%2)},s,colors.foam);
       }
     }
+    if(s.id==='boba')content+=brownSugarCoating(s,n);
     for(const [kind,amount] of [['ice',ice?iceAmount:0],['pearls',pearls?pearlsAmount:0]]){
       if(amount<=0)continue;
       const layout=solidLayout(s,kind,liquid),count=Math.floor(amount*layout.length+1e-8),opacity=solidOpacity(s,kind,liquid);
@@ -542,7 +579,7 @@ const DrinkCraft=(()=>{
     return `<g data-object="serving-vessel" data-vessel="${esc(s.profile.vessel)}" transform="translate(${fmt(x)} ${fmt(baseY-h*scale)}) scale(${fmt(scale)})">
       <defs>
         <clipPath id="${n}_vessel"><path d="${g===shapes.flute?'M-29 0Q-33 53 -8 74Q0 78 8 74Q33 53 29 0Z':g.path}"/><ellipse rx="${r}" ry="${fmt(r*.29)}"/></clipPath>
-        <linearGradient id="${n}_beverage" x2=".15" y2="1"><stop stop-color="${blendColor(fillColor,'#faf1ce',.15)}"/><stop offset=".4" stop-color="${fillColor}"/><stop offset="1" stop-color="${blendColor(fillColor,'#22160c',.16)}"/></linearGradient>
+        ${blended?`<linearGradient id="${n}_recipeBlend" x1=".1" y1="0" x2=".24" y2="1"><stop stop-color="${blended[0]}"/><stop offset=".47" stop-color="${blended[1]}"/><stop offset=".87" stop-color="${blended[2]}"/><stop offset="1" stop-color="${blendColor(blended[2],'#51351f',.12)}"/></linearGradient>`:''}${s.id==='boba'?`<linearGradient id="${n}_caramelWall" x1=".05" x2=".24" y1="0" y2="1"><stop stop-color="#b77a3c" stop-opacity=".69"/><stop offset=".43" stop-color="#86451d" stop-opacity=".85"/><stop offset="1" stop-color="#5d3018" stop-opacity=".94"/></linearGradient>`:''}<linearGradient id="${n}_beverage" x2=".15" y2="1"><stop stop-color="${blendColor(fillColor,'#faf1ce',.15)}"/><stop offset=".4" stop-color="${fillColor}"/><stop offset="1" stop-color="${blendColor(fillColor,'#22160c',.16)}"/></linearGradient>
         <radialGradient id="${n}_surfaceTone" cx=".36" cy=".22" r=".78"><stop stop-color="${blendColor(fillColor,'#fff4dc',.18)}"/><stop offset=".60" stop-color="${fillColor}"/><stop offset=".89" stop-color="${blendColor(fillColor,'#25180f',.12)}"/><stop offset="1" stop-color="${blendColor(fillColor,'#25180f',.28)}"/></radialGradient>
       </defs>
       <ellipse data-contact-shadow="true" cx="6" cy="${fmt(h+7)}" rx="${r+31}" ry="12.5" fill="url(#${n}_contact)"/>
