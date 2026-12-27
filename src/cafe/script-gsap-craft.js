@@ -417,11 +417,11 @@ const GsapCraft=(()=>{
       let elapsed=clamp(startOffset+phaseSeconds-startTime,0,stageLength);
       // If a session was restored/hidden or externally seeks, re-anchor once.
       const authoritative=resolved.fraction*stageLength;
-      if(Math.abs(authoritative-elapsed)>1.25){startTime=phaseSeconds;startOffset=authoritative;elapsed=authoritative;}
+      if(!(p===0&&opts.activeAtZero)&&Math.abs(authoritative-elapsed)>1.25){startTime=phaseSeconds;startOffset=authoritative;elapsed=authoritative;}
       const full=entry.plan.duration,[holdStart,holdEnd]=entry.plan.hold;
       const release=full-holdEnd;
       let t;
-      if(p===0)t=0;else if(resolved.done||reduced)t=full;
+      if(p===0&&(!opts.activeAtZero||reduced))t=0;else if(resolved.done||reduced)t=full;
       else if(stageLength<=full+.01)t=full*elapsed/stageLength;
       else if(elapsed<=holdStart)t=elapsed;
       else if(elapsed>=stageLength-release)t=holdEnd+elapsed-(stageLength-release);

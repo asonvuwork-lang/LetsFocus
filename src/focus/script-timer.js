@@ -1175,7 +1175,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <script src="src/cafe/script-drink-craft-profiles.js?v=choreography-1"><\/script>
 <script src="src/cafe/script-drink-rarity-effects.js?v=3"><\/script>
 <script src="src/cafe/script-drink-craft.js?v=choreography-1"><\/script>
-<script src="src/focus/script-timer.js?v=choreography-2"><\/script>
+<script src="src/focus/script-timer.js?v=gsap-pilot-1"><\/script>
 <script src="src/focus/script-timer-popout.js?v=guest-rc-20261224"><\/script></body></html>`;
   }
 

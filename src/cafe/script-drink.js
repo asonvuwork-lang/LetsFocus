@@ -350,7 +350,7 @@ const DrinkModule = (function () {
   let lattePainter = null;
   let latteMotionQuery = null;
   let playback = { running: true, brewing: true };
-  let pilotDurationSeconds = 0;
+  let pilotDurationSeconds = 0, pilotZeroRun = false;
   let isFinished    = false;
   let _currentCategoryName = null;  // passed from onSessionStart, used for category pill
 
@@ -441,7 +441,7 @@ const DrinkModule = (function () {
     const entry=typeof CategoriesModule!=='undefined'?CategoriesModule.ALL_DRINKS?.find(item=>item.id===drinkKey):null;
     if(entry)currentDrink={...currentDrink,label:entry.label,rarity:entry.rarity};
     currentPct = Math.max(0, Math.min(100, Number(initialPct) || 0));
-    stopProgressFrame();
+    pilotZeroRun=false;stopProgressFrame();
     lattePhaseClock = isCraftLatte() ? LatteCraft.createMotionClock() : isOtherCraft() ? DrinkCraft.createMotionClock() : null;
     lattePainter?.destroy?.();lattePainter = null;
     // Resolve gear and the category's stage preference once per built-in drink
@@ -511,6 +511,7 @@ const DrinkModule = (function () {
     // Avoid rebuilding the full SVG unless its progress actually changed.
     if (Math.abs(nextPct - currentPct) < 0.001) return;
     if (nextPct < currentPct) {
+      if(nextPct===0)pilotZeroRun=false;
       isFinished = false;
       _lastRippleMilestone = Math.floor(nextPct / 25) * 25;
     }
@@ -524,8 +525,13 @@ const DrinkModule = (function () {
   }
 
   function setPlaybackState({ running, brewing, durationSeconds }) {
+    const wasActive=playback.running&&playback.brewing;
     if(Number.isFinite(durationSeconds)&&durationSeconds>0)pilotDurationSeconds=durationSeconds;
     playback = { running: !!running, brewing: !!brewing };
+    // Only a real stopped→running brew starts the pilot while progress is
+    // still zero. An explicit reset/swap stays a stable frame.
+    if(currentPct===0&&isPilotCraft()&&playback.running&&playback.brewing&&!wasActive&&pilotDurationSeconds>0)pilotZeroRun=true;
+    if(!playback.brewing)pilotZeroRun=false;
     const scene = document.getElementById('drinkScene');
     if (scene) {
       scene.dataset.running = String(playback.running);
@@ -551,11 +557,11 @@ const DrinkModule = (function () {
   }
   function isPilotCraft(){return !currentWorkshopRecipe && typeof GsapCraft!=='undefined' && GsapCraft.available(currentDrinkId);}
   function canAnimateLatte() {
-    return isCraftDrink()&&currentPct>0&&currentPct<100&&playback.running&&playback.brewing&&
+    return isCraftDrink()&&(currentPct>0||currentPct===0&&pilotZeroRun&&isPilotCraft())&&currentPct<100&&playback.running&&playback.brewing&&
       !reducedLatteMotion()&&latteVisible()&&typeof requestAnimationFrame==='function';
   }
   function driveLatteProgress() {
-    if(currentPct===0||currentPct===100) {
+    if(currentPct===100||currentPct===0&&!(pilotZeroRun&&isPilotCraft()&&playback.running&&playback.brewing)) {
       stopProgressFrame();
       if(currentPct===0)lattePhaseClock?.reset();
       visualPct=currentPct;renderCup(visualPct);return;
@@ -2089,7 +2095,7 @@ const DrinkModule = (function () {
         scene.style.filter='';
         lattePainter=isPilotCraft()?GsapCraft.createPainter(scene,paintScene,'live'):LatteCraft.createPainter(scene,paintScene,'live');
       }
-      if(isPilotCraft())lattePainter.draw('latte',pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0,ownedEquipment:craftOwnedEquipment,durationSeconds:pilotDurationSeconds});
+      if(isPilotCraft())lattePainter.draw('latte',pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0,ownedEquipment:craftOwnedEquipment,durationSeconds:pilotDurationSeconds,activeAtZero:pilotZeroRun&&playback.running&&playback.brewing});
       else lattePainter.draw(pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0});
       return;
     }
@@ -2102,7 +2108,7 @@ const DrinkModule = (function () {
         scene.style.filter='';
         lattePainter=isPilotCraft()?GsapCraft.createPainter(scene,paintScene,'live'):DrinkCraft.createPainter(scene,paintScene,'live');
       }
-      lattePainter.draw(currentDrinkId,pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0,ownedEquipment:craftOwnedEquipment,durationSeconds:pilotDurationSeconds});
+      lattePainter.draw(currentDrinkId,pct,latteVisualTier,{reducedMotion:reducedLatteMotion(),phaseSeconds:lattePhaseClock?.seconds()??0,ownedEquipment:craftOwnedEquipment,durationSeconds:pilotDurationSeconds,activeAtZero:pilotZeroRun&&playback.running&&playback.brewing});
       return;
     }
     scene.classList.remove('latte-craft-scene','drink-craft-scene');
