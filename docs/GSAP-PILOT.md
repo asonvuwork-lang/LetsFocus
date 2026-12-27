@@ -17,3 +17,9 @@ The only added runtime vendor is the original 72,435-byte core distribution, GSA
 ## Validation
 
 `node tests/gsap-craft-pilot.cjs` exercises the exact vendored GSAP build and production `DrinkModule` entry point: both drinks, six eligible variants, 15s/45s/25-minute timelines, one mounted scene, zero independent GSAP scheduler callbacks, actual stream-to-spout geometry, long warm hold, correct gear fallback, immediate timer start, pause/hidden/reduced motion, break and completion. Its pose timing checks use a deterministic DOM fixture; actual browser frame cadence and visual judgement remain a separate release gate.
+
+## Equipment polish
+
+Both pilot drinks use locally drawn, persistent SVG equipment with coherent warm-lit materials: rounded stainless housings and joined grouphead, hollow handles and curved gooseneck, a rolled milk-pitcher spout, supported ceramic dripper, bamboo whisk and scoop, wire whisk, powered-frother coil, collector glass and glazed serving vessel. The premium appliance remains fixed on the counter while its pressure needle, lock handle, pump indicator, steam valve and hinged wand actuate only when their actual recipe operation calls for them. The wand tip aligns with the milk surface; whisk tines stay attached and flex/immerse while working; milk level lowers as it pours; the dripper ground bed and collector crema respond to the real transfer. House tiers never mount the premium machinery. None of these additions use extra animation clocks, filters, assets or dependencies.
+
+`node tests/gsap-equipment.cjs` audits the exact actuator/contact paths across the six recipe tiers in addition to the existing persistent-renderer timing suite. It verifies the anchored chassis, locked portafilter before active flow, pressure needle, physically immersed wand and steam, spinning coil, flexible hand whisk, decreasing pitcher contents, crema and catch basin.
