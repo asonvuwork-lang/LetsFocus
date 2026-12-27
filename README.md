@@ -194,6 +194,8 @@ Post it if you want but don't copy everything. A ☕ credit is always appreciate
 
 See [the feature folder map and development guide](docs/ARCHITECTURE.md) for code ownership, load order, local serving and the complete test command.
 
+See [the first-use acceptance review](docs/FIRST-USER-ACCEPTANCE.md) for the independent guest experience, catalogue coverage and verification limits.
+
 ## Drink animation checks
 
 Run `node tests/drinks.cjs` (Node.js 18 or later) to validate drink rendering, SVG references, seeded marbling, animation resets, and Golden Hour equipment tiers. The test also generates `tests/review.html` for interactive playback and `tests/gallery.html` for collection review. These generated pages stay local and are excluded from Git.
