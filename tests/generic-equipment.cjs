@@ -51,3 +51,12 @@ assert(warm.includes('data-object="kettle"'));
 assert(warm.includes('data-equipment-outlet="46 -19"'),'kettle source outlet preserved in local coordinates');
 assert(warm.includes('data-fluid-transfer="true"'));
 console.log('Generic equipment: '+observed.size+' earned tools, '+samples+' actual staged samples, grounded appliance shading, connected outlets, deterministic art, retained keys and gear locks.');
+const vn=profiles.ca_phe_sua_da,variant=vn.variants.mastercraft.stages,
+      brewIndex=variant.findIndex(step=>step.tool==='pour_over');
+const vnRender=f=>craft.render(vn.id,(brewIndex+f)*100/variant.length,'mastercraft','pour-over',{ownedEquipment:vn.gear.mastercraft,phaseSeconds:.3});
+const prep=vnRender(.17),handoff=vnRender(.57);
+assert(prep.includes('data-craft-key="pour-over-water"'),'prep kettle sends water into its filter');
+assert(prep.includes('data-object="kettle" transform="translate(62 70) rotate(38)"'));
+assert(!handoff.includes('data-craft-key="pour-over-water"'),'prep water ends before transfer');
+assert(handoff.includes('data-object="kettle" transform="translate(69 171) rotate(0)"'),'kettle returns to worktop during handoff');
+assert(handoff.includes('data-method="hand-pour"'),'existing receiving cup transfer still visible');
