@@ -3,7 +3,7 @@ const js=fs.readFileSync('src/cafe/script-cafe-atmosphere.js','utf8');
 const html=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('src/cafe/styles-cafe-atmosphere.css','utf8');
 const KEY='letsfocus_cafe_atmosphere_v1', STYLE='letsfocus_cafe_photo_style_v1', INK='letsfocus_cafe_sketch_colour_v1', SOLID='letsfocus_cafe_solid_colour_v1', CLARITY='letsfocus_cafe_clarity_v1';
 
-function harness({values=new Map([[KEY,'morning'],[SOLID,'#ab2233']]),appearance='dark',withBody=true,support=true,failWrite=false}={}){
+function harness({values=new Map([[KEY,'morning'],[SOLID,'#ab2233']]),appearance='dark',withBody=true,support=true,convolve=true,failWrite=false}={}){
   values.set('timerData','{"remaining":125}');values.set('goals','[]');
   const props=new Map(),writes=[],events={},windowEvents={};
   const element=(tag='control')=>({tag,dataset:{},attrs:{},children:[],handlers:{},append(...nodes){this.children.push(...nodes);},
@@ -15,7 +15,7 @@ function harness({values=new Map([[KEY,'morning'],[SOLID,'#ab2233']]),appearance
   let owner=true,tour=false;
   const selectors={'[data-cafe-atmosphere-select]':[select],'select[data-cafe-photo-style-select]':[style],'[data-cafe-photo-style-controls]':[group],'[data-cafe-sketch-controls]':[sketch],'input[data-cafe-sketch-picker]':[picker],'input[data-cafe-sketch-hex]':[hex],'[data-cafe-atmosphere-status]':[status],'button[data-cafe-clarity]':[clear]};
   const document={documentElement:root,body:withBody?body:null,querySelectorAll:s=>selectors[s]||[],getElementById:id=>id==='sessionMenuDialog'?{hasAttribute:()=>tour}:null,
-    addEventListener:(n,f)=>events[n]=f,createElementNS:(ns,tag)=>{assert.equal(ns,'http://www.w3.org/2000/svg');return element(tag);}};
+    addEventListener:(n,f)=>events[n]=f,createElementNS:(ns,tag)=>{assert.equal(ns,'http://www.w3.org/2000/svg');const node=element(tag);if(tag==='feConvolveMatrix'&&convolve)node.kernelMatrix={};return node;}};
   const context=vm.createContext({document,CSS:{supports:(k,v)=>support},window:{addEventListener:(n,f)=>windowEvents[n]=f},TabGuardModule:{canWrite:()=>owner},
     localStorage:{getItem:k=>values.get(k)??null,setItem(k,v){if(failWrite)throw Error('denied');writes.push([k,v]);values.set(k,v);}}});
   vm.runInContext(js+';globalThis.api=CafeAtmosphereModule;',context);
@@ -23,7 +23,8 @@ function harness({values=new Map([[KEY,'morning'],[SOLID,'#ab2233']]),appearance
     boot(){document.body=body;events.DOMContentLoaded();events['letsfocus:ready']();events['letsfocus:interactive']();},
     owner(v){owner=v},tour(v){tour=v},failWrite(v){failWrite=v;},
     choose(v){select.value=v;select.fire('change');},setStyle(v){style.value=v;style.fire('change');},
-    matrices(){const svg=body.children[0],filter=svg.children[0].children[0];return {svg,filter,matrices:filter.children.map(n=>n.attrs.values.split(' ').map(Number))};}};
+    matrices(){const svg=body.children[0],filter=svg.children[0].children[0];return {svg,filter,matrices:filter.children.map(n=>n.attrs.values.split(' ').map(Number))};},
+    outline(){return body.children[0].children[0].children[1];}};
 }
 const clamp=v=>Math.max(0,Math.min(1,v));
 function applyMatrix(matrix,pixel){return [0,5,10,15].map(row=>clamp([0,1,2,3].reduce((sum,i)=>sum+matrix[row+i]*pixel[i],matrix[row+4])));}
@@ -67,6 +68,31 @@ for(const appearance of ['light','dark']){
   assert.equal(h.api.getSketchColor(),'#2468ac');assert.equal(h.writes.length,saved);assert.match(h.status.textContent,/six-digit ink/);
   h.owner(false);assert.equal(h.api.setPhotoStyle('original'),false);assert.equal(h.api.setSketchColor('#121212'),false);h.owner(true);
   h.tour(true);assert.equal(h.api.setPhotoStyle('original'),false);assert.equal(h.api.setSketchColor('#121212'),false);h.tour(false);
+  // Ink outline is not a fill/tint. The zero-sum spatial kernel maps every
+  // uniform patch to literal white regardless of source luma, dark edges to
+  // selected ink, and intermediate texture to proportionate detail.
+  h.setStyle('outline');assert.equal(h.root.dataset.cafeOutlineExact,'true');assert.equal(h.root.dataset.cafeSketchReady,'true');
+  assert.equal(h.props.get('--cafe-sketch-filter'),'url("#cafeInkOutlineFilter")');assert(!h.sketch.hidden);
+  assert.equal(h.values.get(INK),'#2468ac');assert.equal(h.values.get(STYLE),'outline');
+  const outline=h.outline(),[gray,edges,outlineInk]=outline.children;
+  assert.equal(outline.attrs.id,'cafeInkOutlineFilter');assert.equal(outline.attrs['color-interpolation-filters'],'sRGB');
+  assert.equal(gray.tag,'feColorMatrix');assert.equal(edges.tag,'feConvolveMatrix');assert.equal(edges.attrs.order,'3');
+  assert.equal(edges.attrs.preserveAlpha,'true');assert.equal(edges.attrs.edgeMode,'duplicate');
+  const kernel=edges.attrs.kernelMatrix.split(' ').map(Number), divisor=Number(edges.attrs.divisor), bias=Number(edges.attrs.bias);
+  assert.equal(kernel.reduce((a,b)=>a+b,0),0,'constant areas must become paper');
+  const filtered=pixels=>{
+    const y=pixels.map(x=>applyMatrix(gray.attrs.values.split(' ').map(Number),[x,x,x,1])[0]);
+    const paper=clamp(y.reduce((sum,v,i)=>sum+v*kernel[i],0)/divisor+bias);
+    return byte(applyMatrix(outlineInk.attrs.values.split(' ').map(Number),[paper,paper,paper,1]));
+  };
+  for(const flat of [0,.2,.5,.9,1])assert.deepEqual(filtered(Array(9).fill(flat)),[255,255,255]);
+  assert.deepEqual(filtered([0,0,1,0,0,1,0,0,1]),rgb('#2468ac'),'dark edge uses full selected ink');
+  const weak=filtered([.4,.4,.5,.4,.4,.5,.4,.4,.5]);assert(weak.every((v,i)=>v>rgb('#2468ac')[i]&&v<255),'subtle edge remains visible');
+  assert.equal(h.api.setSketchColor('#557799'),true);assert.deepEqual(filtered([0,0,1,0,0,1,0,0,1]),rgb('#557799'));
+  h.setStyle('sketch');assert.equal(h.props.get('--cafe-sketch-filter'),'url("#cafeSketchFilter")');
+  assert.equal(h.root.dataset.cafeOutlineExact,'false');assert.equal(h.api.getSketchColor(),'#557799');
+  assert.deepEqual(byte(mapped(h.matrices().matrices,[0,0,0,1])),rgb('#557799'),'same ink palette used by both styles');
+  h.api.setSketchColor('#2468ac');
   assert.equal(h.api.setClarity('clear'),true);assert.equal(h.root.dataset.cafeSketchReady,'true');assert.equal(h.root.dataset.cafeClarity,'clear');
   h.choose('solid');assert(h.group.hidden&&h.sketch.hidden);assert.equal(h.root.dataset.cafeSketchReady,'false');assert.equal(h.api.getSolidColor(),'#ab2233');
   h.api.setSolidColor('#bbaacc');assert.equal(h.values.get(INK),'#2468ac');
@@ -82,14 +108,22 @@ for(const appearance of ['light','dark']){
 }
 const blocked=harness({support:false});blocked.boot();blocked.setStyle('sketch');
 assert.equal(blocked.root.dataset.cafeSketchReady,'false');assert.equal(blocked.body.children.length,0);assert.match(blocked.status.textContent,/unavailable.*original photo/);
+const simple=harness({convolve:false});simple.boot();simple.setStyle('outline');
+assert.equal(simple.root.dataset.cafeSketchReady,'true');assert.equal(simple.root.dataset.cafeOutlineExact,'false');
+assert.equal(simple.props.get('--cafe-sketch-filter'),'url("#cafeInkOutlineFilter")');
+assert.match(simple.status.textContent,/simplified light-paper tint/);assert.equal(simple.outline().children.length,2);
+const paperFallback=simple.outline().children[0].attrs.values.split(' ').map(Number);
+assert.deepEqual(byte(applyMatrix(paperFallback,[1,1,1,1])),[255,255,255]);assert(byte(applyMatrix(paperFallback,[0,0,0,1])).every(v=>v>170),'fallback keeps page mostly light');
 const corrupted=harness({values:new Map([[KEY,'morning'],[STYLE,'invalid'],[INK,'bad']])});corrupted.boot();assert.equal(corrupted.api.getPhotoStyle(),'original');assert.equal(corrupted.api.getSketchColor(),'#594d69');
 assert.match(html,/<select id="cafePhotoStyle" data-cafe-photo-style-select>/);
+assert.match(html,/<option value="outline">Ink outline<\/option>/);
 assert.match(html,/<input type="color" id="cafeSketchColor"/);assert.match(html,/<input type="text" id="cafeSketchHex"/);
 assert.match(css,/\[data-cafe-sketch-ready="true"\] #timerPage::before,[\s\S]*?filter:var\(--cafe-sketch-filter\) blur\(12px\)/);
+assert.match(css,/\[data-cafe-photo-style="outline"\]\[data-cafe-clarity="soft"\] #timerPage::before,[\s\S]*?filter:var\(--cafe-sketch-filter\) blur\(2px\)/);
 assert.match(css,/\[data-cafe-sketch-ready="true"\]\[data-cafe-clarity="clear"\] #timerPage::before,[\s\S]*?filter:var\(--cafe-sketch-filter\);/);
 assert.match(css,/\[data-cafe-sketch-ready="true"\] #timerPage::after,[\s\S]*?background:transparent/);
 assert.match(css,/@media\(forced-colors:active\) \{\s*:root\[data-cafe-sketch-ready="true"\][\s\S]*?filter:none/);
 assert(!/fetch\(|XMLHttpRequest|requestAnimationFrame|sendBeacon/.test(js));
 const guard=fs.readFileSync('src/core/script-tab-guard.js','utf8'),backup=fs.readFileSync('src/core/script-cloud.js','utf8')+fs.readFileSync('src/core/script-main.js','utf8');
 for(const k of [STYLE,INK]){assert(guard.includes(k));assert(!backup.includes(k));}
-console.log('Photo sketch: exact black→ink/white→paper, luminance and alpha preserved; native live color/HEX, one filter per document, original/solid/photo clarity independent, saved settings, popup sync, tour/writer, forced-colors and unsupported-browser fallback passed.');
+console.log('Photo tint and ink outline: exact black→ink/white→paper, spatial edge kernel, luminance and alpha preserved; native live color/HEX, one filter per document, original/solid/photo clarity independent, saved settings, popup sync, tour/writer, forced-colors and unsupported-browser fallback passed.');

@@ -446,3 +446,11 @@
     filter:none;
   }
 }
+
+/* Outline detail is naturally thin. The normal 12px photo blur would wash
+   the strokes off the paper, so Soft uses a gentle diffusion for this mode.
+   Clear still removes the blur completely, independently of the ink colour. */
+:root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"][data-cafe-clarity="soft"] #timerPage::before,
+:root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"][data-cafe-clarity="soft"] body:has(.po-header)::before {
+  filter:var(--cafe-sketch-filter) blur(2px);
+}

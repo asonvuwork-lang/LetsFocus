@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>LetsFocus — Your focus café</title>
   <script src="src/ui/script-appearance.js?v=1"></script>
-  <script src="src/cafe/script-cafe-atmosphere.js?v=sketch-1"></script>
+  <script src="src/cafe/script-cafe-atmosphere.js?v=outline-1"></script>
   <script src="src/cafe/script-break-window.js?v=1"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="src/cafe/styles-drink-craft.css?v=2">
   <link rel="stylesheet" href="src/ui/styles-warm-cafe.css?v=2">
   <link rel="stylesheet" href="src/cafe/styles-barista-window.css?v=3">
-  <link rel="stylesheet" href="src/cafe/styles-cafe-atmosphere.css?v=sketch-1">
+  <link rel="stylesheet" href="src/cafe/styles-cafe-atmosphere.css?v=outline-1">
   <link rel="stylesheet" href="src/cafe/styles-break-window.css?v=3">
   <link rel="stylesheet" href="src/cafe/styles-daily-orders.css?v=2">
   <link rel="stylesheet" href="src/progress/styles-order-stats.css?v=1">
@@ -549,13 +549,13 @@
       </div>
       <div class="cafe-photo-style-controls" data-cafe-photo-style-controls hidden>
         <label for="cafePhotoStyle">Photo style</label>
-        <select id="cafePhotoStyle" data-cafe-photo-style-select><option value="original">Original</option><option value="sketch">Colour sketch</option></select>
+        <select id="cafePhotoStyle" data-cafe-photo-style-select><option value="original">Original</option><option value="sketch">Colour tint</option><option value="outline">Ink outline</option></select>
         <div class="cafe-sketch-controls" data-cafe-sketch-controls hidden>
           <div class="cafe-solid-inputs">
-            <label for="cafeSketchColor">Sketch ink<input type="color" id="cafeSketchColor" data-cafe-sketch-picker value="#594d69" aria-describedby="cafeSketchHelp"></label>
+            <label for="cafeSketchColor">Ink colour<input type="color" id="cafeSketchColor" data-cafe-sketch-picker value="#594d69" aria-describedby="cafeSketchHelp"></label>
             <label for="cafeSketchHex">Hex code<input type="text" id="cafeSketchHex" data-cafe-sketch-hex value="#594D69" maxlength="7" pattern="#?[0-9a-fA-F]{6}" spellcheck="false" autocomplete="off" autocapitalize="none" aria-label="Six-digit sketch ink hex colour" aria-describedby="cafeSketchHelp"></label>
           </div>
-          <small id="cafeSketchHelp">Details and shadows take your ink colour. Highlights stay white.</small>
+          <small id="cafeSketchHelp" data-cafe-sketch-help>Details and shadows take your ink colour. Highlights stay white.</small>
         </div>
       </div>
       <div class="cafe-photo-controls">
@@ -727,7 +727,7 @@
   <script src="src/goals/script-categories.js?v=vietnamese-1"></script>
   <script src="src/goals/script-goals.js?v=responsive-1"></script>
   <script src="src/focus/script-session-completion.js?v=pomo-break-1"></script>
-  <script src="src/focus/script-timer.js?v=gsap-pilot-sketch-1"></script>
+  <script src="src/focus/script-timer.js?v=gsap-pilot-outline-1"></script>
   <script src="src/focus/script-music.js?v=guest-rc-20261224"></script>
   <script src="src/progress/script-stats.js?v=cafe-journal-1"></script>
   <script src="src/progress/script-cafe-journal.js?v=2"></script>
@@ -741,7 +741,7 @@
   <script src="src/cafe/script-drink.js?v=gsap-pilot-2"></script>
   <script src="src/progress/script-xp.js?v=guest-rc-20261224"></script>
   <script src="src/goals/script-templates.js?v=guest-rc-20261224"></script>
-  <script src="src/ui/script-tour.js?v=sketch-1"></script>
+  <script src="src/ui/script-tour.js?v=outline-1"></script>
   <script src="src/cafe/script-shop.js?v=vietnamese-1"></script>
   <script src="src/cafe/script-daily-orders.js?v=3"></script>
   <script src="src/progress/script-order-stats.js?v=1"></script>
@@ -754,7 +754,7 @@
   <script src="src/focus/script-session-menu.js?v=photo-2"></script>
   <script src="src/ui/script-main-controls.js?v=guest-rc-20261224"></script>
   <script src="src/progress/script-leaderboard.js?v=guest-rc-20261224"></script>
-  <script src="src/core/script-tab-guard.js?v=sketch-1"></script>
+  <script src="src/core/script-tab-guard.js?v=outline-1"></script>
   <script src="src/core/script-completion-journal.js?v=daily-orders-1"></script>
   <!-- Bootstrap last -->
   <script src="src/core/script-main.js?v=wordmark-1"></script>

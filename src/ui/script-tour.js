@@ -99,7 +99,7 @@ const TourModule = (function () {
       page: 'timer', menuPreview: true, target: '#drinkSwapBtn', fallback: ['#sessionMenuDialog #sessionFullViewBtn','#timerLayoutPreset','#startPauseBtn'],
       title: '🌿 Inside Your Session Controls',
       text: 'Here is a read-only preview. In Calm view, extra controls stay in Session menu unless pinned; Full controls keeps its own layout.',
-      bullets: ['Change drink selects an available recipe; equipment unlocks eligible Signature and Mastercraft tiers', 'Ambient sounds has individual toggles, volumes and Café, Rainy Day, Forest and Deep Work presets', 'Choose Café atmosphere for a scene, solid colour or private photo. Photo style can use original colours or a colour sketch.'], position: 'left',
+      bullets: ['Change drink selects an available recipe; equipment unlocks eligible Signature and Mastercraft tiers', 'Ambient sounds has individual toggles, volumes and Café, Rainy Day, Forest and Deep Work presets', 'Choose Café atmosphere for a scene, solid colour or private photo. Photo style offers original, colour tint or ink outline.'], position: 'left',
     },
     // ── 6. Beans & Shop widget ─────────────────────────────────────────────────
     {

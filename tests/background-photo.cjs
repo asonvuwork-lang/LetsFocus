@@ -70,6 +70,8 @@ function harness(shared={values:new Map([['timerData','{"remain":125}'],['goals'
   assert.equal(h.api.setSketchColor('#112299'),true);
   assert.equal(h.shared.photo,saved,'style changes never re-encode the uploaded image');
   assert.equal(h.styles.get('--cafe-custom-photo'),originalUrl);
+  assert.equal(h.api.setPhotoStyle('outline'),true);
+  assert.equal(h.shared.photo,saved,'outline does not alter the photo');
   assert.equal(h.api.setPhotoStyle('original'),true);
   assert.equal(h.shared.photo,saved);
   h.quota(true);

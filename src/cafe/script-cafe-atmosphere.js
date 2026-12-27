@@ -29,9 +29,9 @@ const CafeAtmosphereModule = (() => {
   const normalizeHex=(value,fallback)=>validSolid(value)?('#'+value.replace(/^#/,'').toLowerCase()):fallback;
   const normalizeSolid=value=>normalizeHex(value,DEFAULT_SOLID);
   const normalizeSketch=value=>normalizeHex(value,DEFAULT_SKETCH);
-  const normalizePhotoStyle=value=>value==='sketch'?'sketch':'original';
+  const normalizePhotoStyle=value=>['sketch','outline'].includes(value)?value:'original';
   let preference='classic', clarity='soft', solidColor=DEFAULT_SOLID, photoStyle='original', sketchColor=DEFAULT_SKETCH, status='', photoUrl='', busy=false, photoStarted=false, photoGeneration=0, selectionGeneration=0;
-  let sketchMatrix=null, sketchFilterColor='', sketchUnavailable=false;
+  let sketchMatrix=null, outlineMatrix=null, sketchFilterColor='', sketchFilterRef='', sketchUnavailable=false, outlineExact=false;
   const find=selector=>document.querySelectorAll(selector);
   const read=(key)=>{try{return localStorage.getItem(key);}catch{return null;}};
   const canWrite=()=>!document.getElementById('sessionMenuDialog')?.hasAttribute('data-tour-preview')&&
@@ -41,6 +41,8 @@ const CafeAtmosphereModule = (() => {
   // is measured in sRGB and receives a restrained clipped contrast
   // so bright areas resemble white paper while fine detail survives.
   const LUMA_MATRIX=Array(3).fill([.2126*1.14,.7152*1.14,.0722*1.14,0,-.055]).flat().concat([0,0,0,1,0]);
+  const GRAY_MATRIX=Array(3).fill([.2126,.7152,.0722,0,0]).flat().concat([0,0,0,1,0]);
+  const LIGHT_PAPER_MATRIX=Array(3).fill([.2126*.32,.7152*.32,.0722*.32,0,.68]).flat().concat([0,0,0,1,0]);
   function sketchValues(hex){
     const [r,g,b]=normalizeSketch(hex).slice(1).match(/../g).map(x=>parseInt(x,16)/255);
     return [1-r,0,0,0,r,0,1-g,0,0,g,0,0,1-b,0,b,0,0,0,1,0];
@@ -62,25 +64,42 @@ const CafeAtmosphereModule = (() => {
       const defs=svgElement('defs',{}), filter=svgElement('filter',{id:'cafeSketchFilter','color-interpolation-filters':'sRGB'});
       const luminance=svgElement('feColorMatrix',{in:'SourceGraphic',type:'matrix',values:LUMA_MATRIX.join(' '),result:'cafePaperTone'});
       const ink=svgElement('feColorMatrix',{in:'cafePaperTone',type:'matrix',values:sketchValues(sketchColor).join(' ')});
-      filter.append(luminance,ink);defs.append(filter);svg.append(defs);document.body.append(svg);
-      sketchMatrix=ink;sketchFilterColor=sketchColor;
-      // A fragment URL defined on the document root refers to this document,
-      // not to the external stylesheet. No asset fetch or canvas is needed.
-      document.documentElement.style.setProperty('--cafe-sketch-filter','url("#cafeSketchFilter")');
+      filter.append(luminance,ink);
+      // Positive bias turns all flat regions into white paper. The symmetric
+      // zero-sum Laplacian exposes the darker side of horizontal, vertical and
+      // diagonal edges. Duplicating border pixels avoids a false image frame.
+      // Only this optional static filter runs when outline mode is selected.
+      const outline=svgElement('filter',{id:'cafeInkOutlineFilter','color-interpolation-filters':'sRGB'});
+      const gray=svgElement('feColorMatrix',{in:'SourceGraphic',type:'matrix',values:GRAY_MATRIX.join(' '),result:'cafeOutlineGray'});
+      const edges=svgElement('feConvolveMatrix',{in:'cafeOutlineGray',order:'3',kernelMatrix:'-1 -1 -1 -1 8 -1 -1 -1 -1',divisor:'1',bias:1,edgeMode:'duplicate',preserveAlpha:'true',result:'cafeOutlinePaper'});
+      outlineExact='kernelMatrix' in edges;
+      const outlineInk=svgElement('feColorMatrix',{in:'cafeOutlinePaper',type:'matrix',values:sketchValues(sketchColor).join(' ')});
+      if(outlineExact)outline.append(gray,edges,outlineInk);
+      else outline.append(svgElement('feColorMatrix',{in:'SourceGraphic',type:'matrix',values:LIGHT_PAPER_MATRIX.join(' '),result:'cafeOutlinePaper'}),outlineInk);
+      defs.append(filter,outline);svg.append(defs);document.body.append(svg);
+      sketchMatrix=ink;outlineMatrix=outlineInk;sketchFilterColor=sketchColor;
       return true;
     }catch{
-      sketchUnavailable=true;sketchMatrix=null;
+      sketchUnavailable=true;sketchMatrix=null;outlineMatrix=null;
       return false;
     }
   }
   function paintSketch(root){
     root.dataset.cafePhotoStyle=photoStyle;
-    const active=photoActive()&&photoStyle==='sketch';
+    const active=photoActive()&&photoStyle!=='original';
     const ready=active&&ensureSketchFilter();
     root.dataset.cafeSketchReady=String(ready);
-    if(ready&&sketchColor!==sketchFilterColor){
-      sketchMatrix.setAttribute('values',sketchValues(sketchColor).join(' '));
-      sketchFilterColor=sketchColor;
+    root.dataset.cafeOutlineExact=String(ready&&photoStyle==='outline'&&outlineExact);
+    if(ready){
+      // Resolve a local SVG reference in the document, not a network URL.
+      const ref=photoStyle==='outline'?'url("#cafeInkOutlineFilter")':'url("#cafeSketchFilter")';
+      if(ref!==sketchFilterRef){root.style.setProperty('--cafe-sketch-filter',ref);sketchFilterRef=ref;}
+      if(sketchColor!==sketchFilterColor){
+        const values=sketchValues(sketchColor).join(' ');
+        sketchMatrix.setAttribute('values',values);outlineMatrix.setAttribute('values',values);
+        sketchFilterColor=sketchColor;
+      }
+      if(photoStyle==='outline'&&!outlineExact&&!status)status='This browser uses a simplified light-paper tint for ink outline.';
     }
     if(active&&sketchUnavailable&&!status)status='Colour sketch is unavailable in this browser; the original photo is shown.';
   }
@@ -119,9 +138,10 @@ const CafeAtmosphereModule = (() => {
     });
     find('[data-cafe-photo-style-controls]').forEach(el=>{el.hidden=!photoActive();});
     find('select[data-cafe-photo-style-select]').forEach(el=>{el.value=photoStyle;});
-    find('[data-cafe-sketch-controls]').forEach(el=>{el.hidden=!photoActive()||photoStyle!=='sketch';});
+    find('[data-cafe-sketch-controls]').forEach(el=>{el.hidden=!photoActive()||photoStyle==='original';});
     find('input[data-cafe-sketch-picker]').forEach(el=>{el.value=sketchColor;});
     find('input[data-cafe-sketch-hex]').forEach(el=>{el.value=sketchColor.toUpperCase();});
+    find('[data-cafe-sketch-help]').forEach(el=>{el.textContent=photoStyle==='outline'?'Edges become coloured ink; flat areas become white paper.':'Details and shadows take your ink colour. Highlights stay white.';});
   }
   function setPreference(next){
     if(!valid(next)||(next==='custom'&&!photoUrl)||!canWrite()){paint();return false;}
@@ -154,7 +174,7 @@ const CafeAtmosphereModule = (() => {
     paint();return true;
   }
   function setPhotoStyle(value){
-    if(!canWrite()||!photoActive()||!['original','sketch'].includes(value)){paint();return false;}
+    if(!canWrite()||!photoActive()||!['original','sketch','outline'].includes(value)){paint();return false;}
     if(value===photoStyle){paint();return true;}
     photoStyle=value;status='';
     try{localStorage.setItem(PHOTO_STYLE_KEY,value);}
@@ -162,7 +182,7 @@ const CafeAtmosphereModule = (() => {
     paint();return true;
   }
   function setSketchColor(value,{persist=true}={}){
-    if(!canWrite()||!photoActive()||photoStyle!=='sketch'){paint();return false;}
+    if(!canWrite()||!photoActive()||photoStyle==='original'){paint();return false;}
     if(!validSolid(value)){
       status='Enter a valid six-digit ink colour, such as #594D69.';
       paint();return false;
