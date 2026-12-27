@@ -44,7 +44,8 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
     }
     sync(scene.firstElementChild,fresh);
   }
-  const painter=LatteCraft.createPainter(scene,paint,'studio');
+  const pilot=typeof GsapCraft!=='undefined'&&GsapCraft.available('latte');
+  const painter=pilot?GsapCraft.createPainter(scene,paint,'studio'):LatteCraft.createPainter(scene,paint,'studio');
   const stageButtons=stages.map((s,i)=>{
     const li=document.createElement('li'),button=document.createElement('button');
     button.type='button';button.innerHTML='<span class="step-number"></span><span class="step-name"></span><span class="step-percent"></span>';
@@ -58,7 +59,7 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
   function draw(force=false){
     const {progress:p,playing,phaseSeconds}=clock.state(),stage=LatteCraft.resolve(p,tier.value,reduced.checked);
     const key=[Math.round(p*1000),tier.value,reduced.checked].join(':');
-    if(key!==lastValue||force){painter.draw(p,tier.value,{reducedMotion:reduced.checked,phaseSeconds});lastValue=key;}
+    if(key!==lastValue||force){if(pilot)painter.draw('latte',p,tier.value,{reducedMotion:reduced.checked,phaseSeconds,durationSeconds:45});else painter.draw(p,tier.value,{reducedMotion:reduced.checked,phaseSeconds});lastValue=key;}
     range.value=p;byId('progressValue').textContent=Math.round(p)+'%';
     range.setAttribute('aria-valuetext',Math.round(p)+' percent, '+stage.title);
     byId('tierBadge').textContent=labels[tier.value];byId('statusText').textContent=stage.done?'Ready':playing?'Brewing':'Paused';
@@ -78,7 +79,7 @@ if(typeof document!=='undefined'&&typeof LatteCraft!=='undefined'){
   function pause(){stopFrame();clock.pause();draw(true);}
   function run(t){
     frame=null;
-    if(t-lastPaint>=1000/24){clock.tick(t);draw();lastPaint=t;}
+    if(pilot||t-lastPaint>=1000/24){clock.tick(t);draw();lastPaint=t;}
     if(clock.state().playing)frame=requestAnimationFrame(run);
   }
   function start(){stopFrame();clock.play();lastPaint=-Infinity;draw(true);frame=requestAnimationFrame(run);}

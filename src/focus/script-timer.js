@@ -228,6 +228,7 @@ const TimerModule = (function() {
     if (typeof DrinkModule !== 'undefined' && typeof DrinkModule.setPlaybackState === 'function') {
       DrinkModule.setPlaybackState({
         running: timerRunning,
+        durationSeconds: totalSeconds,
         brewing: drinkSessionActive && remainingMs > 0 && isFocusPhase() && !!timerPage && !timerPage.classList.contains('hidden')
       });
     }
@@ -257,6 +258,7 @@ const TimerModule = (function() {
         remaining: remainingSeconds,
         total: totalSeconds,
         running: timerRunning,
+        durationSeconds: totalSeconds,
         brewing: drinkSessionActive && remainingMs > 0 && isFocusPhase(),
         drinkPct: totalSeconds > 0 ? getDrinkProgressPct((totalSeconds - remainingSeconds) / totalSeconds * 100) : 0,
         h: timerHours, m: timerMinutes, s: timerSeconds,
