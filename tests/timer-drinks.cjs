@@ -7,12 +7,12 @@ const ctx=vm.createContext({console,Date:{now:()=>now},setTimeout:()=>1,clearTim
 let source=fs.readFileSync(path.join(__dirname,'../src/focus/script-timer.js'),'utf8');
 source=source.replace('return { init, showTimerPage',`return { audit:{buildPopOutHTML,syncTimerVisualState,updateTimerProgress,broadcastState,toggleTimer,getDrinkProgressPct,set(s){timerRunning=s.running??false;drinkSessionActive=s.active??true;remainingMs=s.ms??60000;remainingSeconds=Math.ceil(remainingMs/1000);totalSeconds=s.total??60;pomodoroMode=s.pomodoro??false;pomoIsWork=s.work??true;pomoCurrentCycle=s.cycle??1;},get(){return {remainingMs,timerRunning}}}, init, showTimerPage`);
 vm.runInContext(source,ctx);const a=vm.runInContext('TimerModule.audit',ctx);
-a.set({});a.syncTimerVisualState();assert.deepEqual(states.at(-1),{running:false,brewing:true});
-a.toggleTimer();assert.deepEqual(states.at(-1),{running:true,brewing:true});
-now+=1250;a.toggleTimer();assert.deepEqual(states.at(-1),{running:false,brewing:true});assert.equal(a.get().remainingMs,58750);
+a.set({});a.syncTimerVisualState();assert.deepEqual(states.at(-1),{running:false,durationSeconds:60,brewing:true});
+a.toggleTimer();assert.deepEqual(states.at(-1),{running:true,durationSeconds:60,brewing:true});
+now+=1250;a.toggleTimer();assert.deepEqual(states.at(-1),{running:false,durationSeconds:60,brewing:true});assert.equal(a.get().remainingMs,58750);
 a.toggleTimer();now+=250;a.toggleTimer();assert.equal(a.get().remainingMs,58500,'pause/resume preserves fractional time');
-a.set({running:true,pomodoro:true,work:false,cycle:1,total:300,ms:150000});a.syncTimerVisualState();assert.deepEqual(states.at(-1),{running:true,brewing:false});a.broadcastState();assert.equal(JSON.parse(storage.get('letsfocus_timer_sync')).drinkPct,100,'pop-out shows a complete visual cup through breaks');
-a.set({running:true,pomodoro:true,work:true,cycle:2,total:1500,ms:750000});a.broadcastState();assert.equal(JSON.parse(storage.get('letsfocus_timer_sync')).drinkPct,50);
+a.set({running:true,pomodoro:true,work:false,cycle:1,total:300,ms:150000});a.syncTimerVisualState();assert.deepEqual(states.at(-1),{running:true,durationSeconds:300,brewing:false});a.broadcastState();assert.equal(JSON.parse(storage.get('letsfocus_timer_sync')).drinkPct,100,'pop-out shows a complete visual cup through breaks');
+a.set({running:true,pomodoro:true,work:true,cycle:2,total:1500,ms:750000});a.syncTimerVisualState();assert.deepEqual(states.at(-1),{running:true,durationSeconds:1500,brewing:true});a.broadcastState();assert.equal(JSON.parse(storage.get('letsfocus_timer_sync')).drinkPct,50);
 a.set({ms:0,total:0});a.updateTimerProgress();a.syncTimerVisualState();assert.equal(progress.at(-1),0);assert.equal(states.at(-1).brewing,false);
 a.set({active:false});a.syncTimerVisualState();assert.equal(states.at(-1).brewing,false);
 a.set({running:true});nodes.get('timerPage').classList.add('hidden');a.syncTimerVisualState();assert.equal(states.at(-1).brewing,false);
@@ -20,7 +20,7 @@ console.log('Timer/drink integration passed: fractional pause/resume, breaks, po
 
 const popout=a.buildPopOutHTML({}, {running:false,remaining:150,total:300,h:0,m:2,s:30,drinkPct:25}, null);
 assert(!/<script>/.test(popout),'popup must not require inline JavaScript');
-assert(popout.includes('src="src/focus/script-timer.js?v=choreography-2"'));assert(popout.includes('src="src/focus/script-timer-popout.js?v=guest-rc-20261224"'));assert(popout.indexOf('src/cafe/script-drink-rarity-effects.js')<popout.indexOf('src/cafe/script-drink-craft.js'));
+assert(popout.includes('src="src/focus/script-timer.js?v=gsap-pilot-1"'));assert(popout.includes('src="src/focus/script-timer-popout.js?v=guest-rc-20261224"'));assert(popout.indexOf('src/cafe/script-drink-rarity-effects.js')<popout.indexOf('src/cafe/script-drink-craft.js'));
 const initialMarkup=popout.match(/id="poInitialState" hidden>([\s\S]*?)<\/div>/)[1];
 const initial=JSON.parse(initialMarkup.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&gt;','>').replaceAll('&lt;','<').replaceAll('&amp;','&'));
 assert.equal(initial.drinkPct,25);
