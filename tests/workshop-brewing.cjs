@@ -2,14 +2,14 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('p
 const root=path.join(__dirname,'..'),nodes=new Map(),storage=new Map();
 function node(){return {innerHTML:'',textContent:'',style:{},dataset:{},classList:{add(){},remove(){},contains(){return false;}},offsetWidth:100};}
 for(const id of ['drinkScene','drinkProgressTitle','drinkProgressLabel','drinkRecipeBill','coffeeCup'])nodes.set(id,node());
-let opened=0;nodes.get('coffeeCup').click=()=>opened++;
+const setup=node();let hidden=true;setup.classList={contains:k=>k==='hidden'&&hidden,add:k=>{if(k==='hidden')hidden=true;},remove:k=>{if(k==='hidden')hidden=false;}};nodes.set('timerConfirmOverlay',setup);
 const ctx=vm.createContext({console,Date,Math,setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{getElementById:id=>nodes.get(id),createElement:()=>node(),head:{appendChild(){}}},ShopModule:{getOwned:()=>({equipment:[],drinks:['espresso'],activeDrink:'espresso'})}});
 for(const file of ['src/cafe/script-workshop-renderer.js','src/cafe/script-workshop.js','src/cafe/script-drink-recipes.js','src/cafe/script-drink.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
 let timer=fs.readFileSync(path.join(root,'src/focus/script-timer.js'),'utf8').replace('return { init, showTimerPage','return {audit:{saveRecovery,readRecovery,setActive(v){drinkSessionActive=v;},prepare(){recoveryReady=true;drinkSessionActive=true;totalSeconds=1500;remainingMs=900000;focusElapsedMs=600000;},pending(){return pendingWorkshopRecipe;}}, init, showTimerPage');
 vm.runInContext(timer,ctx);
 const drink=vm.runInContext('DrinkModule',ctx),api=vm.runInContext('TimerModule',ctx);
 const recipe={id:'recipe_test',name:'Rose cloud <b>',cup:'glass',base:'milk',flavor:'rose',cream:'foam',topping:'none',favorite:true,color:'#934fb1',accentColor:'#f6d99a',effect:'shimmer',motion:'gentle'};
-assert.equal(api.brewRecipe(recipe),true);assert.equal(opened,1);recipe.name='Changed after selection';assert.equal(api.audit.pending().name,'Rose cloud <b>','selection snapshot independent of edits');
+assert.equal(api.brewRecipe(recipe),true);assert.equal(hidden,false,'opens shared setup for a custom recipe');recipe.name='Changed after selection';assert.equal(api.audit.pending().name,'Rose cloud <b>','selection snapshot independent of edits');
 drink.onSessionStart('Study',null,api.audit.pending());
 assert.equal(JSON.parse(storage.get('letsfocus_drink_sync')).customRecipe.name,'Rose cloud <b>','open popup receives current signature snapshot');
 assert.equal(drink.getCurrentDrinkInfo().tier,'signature');assert.equal(drink.getCurrentDrinkInfo().customRecipe.name,'Rose cloud <b>');

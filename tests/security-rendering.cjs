@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const attack='"><img src=x onerror="alert(1)"><svg onload="alert(2)">&\'';
-function element(){return {style:{},dataset:{},setAttribute(){},append(e){this.children.push(e);},children:[],innerHTML:'',addEventListener(){},querySelector(){return element();},querySelectorAll(){return [];},appendChild(e){this.children.push(e);}};}
+function element(){return {style:{},dataset:{},classList:{add(){},remove(){},toggle(){},contains(){return false;}},setAttribute(){},append(e){this.children.push(e);},children:[],innerHTML:'',addEventListener(){},querySelector(){return element();},querySelectorAll(){return [];},appendChild(e){this.children.push(e);}};}
 function load(file,names,stored={}){
  const node=element();const context=vm.createContext({console,Date,CSS:{escape:s=>s},document:{createElement:element,getElementById:()=>node,querySelector:()=>null},localStorage:{getItem:k=>stored[k]||null,setItem(){}}});
  let source=fs.readFileSync(file,'utf8');const end=source.lastIndexOf('  return {');source=source.slice(0,end)+'globalThis.audit={'+names+'};\n'+source.slice(end);vm.runInContext(source,context);return {api:context.audit,node,context};
@@ -13,7 +13,8 @@ for(const file of ['src/goals/script-categories.js','src/goals/script-goals.js',
 console.log('Security rendering passed: hostile category, shelf SVG/attributes, roll history, and HTML encoding regressions.');
 
 const timer=load('src/focus/script-timer.js','populateGoalPicker,renderFocusGoal,buildPopOutHTML,scriptJSON,setGoal:goal=>selectedGoal=goal', {goals:JSON.stringify([{text:attack,subgoals:[]}])});
-timer.api.populateGoalPicker();safe(timer.node.children.at(-1).innerHTML);
+timer.context.GoalsModule={getGoals:()=>[{id:'hostile',text:attack,subgoals:[]}]};
+timer.api.populateGoalPicker();assert(timer.node.children.at(-1).innerHTML.includes('&lt;img'));safe(timer.node.children.at(-1).innerHTML);
 timer.api.setGoal({text:attack,subgoals:[{text:attack,done:false}]});timer.api.renderFocusGoal();safe(timer.node.children.at(-1).innerHTML);
 const popup=timer.api.buildPopOutHTML({rain:attack}, {h:0,m:25,s:0,total:1500,remaining:1500,running:false}, null);safe(popup);assert(popup.includes('value="50"'));
 assert(!timer.api.scriptJSON({label:'</script><script>alert(1)</script>'}).includes('<'));
