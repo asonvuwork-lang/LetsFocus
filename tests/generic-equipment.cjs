@@ -86,3 +86,13 @@ for(const tier of ['house','signature','mastercraft']){
   assert(!done.includes('fill="#dacbb0" opacity=".85"'),'finished coffee has no pale water stripe');
 }
 console.log('Grounded separate collector, exact transformed spout, single frother vessel, cake stirring and mixed Americano checks passed.');
+// Liquid stays inside the true vessel contour, counter-rotates against a
+// tilted source, and is hidden after transfer rather than refilling.
+const collectorEarly=stageFrame('☕ Coffee','mastercraft',2,.38),collectorLate=stageFrame('☕ Coffee','mastercraft',2,.98);
+assert(collectorEarly.includes('data-craft-key="brew-collector-source-liquid"'));
+assert.match(collectorEarly,/data-craft-key="brew-collector-source-liquid"><g transform="rotate\(-58\)" opacity="1"/);
+assert.match(collectorLate,/data-craft-key="brew-collector-source-liquid"><g transform="rotate\(0\)" opacity="0"/);
+assert(!collectorLate.includes('data-fluid-transfer="true"'));
+const frotherDone=stageFrame('boba','mastercraft',4,.999);
+assert.match(frotherDone,/data-craft-key="pouring-pitcher-source-liquid"><g transform="rotate\(0\)" opacity="0"/);
+console.log('Gravity-level clipped source liquid and empty final pitcher checks passed.');

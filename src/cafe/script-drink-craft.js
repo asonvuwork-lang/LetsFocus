@@ -561,15 +561,16 @@ const DrinkCraft=(()=>{
     const pose=flowPose(s,cupX,cupTop,q,kind,collector),v=vesselShape(s.profile);
     if(/^(warm|hot|cold|cool|filtered|sparkling) water$/i.test(String(s.ingredient)))liquid='#c2d5d3';
     const ty=targetY??cupTop+(v===shapes.flute?75:v.height)*(1-s.fill*.94),alpha=pose.tilt*ease(phase(q,.16,.25)),visible=delayed?Number(s.fraction>=.48):1;
-    const remaining=1-ease(phase(q,.22,.79));
+    const remaining=1-ease(phase(q,.22,.88));
+    const flowAlpha=alpha*ease(phase(remaining,0,.13));
     // A brewed/dispensed collector is the very same vessel picked up from
     // the outlet. The old stationary collector hides only when its identical
     // full substitute begins moving from that exact contact position.
-    const source=collector?collectorGlass(n,pose.x,pose.y,pose.angle,liquid,remaining,'brew-collector'):pot(n,pose.x,pose.y,pose.angle,liquid,kind);
+    const source=collector?collectorGlass(n,pose.x,pose.y,pose.angle,liquid,remaining,'brew-collector'):pot(n,pose.x,pose.y,pose.angle,liquid,kind,remaining);
     return `<g data-method="hand-pour" data-source-tilt="${fmt(pose.angle)}" data-craft-key="serving-transfer" opacity="${visible}">
       ${contact(n,pose.x,221,(collector?27:43)+pose.lift*12,7+pose.lift*3,1-pose.lift*.72)}
       ${source}
-      ${alpha>.005?stream(s,pose.spoutX,pose.spoutY,cupX,ty,liquid,alpha,s.action==='layer'?2.8:4.2,palette(s).foam):''}
+      ${flowAlpha>.005?stream(s,pose.spoutX,pose.spoutY,cupX,ty,liquid,flowAlpha,s.action==='layer'?2.8:4.2,palette(s).foam):''}
     </g>`;
   }
   function stir(s,n,x,y,kind='whisk'){
@@ -578,7 +579,41 @@ const DrinkCraft=(()=>{
     if(kind==='matcha')return `<g opacity="${fmt(a)}">${motion('whisk',0,{x,y:y+z},local,'',`<path d="M-6 -54Q0 -62 6 -54V-33Q0 -29 -6 -33Z" fill="url(#${n}_bamboo)" stroke="#87592f"/><path d="M-4 -53V-35M3 -54V-36" stroke="#f7d39b" stroke-width=".9" opacity=".7"/><path d="M-6 -44Q0 -41 6 -44" stroke="#9c7344" stroke-width="1.5"/><path d="M-6 -33Q0 -30 6 -33" fill="none" stroke="#6a5134" stroke-width="2.2"/><path d="M0 -32Q-23 -20 -16 1M0 -32Q-17 -18 -12 2M0 -32Q-12 -13 -8 2M0 -32Q-6 -12 -4 3M0 -32V3M0 -32Q6 -12 4 3M0 -32Q12 -13 8 2M0 -32Q17 -18 12 2M0 -32Q23 -20 16 1" fill="none" stroke="#b88745" stroke-width="1.65" stroke-linecap="round"/><path d="M0 -31Q-20 -16 -14 0M0 -31Q20 -16 14 0" stroke="#eed0a0" stroke-width=".8" fill="none"/>`)}</g>`;
     return `<g opacity="${fmt(a)}">${kind==='spoon'?motion('whisk',0,{x,y:y+z},local,'',`<path d="M0 -58V-9" stroke="#6e6256" stroke-width="5.8" stroke-linecap="round"/><path d="M-1 -58V-9" stroke="#d3c4ac" stroke-width="2.2" stroke-linecap="round"/><ellipse cy="-3" rx="7" ry="11" fill="url(#${n}_steelCurve)" stroke="#9f8971"/><ellipse cy="-3" rx="4.7" ry="8.1" fill="#aa9982" stroke="#f0ddbf" stroke-width=".7"/><path d="M-4 -7Q-6 -2 -3 2" stroke="#fff4df" stroke-width="1" stroke-linecap="round" fill="none"/>`):whisk(local,x,y+z,false)}</g>`;
   }
-  function pot(n,x,y,angle,liquid,kind='pot'){
+  // Solve the height of a gravity-level free surface for a given volume
+  // in the vessel's rotated cross-section. The downhill lip is the highest
+  // possible level when tilted; any excess has already reached the outlet.
+  function sourceLevel(widthTop,widthBottom,top,bottom,angle,amount){
+    const radians=angle*Math.PI/180,sin=Math.sin(radians),cos=Math.cos(radians),
+      poly=[[-widthTop,top],[widthTop,top],[widthBottom,bottom],[-widthBottom,bottom]]
+        .map(([x,y])=>[x*cos-y*sin,x*sin+y*cos]);
+    const area=points=>Math.abs(points.reduce((sum,a,i)=>{const b=points[(i+1)%points.length];return sum+a[0]*b[1]-a[1]*b[0];},0))/2;
+    const submerged=level=>{
+      const clipped=[];
+      for(let i=0;i<poly.length;i++){
+        const a=poly[i],b=poly[(i+1)%poly.length],inside=a[1]>=level,next=b[1]>=level;
+        if(inside)clipped.push(a);
+        if(inside!==next)clipped.push([mix(a[0],b[0],(level-a[1])/(b[1]-a[1])),level]);
+      }
+      return clipped.length>2?area(clipped):0;
+    };
+    const target=area(poly)*clamp(amount)*.88;
+    let low=Math.min(...poly.map(p=>p[1])),high=Math.max(...poly.map(p=>p[1]));
+    for(let i=0;i<14;i++){const mid=(low+high)/2;if(submerged(mid)>target)low=mid;else high=mid;}
+    return Math.max((low+high)/2,poly[0][1],poly[1][1]);
+  }
+  // The fluid plane is counter-rotated so that it remains level in world
+  // coordinates, then clipped by the true local vessel silhouette/mouth.
+  function sourceFluid(n,kind,angle,fill,amount,pitcher=false){
+    const key=n+'_'+kind+'_sourceFluid',a=clamp(amount),level=pitcher?sourceLevel(27,22,-12,36,angle,a):sourceLevel(19,16,0,41,angle,a);
+    const clip=pitcher?'<ellipse cy="-12" rx="27" ry="6.8"/>':'<path d="M-19 0L-16 40Q0 44 16 40L19 0Z"/>';
+    const opacity=fmt(ease(phase(a,0,.06))),surfaceRx=pitcher?32:25;
+    return `<defs><clipPath id="${key}">${clip}</clipPath></defs><g clip-path="url(#${key})" data-craft-key="${kind}-source-liquid"><g transform="rotate(${fmt(-angle)})" opacity="${opacity}">
+      <rect x="-90" y="${fmt(level)}" width="180" height="120" fill="${fill}" opacity=".9"/>
+      <ellipse cy="${fmt(level)}" rx="${surfaceRx}" ry="${pitcher?3.2:4.0}" fill="${fill}" stroke="#dbc0a0" stroke-opacity=".68" stroke-width=".6"/>
+      <path d="M-12 ${fmt(level+.4)}Q0 ${fmt(level+2)} 12 ${fmt(level+.4)}" stroke="#fff4df" stroke-opacity=".42" fill="none" stroke-width=".7"/>
+    </g></g>`;
+  }
+  function pot(n,x,y,angle,liquid,kind='pot',amount=1){
     const kettle=kind==='kettle';
     const art=kettle?`
       <path d="M-30 -7C-63 -24 -68 24 -30 28" stroke="#514034" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M-34 -10C-61 -20 -64 20 -33 25" stroke="url(#${n}_rubber)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-40 -10Q-56 -15 -58 0" stroke="#ab9277" stroke-width="1.1" fill="none"/>
@@ -590,13 +625,13 @@ const DrinkCraft=(()=>{
       <g fill="none" stroke-linecap="round"><path d="M31 25C53 18 35 -2 46 -19" stroke="#776b5e" stroke-width="9.5"/><path d="M31 25C53 18 35 -2 46 -19" stroke="#bdb1a0" stroke-width="6.7"/><path d="M32 23C50 18 35 -2 46 -19" stroke="#fff3de" stroke-width="1.7"/></g><ellipse data-equipment-outlet="46 -19" cx="46" cy="-19" rx="3.2" ry="1.7" transform="rotate(-54 46 -19)" fill="#746756" stroke="#e6d8c0" stroke-width=".7"/>`:`
       <path d="M-30 -6C-61 -18 -67 13 -36 25L-30 25" stroke="#716252" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M-30 -7C-61 -18 -64 13 -36 24L-30 25" stroke="#c1b5a3" stroke-width="5.7" fill="none" stroke-linecap="round"/><path d="M-37 -8Q-58 -14 -58 0" stroke="#fff2dc" stroke-width="1.35" fill="none" stroke-linecap="round"/>
       <path d="M-34 -12Q-31 8 -28 31Q-25 39 0 41Q25 39 29 32L34 -5L46 -19L29 -12Z" fill="url(#${n}_steelCurve)" stroke="#817363" stroke-width="1.1"/><path d="M-29 -3Q-27 14 -23 30" stroke="#fff5e5" stroke-width="2.7" fill="none" stroke-linecap="round" opacity=".83"/><path d="M26 -3Q29 14 22 32" stroke="#706456" stroke-width="1.45" fill="none" opacity=".58"/><path d="M-28 31Q0 42 29 31L24 37Q0 45 -24 37Z" fill="url(#${n}_steelEdge)" stroke="#897b6a" stroke-width=".7"/>
-      <ellipse cy="-12" rx="32" ry="9.3" fill="#706459" stroke="#f4e9d3" stroke-width="1.25"/><ellipse cy="-12" rx="27" ry="6.8" fill="${liquid}"/><path d="M-24 -13Q0 -19 24 -13" fill="none" stroke="#fff5da" stroke-opacity=".35" stroke-width="1"/>
+      <ellipse cy="-12" rx="32" ry="9.3" fill="#706459" stroke="#f4e9d3" stroke-width="1.25"/><ellipse cy="-12" rx="27" ry="6.8" fill="#433a31"/><ellipse cy="-10" rx="21" ry="3.8" fill="#807565" opacity=".5"/>${sourceFluid(n,kind,angle,liquid,amount,true)}<path d="M-24 -13Q0 -19 24 -13" fill="none" stroke="#fff5da" stroke-opacity=".35" stroke-width="1"/>
       <path d="M-31 -14Q0 -3 29 -13L46 -19Q41 -8 32 -5" fill="none" stroke="#f0e4ce" stroke-width="1.15" stroke-linecap="round"/><path data-equipment-outlet="46 -19" d="M29 -12L46 -19L41 -8Z" fill="url(#${n}_steelEdge)" stroke="#8a7c6b" stroke-width=".7"/>
       <ellipse cx="-31" cy="-5" rx="3.9" ry="4.5" fill="url(#${n}_steelEdge)" stroke="#8b7d6e" stroke-width=".65"/><ellipse cx="-29" cy="25" rx="3.9" ry="4.4" fill="url(#${n}_steelEdge)" stroke="#8b7d6e" stroke-width=".65"/>`;
     return `<g data-object="${kind}" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)})">${art}</g>`;
   }
   function collectorGlass(n,x,y,angle,fill,q=.7,kind='collector-glass'){
-    return `<g data-object="${kind}" data-spout-x="21" data-spout-y="0" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)})"><path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_glass)" stroke="#9b8975" stroke-width=".85"/><path d="M-19 ${fmt(42*(1-q))}L19 ${fmt(42*(1-q))}L16 40Q0 45 -16 40Z" fill="${fill}" opacity=".87"/><ellipse cy="${fmt(42*(1-q))}" rx="${fmt(17+2*q)}" ry="5.5" fill="${fill}" stroke="#d1b38e" stroke-width=".6"/><path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_refract)"/><path d="M-17 38Q0 45 17 38L16 42Q0 47 -16 42Z" fill="url(#${n}_glassbase)"/><ellipse rx="21" ry="7" fill="none" stroke="url(#${n}_rim)" stroke-width="1.4"/><path d="M-15 5l3 31" stroke="#fffaf0" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><path d="M15 9l-2 22" stroke="#ffe6c4" stroke-width=".7" opacity=".44"/><ellipse data-equipment-outlet="21 0" cx="21" cy="0" rx="1.3" ry=".7" fill="#f7edd9" opacity=".72"/></g>`;
+    return `<g data-object="${kind}" data-spout-x="21" data-spout-y="0" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)})"><path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_glass)" stroke="#9b8975" stroke-width=".85"/>${sourceFluid(n,kind,angle,fill,q)}<path d="M-21 0L-17 41Q0 46 17 41L21 0Z" fill="url(#${n}_refract)"/><path d="M-17 38Q0 45 17 38L16 42Q0 47 -16 42Z" fill="url(#${n}_glassbase)"/><ellipse rx="21" ry="7" fill="none" stroke="url(#${n}_rim)" stroke-width="1.4"/><path d="M-15 5l3 31" stroke="#fffaf0" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><path d="M15 9l-2 22" stroke="#ffe6c4" stroke-width=".7" opacity=".44"/><ellipse data-equipment-outlet="21 0" cx="21" cy="0" rx="1.3" ry=".7" fill="#f7edd9" opacity=".72"/></g>`;
   }
   function smallGlass(n,x,y,fill,q=.7){
     return `${contact(n,x,y+43,28,5,.8)}${collectorGlass(n,x,y,0,fill,q)}`;
