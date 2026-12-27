@@ -422,28 +422,24 @@
   #timerAtmosphereControl .cafe-photo-style-controls { grid-template-columns:minmax(0,1fr); }
 }
 
-/* The filter touches only the static outer image and its tiny preview swatch,
-   not the live drink, timer, café worktop, sound panels or data. White paper
-   remains genuinely white in both themes: remove the old photo film only
-   while the sketch filter is actually available. */
+/* The locally processed bitmap is painted once, with no live SVG filter.
+   Keep the real photo as fallback until the current revision finishes; remove
+   the photo film only while its processed bitmap is actually available. */
 :root[data-appearance][data-cafe-sketch-ready="true"] #timerPage::before,
 :root[data-appearance][data-cafe-sketch-ready="true"] body:has(.po-header)::before {
-  filter:var(--cafe-sketch-filter) blur(12px);
-}
-:root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-clarity="clear"] #timerPage::before,
-:root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-clarity="clear"] body:has(.po-header)::before {
-  filter:var(--cafe-sketch-filter);
+  background-image:var(--cafe-rendered-photo);
+  filter:var(--cafe-photo-blur);
 }
 :root[data-appearance][data-cafe-sketch-ready="true"] #timerPage::after,
 :root[data-appearance][data-cafe-sketch-ready="true"] body:has(.po-header)::after {
   background:transparent;
 }
 :root[data-cafe-sketch-ready="true"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
-  filter:var(--cafe-sketch-filter);
+  background:var(--cafe-rendered-photo) center/cover no-repeat;
 }
 @media(forced-colors:active) {
   :root[data-cafe-sketch-ready="true"] #sessionMenuDialog #timerAtmosphereControl .cafe-atmosphere-preview {
-    filter:none;
+    background:Canvas!important;
   }
 }
 
@@ -452,5 +448,5 @@
    Clear still removes the blur completely, independently of the ink colour. */
 :root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"][data-cafe-clarity="soft"] #timerPage::before,
 :root[data-appearance][data-cafe-sketch-ready="true"][data-cafe-photo-style="outline"][data-cafe-clarity="soft"] body:has(.po-header)::before {
-  filter:var(--cafe-sketch-filter) blur(2px);
+  filter:blur(2px);
 }

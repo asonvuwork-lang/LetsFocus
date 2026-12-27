@@ -31,77 +31,188 @@ const CafeAtmosphereModule = (() => {
   const normalizeSketch=value=>normalizeHex(value,DEFAULT_SKETCH);
   const normalizePhotoStyle=value=>['sketch','outline'].includes(value)?value:'original';
   let preference='classic', clarity='soft', solidColor=DEFAULT_SOLID, photoStyle='original', sketchColor=DEFAULT_SKETCH, status='', photoUrl='', busy=false, photoStarted=false, photoGeneration=0, selectionGeneration=0;
-  let sketchMatrix=null, outlineMatrix=null, sketchFilterColor='', sketchFilterRef='', sketchUnavailable=false, outlineExact=false;
+  const RENDER_EDGE=1536,RENDER_PIXELS=1600000,RENDER_DEBOUNCE=100,CHUNK_PIXELS=65536;
+  const PHOTO_SOURCES=Object.freeze({
+    rainy:['assets/break-window/rainy.webp','assets/cafe-atmospheres/rainy.svg'],
+    morning:['assets/break-window/morning.webp','assets/cafe-atmospheres/morning.svg'],
+    midnight:['assets/break-window/moonlit.webp','assets/cafe-atmospheres/midnight.svg'],
+    snowy:['assets/break-window/snowy.webp','assets/cafe-atmospheres/snowy.svg'],
+    'lantern-library':['assets/cafe-atmospheres/lantern-library.webp'],
+    'starlit-cafe':['assets/cafe-atmospheres/starlit-cafe.webp'],
+    'enchanted-greenhouse':['assets/cafe-atmospheres/enchanted-greenhouse.webp'],
+    'sky-islands':['assets/cafe-atmospheres/sky-islands.webp'],
+    'moonlit-city':['assets/cafe-atmospheres/moonlit-city.webp']
+  });
+  let renderRevision=0,requestKey='',renderTimer=null,rendered=null,sourceCache=null,failedKey='',paintedUrl='';
+  const forcedColors=window.matchMedia?.('(forced-colors: active)');
   const find=selector=>document.querySelectorAll(selector);
   const read=(key)=>{try{return localStorage.getItem(key);}catch{return null;}};
   const canWrite=()=>!document.getElementById('sessionMenuDialog')?.hasAttribute('data-tour-preview')&&
     (typeof TabGuardModule==='undefined'||TabGuardModule.canWrite());
   const photoActive=()=>preference!=='classic'&&preference!=='solid'&&(preference!=='custom'||!!photoUrl);
-  // The shadow ink is the user's own RGB; highlights are pure white. Luma
-  // is measured in sRGB and receives a restrained clipped contrast
-  // so bright areas resemble white paper while fine detail survives.
-  const LUMA_MATRIX=Array(3).fill([.2126*1.14,.7152*1.14,.0722*1.14,0,-.055]).flat().concat([0,0,0,1,0]);
-  const GRAY_MATRIX=Array(3).fill([.2126,.7152,.0722,0,0]).flat().concat([0,0,0,1,0]);
-  const LIGHT_PAPER_MATRIX=Array(3).fill([.2126*.32,.7152*.32,.0722*.32,0,.68]).flat().concat([0,0,0,1,0]);
-  function sketchValues(hex){
-    const [r,g,b]=normalizeSketch(hex).slice(1).match(/../g).map(x=>parseInt(x,16)/255);
-    return [1-r,0,0,0,r,0,1-g,0,0,g,0,0,1-b,0,b,0,0,0,1,0];
+  // Processing is bounded, ephemeral and event-driven. Timer paints never
+  // execute this pipeline: source, style or ink changes alone schedule it.
+  function photoSource(){
+    if(preference==='custom'&&photoUrl)return {key:photoUrl,urls:[photoUrl]};
+    if(Object.hasOwn(PHOTO_SOURCES,preference))return {key:preference,urls:PHOTO_SOURCES[preference]};
+    return null;
   }
-  function svgElement(tag,attrs){
-    const element=document.createElementNS('http://www.w3.org/2000/svg',tag);
-    for(const [key,value] of Object.entries(attrs))element.setAttribute(key,String(value));
-    return element;
+  function releaseRendered(){
+    if(rendered)URL.revokeObjectURL(rendered.url);
+    rendered=null;
   }
-  function ensureSketchFilter(){
-    if(sketchUnavailable)return false;
-    if(sketchMatrix)return true;
-    // This script also runs before <body> and in the timer popup. Wait for
-    // the actual document to exist; never insert markup into the head.
-    if(!document.body)return false;
+  const clamp=value=>Math.max(0,Math.min(1,value));
+  function renderDimensions(width,height){
+    if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return null;
+    const scale=Math.min(1,RENDER_EDGE/Math.max(width,height),Math.sqrt(RENDER_PIXELS/(width*height)));
+    return [Math.max(1,Math.floor(width*scale)),Math.max(1,Math.floor(height*scale))];
+  }
+  async function chunks(width,height,current,process){
+    const span=Math.max(1,Math.floor(CHUNK_PIXELS/width));
+    for(let y=0;y<height;y+=span){
+      if(!current())return false;
+      const end=Math.min(height,y+span);process(y,end);
+      // Yield only during a finite, requested conversion. The clock and drink
+      // can run between chunks; no interval or per-frame work is introduced.
+      if(end<height)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    return current();
+  }
+  async function lumaPixels(rgba,width,height,current){
+    const out=new Float32Array(width*height);
+    if(!await chunks(width,height,current,(start,end)=>{
+      for(let i=start*width;i<end*width;i++){
+        const j=i*4;out[i]=(.2126*rgba[j]+.7152*rgba[j+1]+.0722*rgba[j+2])/255;
+      }
+    }))return null;
+    return out;
+  }
+  async function paperPixels(luma,width,height,style,current){
+    const tone=new Uint8ClampedArray(width*height);
+    if(!await chunks(width,height,current,(start,end)=>{
+      if(style==='outline'){
+        for(let y=start;y<end;y++){
+          const row=y*width,top=Math.max(0,y-1)*width,bottom=Math.min(height-1,y+1)*width;
+          for(let x=0;x<width;x++){
+            const l=Math.max(0,x-1),r=Math.min(width-1,x+1),i=row+x;
+            // Identical biased 3×3 Laplacian. Duplicate edge pixels so a
+            // uniform image is pure white, not surrounded by a false frame.
+            const edge=8*luma[i]-(luma[top+l]+luma[top+x]+luma[top+r]+luma[row+l]+luma[row+r]+luma[bottom+l]+luma[bottom+x]+luma[bottom+r]);
+            tone[i]=255*clamp(1+edge);
+          }
+        }
+      }else{
+        for(let i=start*width;i<end*width;i++)tone[i]=255*clamp(1.14*luma[i]-.055);
+      }
+    }))return null;
+    return tone;
+  }
+  async function inkPixels(tone,out,width,height,color,current){
+    const [r,g,b]=normalizeSketch(color).slice(1).match(/../g).map(v=>parseInt(v,16));
+    const dr=(255-r)/255,dg=(255-g)/255,db=(255-b)/255;
+    return chunks(width,height,current,(start,end)=>{
+      for(let i=start*width;i<end*width;i++){
+        const j=i*4,t=tone[i];
+        out[j]=r+dr*t;out[j+1]=g+dg*t;out[j+2]=b+db*t;out[j+3]=255;
+      }
+    });
+  }
+  async function readPhotoLuma(source,current){
+    let img=null;
+    for(const url of source.urls){
+      try{img=await decodeImage(url);}catch{}
+      if(!current())return null;
+      if(img)break;
+    }
+    if(!img)throw Error('Could not load this background.');
+    const size=renderDimensions(img.naturalWidth,img.naturalHeight);
+    if(!size)throw Error('Could not read the background dimensions.');
+    const [width,height]=size,canvas=document.createElement('canvas');
+    let pixels;
     try{
-      if(!document.createElementNS||typeof CSS!=='undefined'&&CSS.supports&&!CSS.supports('filter','url("#cafeSketchFilter")'))throw Error('SVG filters unavailable');
-      const svg=svgElement('svg',{width:0,height:0,'aria-hidden':'true',focusable:'false',style:'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none'});
-      const defs=svgElement('defs',{}), filter=svgElement('filter',{id:'cafeSketchFilter','color-interpolation-filters':'sRGB'});
-      const luminance=svgElement('feColorMatrix',{in:'SourceGraphic',type:'matrix',values:LUMA_MATRIX.join(' '),result:'cafePaperTone'});
-      const ink=svgElement('feColorMatrix',{in:'cafePaperTone',type:'matrix',values:sketchValues(sketchColor).join(' ')});
-      filter.append(luminance,ink);
-      // Positive bias turns all flat regions into white paper. The symmetric
-      // zero-sum Laplacian exposes the darker side of horizontal, vertical and
-      // diagonal edges. Duplicating border pixels avoids a false image frame.
-      // Only this optional static filter runs when outline mode is selected.
-      const outline=svgElement('filter',{id:'cafeInkOutlineFilter','color-interpolation-filters':'sRGB'});
-      const gray=svgElement('feColorMatrix',{in:'SourceGraphic',type:'matrix',values:GRAY_MATRIX.join(' '),result:'cafeOutlineGray'});
-      const edges=svgElement('feConvolveMatrix',{in:'cafeOutlineGray',order:'3',kernelMatrix:'-1 -1 -1 -1 8 -1 -1 -1 -1',divisor:'1',bias:1,edgeMode:'duplicate',preserveAlpha:'true',result:'cafeOutlinePaper'});
-      outlineExact='kernelMatrix' in edges;
-      const outlineInk=svgElement('feColorMatrix',{in:'cafeOutlinePaper',type:'matrix',values:sketchValues(sketchColor).join(' ')});
-      if(outlineExact)outline.append(gray,edges,outlineInk);
-      else outline.append(svgElement('feColorMatrix',{in:'SourceGraphic',type:'matrix',values:LIGHT_PAPER_MATRIX.join(' '),result:'cafeOutlinePaper'}),outlineInk);
-      defs.append(filter,outline);svg.append(defs);document.body.append(svg);
-      sketchMatrix=ink;outlineMatrix=outlineInk;sketchFilterColor=sketchColor;
-      return true;
+      canvas.width=width;canvas.height=height;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      if(!ctx)throw Error('Photo canvas unavailable.');
+      ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);
+      pixels=ctx.getImageData(0,0,width,height).data;
+    }finally{canvas.width=0;canvas.height=0;}
+    const luma=await lumaPixels(pixels,width,height,current);
+    return luma?{key:source.key,width,height,luma,tones:Object.create(null)}:null;
+  }
+  async function encodeInk(cache,tone,color,current){
+    const {width,height}=cache,canvas=document.createElement('canvas');
+    try{
+      canvas.width=width;canvas.height=height;
+      const ctx=canvas.getContext('2d');
+      if(!ctx)throw Error('Photo canvas unavailable.');
+      const pixels=ctx.createImageData(width,height);
+      if(!await inkPixels(tone,pixels.data,width,height,color,current))return null;
+      ctx.putImageData(pixels,0,0);
+      // PNG keeps fine lines crisp and ink endpoints exact; the encoder is
+      // asynchronous and its Blob lives only for this document.
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if(!current())return null;
+      if(!blob||!blob.size||blob.type!=='image/png')throw Error('Could not render photo style.');
+      return blob;
+    }finally{canvas.width=0;canvas.height=0;}
+  }
+  async function renderPhotoStyle(request,revision){
+    const current=()=>renderRevision===revision&&requestKey===request.key;
+    if(!current())return;
+    try{
+      let cache=sourceCache?.key===request.source.key?sourceCache:null;
+      if(!cache){
+        cache=await readPhotoLuma(request.source,current);
+        if(!cache||!current())return;
+        sourceCache=cache;
+      }
+      let tone=cache.tones[request.style];
+      if(!tone){
+        tone=await paperPixels(cache.luma,cache.width,cache.height,request.style,current);
+        if(!tone||!current())return;
+        cache.tones[request.style]=tone;
+      }
+      const blob=await encodeInk(cache,tone,request.color,current);
+      if(!blob||!current())return;
+      const url=URL.createObjectURL(blob);
+      if(!current()){URL.revokeObjectURL(url);return;}
+      const previous=rendered;
+      rendered={key:request.key,source:request.source.key,style:request.style,url};
+      try{paint();}finally{if(previous)URL.revokeObjectURL(previous.url);}
     }catch{
-      sketchUnavailable=true;sketchMatrix=null;outlineMatrix=null;
-      return false;
+      if(!current())return;
+      releaseRendered();failedKey=request.key;
+      status='Could not prepare this photo style. The original photo is shown.';
+      paint();
     }
   }
   function paintSketch(root){
     root.dataset.cafePhotoStyle=photoStyle;
-    const active=photoActive()&&photoStyle!=='original';
-    const ready=active&&ensureSketchFilter();
-    root.dataset.cafeSketchReady=String(ready);
-    root.dataset.cafeOutlineExact=String(ready&&photoStyle==='outline'&&outlineExact);
-    if(ready){
-      // Resolve a local SVG reference in the document, not a network URL.
-      const ref=photoStyle==='outline'?'url("#cafeInkOutlineFilter")':'url("#cafeSketchFilter")';
-      if(ref!==sketchFilterRef){root.style.setProperty('--cafe-sketch-filter',ref);sketchFilterRef=ref;}
-      if(sketchColor!==sketchFilterColor){
-        const values=sketchValues(sketchColor).join(' ');
-        sketchMatrix.setAttribute('values',values);outlineMatrix.setAttribute('values',values);
-        sketchFilterColor=sketchColor;
+    const source=photoSource();
+    if(sourceCache&&sourceCache.key!==source?.key)sourceCache=null;
+    const active=!!source&&!!document.body&&photoStyle!=='original'&&!forcedColors?.matches;
+    const key=active?JSON.stringify([source.key,photoStyle,sketchColor]):'';
+    if(key!==requestKey){
+      requestKey=key;const revision=++renderRevision;failedKey='';
+      if(renderTimer!==null){clearTimeout(renderTimer);renderTimer=null;}
+      // Retain the previously completed ink while editing its palette, but
+      // never display a bitmap belonging to a different photo or style.
+      if(rendered&&(!active||rendered.source!==source.key||rendered.style!==photoStyle))releaseRendered();
+      if(active&&rendered?.key!==key){
+        const request={key,source,style:photoStyle,color:sketchColor};
+        renderTimer=setTimeout(()=>{renderTimer=null;renderPhotoStyle(request,revision);},RENDER_DEBOUNCE);
       }
-      if(photoStyle==='outline'&&!outlineExact&&!status)status='This browser uses a simplified light-paper tint for ink outline.';
     }
-    if(active&&sketchUnavailable&&!status)status='Colour sketch is unavailable in this browser; the original photo is shown.';
+    const ready=active&&!!rendered&&rendered.source===source.key&&rendered.style===photoStyle;
+    root.dataset.cafeSketchReady=String(ready);
+    root.dataset.cafeSketchPending=String(active&&failedKey!==key&&rendered?.key!==key);
+    root.dataset.cafeOutlineExact=String(ready&&photoStyle==='outline');
+    const url=ready?rendered.url:'';
+    if(url!==paintedUrl){
+      paintedUrl=url;
+      if(url)root.style?.setProperty('--cafe-rendered-photo','url("'+url+'")');
+      else root.style?.removeProperty('--cafe-rendered-photo');
+    }
   }
   function paintClarity(el){
     el.setAttribute('aria-pressed',String(clarity==='clear'));
@@ -126,7 +237,7 @@ const CafeAtmosphereModule = (() => {
     find('[data-cafe-atmosphere-description]').forEach(el=>{
       el.textContent=(preference==='custom'&&!photoUrl?'Your photo is not available here.':descriptions[preference])+' Visual only — your sound mix stays as it is.';
     });
-    find('[data-cafe-atmosphere-status]').forEach(el=>{el.textContent=status;});
+    find('[data-cafe-atmosphere-status]').forEach(el=>{el.textContent=status||(root.dataset.cafeSketchPending==='true'&&root.dataset.cafeSketchReady!=='true'?'Preparing photo style…':'');});
     find('[data-cafe-photo-input]').forEach(el=>{el.disabled=busy;});
     find('[data-cafe-photo-remove]').forEach(el=>{el.hidden=!photoUrl;el.disabled=busy;});
     find('button[data-cafe-clarity]').forEach(paintClarity);
@@ -175,7 +286,7 @@ const CafeAtmosphereModule = (() => {
   }
   function setPhotoStyle(value){
     if(!canWrite()||!photoActive()||!['original','sketch','outline'].includes(value)){paint();return false;}
-    if(value===photoStyle){paint();return true;}
+    if(value===photoStyle){if(failedKey)requestKey='';paint();return true;}
     photoStyle=value;status='';
     try{localStorage.setItem(PHOTO_STYLE_KEY,value);}
     catch{status='Photo style changed for this visit. Browser storage is unavailable.';}
@@ -188,6 +299,7 @@ const CafeAtmosphereModule = (() => {
       paint();return false;
     }
     sketchColor=normalizeSketch(value);status='';
+    if(persist&&failedKey)requestKey='';
     if(persist){
       try{if(read(SKETCH_KEY)!==sketchColor)localStorage.setItem(SKETCH_KEY,sketchColor);}
       catch{status='Sketch colour changed for this visit. Browser storage is unavailable.';}
@@ -431,6 +543,13 @@ const CafeAtmosphereModule = (() => {
   window.addEventListener('storage',e=>{
     if(e.key===KEY||e.key===CLARITY_KEY||e.key===SOLID_KEY||e.key===PHOTO_STYLE_KEY||e.key===SKETCH_KEY)sync();
     if(e.key===PHOTO_SIGNAL&&!busy)refreshPhoto();
+  });
+  forcedColors?.addEventListener?.('change',paint);
+  window.addEventListener('pagehide',e=>{
+    if(!e.persisted){
+      renderRevision++;requestKey='';if(renderTimer!==null)clearTimeout(renderTimer);renderTimer=null;
+      releaseRendered();sourceCache=null;
+    }
   });
   window.addEventListener('pageshow',e=>{
     if(e.persisted){sync();if(!busy&&(photoStarted||preference==='custom'||read(PHOTO_SIGNAL)!==null))refreshPhoto();}

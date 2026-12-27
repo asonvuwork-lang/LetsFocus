@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const raw=fs.readFileSync('src/cafe/script-cafe-atmosphere.js','utf8');
-const code=raw.replace('return {normalize,setPreference','return {dimensions,preparePhoto,usePhoto,removePhoto,refreshPhoto,normalize,setPreference');
+const code=raw.replace('return {normalize,setPreference','return {dimensions,preparePhoto,usePhoto,removePhoto,refreshPhoto,photoSource,normalize,setPreference');
 const pixels=(w=640,h=360)=>{
   const b=new Uint8Array(33);b.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]);const v=new DataView(b.buffer);v.setUint32(16,w);v.setUint32(20,h);return b.buffer;
 };
@@ -66,6 +66,7 @@ function harness(shared={values:new Map([['timerData','{"remain":125}'],['goals'
   assert(!h.writes.some(([k])=>!['letsfocus_cafe_photo_revision_v1','letsfocus_cafe_atmosphere_v1','letsfocus_cafe_clarity_v1'].includes(k)));
   assert.equal(h.shared.values.get('timerData'),'{"remain":125}');assert.equal(h.shared.values.get('goals'),'[]');
   const saved=h.shared.photo, originalUrl=h.styles.get('--cafe-custom-photo');
+  const source=h.api.photoSource();assert.deepEqual(Array.from(source.urls),[originalUrl.match(/url\("(.*)"\)/)[1]],'personal style reads only the original local Blob URL');
   assert.equal(h.api.setPhotoStyle('sketch'),true,'personal photos use the same nondestructive sketch style');
   assert.equal(h.api.setSketchColor('#112299'),true);
   assert.equal(h.shared.photo,saved,'style changes never re-encode the uploaded image');

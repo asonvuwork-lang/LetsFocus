@@ -92,7 +92,7 @@ assert(fs.readFileSync('src/core/script-tab-guard.js','utf8').includes(KEY));
 const css=fs.readFileSync('src/cafe/styles-cafe-atmosphere.css','utf8');
 assert.match(css,/--cafe-atmosphere-bg:var\(--cafe-hero\)/,'default stays exactly the original cafe palette');
 assert.doesNotMatch(css,/animation:|@keyframes|transition:|background-attachment:\s*fixed|backdrop-filter/,'no added animation or scroll repaint tricks');
-assert.doesNotMatch(code,/requestAnimationFrame|setInterval|setTimeout|Audio\(/,'no animation/timer/audio loop');
+assert.doesNotMatch(code,/requestAnimationFrame|setInterval|Audio\(/,'no animation/timer/audio loop');
 let bytes=0;
 for(const mood of originals.slice(1)){
   assert(css.includes(`[data-cafe-atmosphere="${mood}"]`));
