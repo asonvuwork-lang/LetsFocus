@@ -79,27 +79,24 @@
 @keyframes brew-finish { to { transform:translateX(110%); } }
 @media(prefers-reduced-motion:reduce) { #brewProgressBar .progress { transition:none; } #brewProgressBar.brew-celebrate::after { animation:none; } }
 
-/* A first visit is a welcome, not a forced modal. Quick focus is always
-   available above the goal controls, even before a user writes a goal. */
-#goalPanel .focus-welcome,#goalPanel .quick-focus-entry {
+/* A first visit is a welcome, not a forced modal. */
+#goalPanel .focus-welcome {
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
   padding:12px 14px;margin:0 0 12px;border-radius:12px;border:1px solid var(--ui-border);
   background:var(--ui-surface);color:var(--ui-ink);text-align:left;
 }
 #goalPanel .focus-welcome[hidden] { display:none!important; }
-#goalPanel .focus-welcome p,#goalPanel .quick-focus-entry p { margin:0;min-width:0;flex:1;overflow-wrap:anywhere; }
-#goalPanel .focus-welcome strong,#goalPanel .quick-focus-entry strong { display:block;font:600 1rem 'Source Sans Pro',sans-serif; }
-#goalPanel .focus-welcome small,#goalPanel .quick-focus-entry small { display:block;font:.83rem/1.35 'Source Sans Pro',sans-serif;color:var(--ui-muted); }
+#goalPanel .focus-welcome p { margin:0;min-width:0;flex:1;overflow-wrap:anywhere; }
+#goalPanel .focus-welcome strong { display:block;font:600 1rem 'Source Sans Pro',sans-serif; }
+#goalPanel .focus-welcome small { display:block;font:.83rem/1.35 'Source Sans Pro',sans-serif;color:var(--ui-muted); }
 #goalPanel .focus-welcome-actions { display:flex;gap:8px;flex-wrap:wrap; }
-#goalPanel :is(#quickFocusBtn,#welcomeTourBtn,#welcomeDismissBtn) {
+#goalPanel :is(#welcomeTourBtn,#welcomeDismissBtn) {
   min-height:44px;max-width:100%;font:600 .92rem 'Source Sans Pro',sans-serif;
   padding:8px 13px;border-radius:9px;border:1px solid var(--ui-border);
   background:var(--ui-raised);color:var(--ui-ink);cursor:pointer;
 }
-#goalPanel #quickFocusBtn { background:var(--ui-primary);color:var(--ui-primary-ink);border-color:var(--ui-primary); }
 @media(max-width:430px) {
   #goalPanel .focus-welcome-actions { flex-basis:100%; }
-  #goalPanel .quick-focus-entry p { flex:1 1 130px; }
 }
 #timerConfirmOverlay .focus-prep-note,#focusSetupStatus {
   color:var(--ui-muted);font:.9rem/1.4 'Source Sans Pro',sans-serif;margin:10px 0;

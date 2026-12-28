@@ -47,7 +47,7 @@ const TourModule = (function () {
       bullets: [
         '☰ List view — compact, sortable and filterable',
         '📋 Board view — goals become sticky bills on a corkboard',
-        '☕ Focus view — a quiet view for your next goal',
+        '☕ Focus view — set up a session with or without a goal',
         '🎨 Bill colour matches the category; tap a bill for Mark Done and move controls',
       ],
       position: 'bottom',
@@ -73,7 +73,7 @@ const TourModule = (function () {
       tab: 'goals',
       target: '#coffeeCup',
       title: '⏱ Focus Sessions & Your Drink',
-      text: 'Quick focus opens the timer setup without a goal. The coffee cup lets you choose a goal or skip it. A drink is prepared as the timer runs.',
+      text: 'Use Focus to set up a session with or without a goal. The coffee cup also opens the session setup. A drink is prepared as the timer runs.',
       bullets: [
         '⚙ Custom time or 🍅 Pomodoro (25 min work → 5 min break × 4)',
         'Choose your duration and drink, then Open timer; press Start when ready',

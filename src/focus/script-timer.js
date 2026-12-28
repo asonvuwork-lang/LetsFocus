@@ -345,7 +345,7 @@ const TimerModule = (function() {
   }
   function refreshGoalPreview(){
     const preview=document.getElementById('selectedGoalPreview');
-    if(preview)preview.textContent=selectedGoal?'🎯 '+selectedGoal.text:'Quick focus · No goal attached';
+    if(preview)preview.textContent=selectedGoal?'🎯 '+selectedGoal.text:'Focus session · No goal attached';
   }
   function populateGoalPicker() {
     const list=document.getElementById('goalPickerList'),nextBtn=document.getElementById('goalPickerNextBtn');
@@ -361,7 +361,7 @@ const TimerModule = (function() {
       item.type='button';item.className='goal-picker-item';
       const selected=goalChoiceMade&&(goal?selectedGoal&&String(selectedGoal.id)===String(goal.id):!selectedGoal);
       item.setAttribute('aria-pressed',String(!!selected));if(selected)item.classList.add('selected');
-      const title=goal?goal.text:'Quick focus — no goal';
+      const title=goal?goal.text:'Focus without a goal';
       const detail=goal?(goal.subgoals?.length?goal.subgoals.length+' subtask'+(goal.subgoals.length===1?'':'s'):''):'Just the timer and a drink';
       item.innerHTML='<span class="goal-picker-text">'+escapeHTML(title)+'</span>'+
         (detail?'<span class="goal-picker-sub">'+escapeHTML(detail)+'</span>':'');
@@ -1238,7 +1238,7 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
 <script src="src/cafe/script-drink-craft-profiles.js?v=acceptance-1"><\/script>
 <script src="src/cafe/script-drink-rarity-effects.js?v=acceptance-1"><\/script>
 <script src="src/cafe/script-drink-craft.js?v=acceptance-1"><\/script>
-<script src="src/focus/script-timer.js?v=acceptance-1"><\/script>
+<script src="src/focus/script-timer.js?v=single-focus-1"><\/script>
 <script src="src/focus/script-timer-popout.js?v=acceptance-1"><\/script></body></html>`;
   }
 
@@ -1311,7 +1311,6 @@ body { background: linear-gradient(165deg,#1c0f06 0%,#2e1a0c 22%,#4a2c14 48%,#2e
       if(readRecovery()){offerRecovery();return;}
       openFocusSetup();
     });
-    document.getElementById('quickFocusBtn')?.addEventListener('click',startQuickFocus);
 
     document.getElementById('pomoBtnCustom')?.addEventListener('click', () => {
       if(pomodoroMode&&customSetupDuration){Object.assign(segState,customSetupDuration);updateSegmentDisplay();}

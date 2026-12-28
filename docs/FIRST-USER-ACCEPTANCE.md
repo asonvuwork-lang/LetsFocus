@@ -14,7 +14,7 @@ The initial review appreciated the staged drinks, scenic breaks, deadline and go
 
 | Finding | Correction |
 | --- | --- |
-| First visit opened a 20-step tour; no-goal timer was hard to find | Optional welcome and tour; clear Quick focus; cup and goal-specific flow share setup with explicit duration and drink. |
+| First visit opened a 20-step tour; no-goal timer was hard to find | Optional welcome and tour; goal-free entry in Focus; cup and goal-specific flow share setup with explicit duration and drink. The owner later consolidated the standalone Quick focus button into the existing Focus view. |
 | Setup and timer actions behaved differently; editing digits was unclear | Configure first, Open timer, Start when ready; native numeric edit dialog preserving actual elapsed focus and recovery. |
 | Short sessions looked like no work and first-day rewards were unclear | Seconds shown in Stats; receipt explains focus, daily bonus, achievements, and applicable extra rewards. No reward amounts changed. |
 | Mystery reward's same-day offer looked purchasable | Authoritative owned-state refresh without destroying mystery reveal or changing economy. |

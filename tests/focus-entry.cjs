@@ -15,10 +15,10 @@ function fixture({goals=[],owned=[],active=null,saved='{"hours":0,"minutes":25,"
       async fire(type,extra={}){for(const fn of handlers[type]||[])await fn({target:node,preventDefault(){},stopPropagation(){},...extra});}};
     return node;
   }
-  const ids=['timerConfirmOverlay','coffeeCup','quickFocusBtn','configStep1','configStep2','pomoBtnCustom','pomoBtnPomo','pomodoroCycleInfo','segHours','segMinutes','segSeconds','goalPickerList','goalPickerNextBtn','goalPickerCancelBtn','selectedGoalPreview','configDrinkSelect','focusSetupStatus','confirmStartBtn','confirmBackBtn','confirmCancelBtn','timerPage','mainPage','startPauseBtn','timerHours','timerMinutes','timerSeconds','editTimerBtn','timerEditDialog','timerEditForm','editHours','editMinutes','editSeconds','timerEditStatus','timerEditCancel'];
+  const ids=['timerConfirmOverlay','coffeeCup','focusSessionSetupBtn','configStep1','configStep2','pomoBtnCustom','pomoBtnPomo','pomodoroCycleInfo','segHours','segMinutes','segSeconds','goalPickerList','goalPickerNextBtn','goalPickerCancelBtn','selectedGoalPreview','configDrinkSelect','focusSetupStatus','confirmStartBtn','confirmBackBtn','confirmCancelBtn','timerPage','mainPage','startPauseBtn','timerHours','timerMinutes','timerSeconds','editTimerBtn','timerEditDialog','timerEditForm','editHours','editMinutes','editSeconds','timerEditStatus','timerEditCancel'];
   ids.forEach(id=>nodes.set(id,el(id)));nodes.get('timerConfirmOverlay').classList.add('hidden');nodes.get('timerPage').classList.add('hidden');
   const get=id=>nodes.get(id)||null;
-  const document={activeElement:get('quickFocusBtn'),getElementById:get,createElement:()=>el(),querySelector(selector){
+  const document={activeElement:get('focusSessionSetupBtn'),getElementById:get,createElement:()=>el(),querySelector(selector){
     if(selector==='.goal-picker-item')return get('goalPickerList').children[0]||null;
     if(selector==='.goal-picker-item.selected')return get('goalPickerList').children.find(x=>x.classList.contains('selected'))||null;
     return null;
@@ -93,7 +93,7 @@ function fixture({goals=[],owned=[],active=null,saved='{"hours":0,"minutes":25,"
   assert(!ctrl.main.setGoalView('invalid'));classes.add('tour-presenting');assert(!ctrl.main.setGoalView('focus'));classes.clear();canWrite=false;assert(!ctrl.main.setGoalView('focus'));
   prefs.set('letsfocus_goal_view_v1','broken');assert.equal(ctrl.main.getGoalView(),'list');
   const html=fs.readFileSync('index.html','utf8'),main=fs.readFileSync('src/core/script-main.js','utf8');
-  assert(html.includes('id="quickFocusBtn"'));assert(html.includes('id="configDrinkSelect"'));assert(html.includes('>Open timer</button>'));assert(html.includes('id="timerEditDialog"'));
+  assert(!html.includes('id="quickFocusBtn"'));assert(html.includes('id="viewFocusBtn"'));assert(!html.includes('quick-focus-entry'));assert(html.includes('id="configDrinkSelect"'));assert(html.includes('>Open timer</button>'));assert(html.includes('id="timerEditDialog"'));
   assert(main.includes('selectGoalView(MainControlsModule.getGoalView(),false)'));
   assert(fs.readFileSync('src/core/script-tab-guard.js','utf8').includes("'letsfocus_goal_view_v1'"));
   console.log('Focus entry: optional onboarding, no-goal/cup/goal/workshop shared setup, owned drink selection, paused Open timer, native edit and preserved elapsed/recovery, Pomodoro/daily constraints, saved view validated.');

@@ -25,7 +25,7 @@ const MainControlsModule = (() => {
     const goals=GoalsModule.getGoals().filter(g=>!g.completed);
     const chosen=read('letsfocus_focus_next',null);
     const sorted=[...goals].sort((a,b)=>dueDays(a.deadline)-dueDays(b.deadline));
-    const next=goals.find(g=>String(g.id)===String(chosen))||sorted[0];
+    const next=chosen===''?null:(goals.find(g=>String(g.id)===String(chosen))||sorted[0]);
     card.replaceChildren();
     const title=document.createElement('h2');title.textContent='Your next focus';card.append(title);
     const saved=typeof TimerModule!=='undefined'?TimerModule.getPendingSession?.():null;
@@ -36,14 +36,22 @@ const MainControlsModule = (() => {
       const discard=document.createElement('button');discard.textContent='End saved session';discard.className='quiet-button';discard.onclick=async()=>{if(await showConfirm('End this saved session? Its unfinished progress will be discarded.')){TimerModule.discardPendingSession();render();}};
       row.append(info,resume,discard);card.append(row);
     }
-    if(next){
-      const label=document.createElement('label');label.textContent='Choose a goal';label.htmlFor='focusNextGoal';
+    const row=document.createElement('div');row.className='focus-next-controls';
+    const start=document.createElement('button');start.type='button';start.id='focusSessionSetupBtn';start.textContent='Set up focus';
+    start.setAttribute('aria-haspopup','dialog');start.setAttribute('aria-controls','timerConfirmOverlay');
+    if(goals.length){
+      const label=document.createElement('label');label.textContent='Choose a goal (optional)';label.htmlFor='focusNextGoal';
       const select=document.createElement('select');select.id='focusNextGoal';
+      const noGoal=document.createElement('option');noGoal.value='';noGoal.textContent='No goal — just focus';noGoal.selected=!next;select.append(noGoal);
       goals.forEach(g=>{const o=document.createElement('option');o.value=String(g.id);o.textContent=g.text;o.selected=g===next;select.append(o);});
       select.onchange=()=>write('letsfocus_focus_next',select.value);
-      const start=document.createElement('button');start.textContent='Set up focus';start.onclick=()=>TimerModule.startGoal(select.value);
-      const row=document.createElement('div');row.className='focus-next-controls';row.append(label,select,start);card.append(row);
-    }else{const empty=document.createElement('p');empty.textContent='No unfinished goals. Quick focus above starts a timer without one.';card.append(empty);}
+      start.onclick=()=>select.value===''?TimerModule.startQuickFocus():TimerModule.startGoal(select.value);
+      row.append(label,select,start);
+    }else{
+      const empty=document.createElement('p');empty.textContent='You can start a focus session without a goal.';
+      start.onclick=()=>TimerModule.startQuickFocus();row.append(empty,start);
+    }
+    card.append(row);
     renderReminder(goals);
   }
   function renderReminder(goals){

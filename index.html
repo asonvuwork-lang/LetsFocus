@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="src/focus/styles-timer-layout.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="src/focus/styles-session-completion.css?v=acceptance-1">
   <link rel="stylesheet" href="src/focus/styles-focus-mode.css?v=appearance-1">
-  <link rel="stylesheet" href="src/ui/styles-main-controls.css?v=acceptance-1">
+  <link rel="stylesheet" href="src/ui/styles-main-controls.css?v=single-focus-1">
   <link rel="stylesheet" href="src/integrations/styles-account.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="src/progress/styles-leaderboard.css?v=guest-rc-20261224">
   <link rel="stylesheet" href="src/cafe/style-workshop.css?v=guest-rc-20261224">
@@ -89,7 +89,7 @@
     <!-- Progress bar -->
     <section class="progress-section">
       <div class="progress-bar-style">
-        <div class="brew-progress-label"><span id="brewProgressText" role="status">Quick focus or add your first goal</span><span id="brewProgressPercent">0%</span></div>
+        <div class="brew-progress-label"><span id="brewProgressText" role="status">Choose Focus or add your first goal</span><span id="brewProgressPercent">0%</span></div>
         <div class="progress-bar" id="brewProgressBar" role="progressbar" aria-label="Goal completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="progress"></div>
         </div>
@@ -117,10 +117,6 @@
             <p><strong>Welcome to your focus café</strong><small>Explore at your own pace. The tour is optional.</small></p>
             <div class="focus-welcome-actions"><button type="button" id="welcomeTourBtn">Show me around</button><button type="button" id="welcomeDismissBtn">Not now</button></div>
           </section>
-          <div class="quick-focus-entry">
-            <p><strong>Ready to focus?</strong><small>Start a timer with no goal required.</small></p>
-            <button type="button" id="quickFocusBtn" aria-haspopup="dialog" aria-controls="timerConfirmOverlay">☕ Quick focus</button>
-          </div>
           <div class="goal-controls">
             <div class="controls-center">
               <div class="goal-input-wrap">
@@ -165,7 +161,7 @@
           <div class="goal-view-toggle">
             <button class="view-toggle-btn active" id="viewListBtn">☰ List</button>
             <button class="view-toggle-btn" id="viewBoardBtn">📋 Board</button>
-            <button class="view-toggle-btn" id="viewFocusBtn" aria-pressed="false">☕ Focus</button>
+            <button class="view-toggle-btn" id="viewFocusBtn" aria-pressed="false" aria-controls="focusNextCard">☕ Focus</button>
             <button type="button" id="dailyOrdersBtn" class="daily-orders-btn" aria-haspopup="dialog" aria-controls="dailyOrders" aria-expanded="false">
               <span>Today's orders</span><span id="dailyOrdersBadge" class="daily-orders-badge" aria-hidden="true">—</span>
             </button>
@@ -748,9 +744,9 @@
   <script src="src/core/script-cloud.js?v=acceptance-1"></script>
   <!-- Feature modules -->
   <script src="src/goals/script-categories.js?v=acceptance-1"></script>
-  <script src="src/goals/script-goals.js?v=quick-focus-copy-1"></script>
+  <script src="src/goals/script-goals.js?v=single-focus-1"></script>
   <script src="src/focus/script-session-completion.js?v=acceptance-1"></script>
-  <script src="src/focus/script-timer.js?v=acceptance-1"></script>
+  <script src="src/focus/script-timer.js?v=single-focus-1"></script>
   <script src="src/focus/script-music.js?v=guest-rc-20261224"></script>
   <script src="src/progress/script-stats.js?v=acceptance-1"></script>
   <script src="src/progress/script-cafe-journal.js?v=2"></script>
@@ -765,7 +761,7 @@
   <script src="src/cafe/script-drink.js?v=acceptance-1"></script>
   <script src="src/progress/script-xp.js?v=guest-rc-20261224"></script>
   <script src="src/goals/script-templates.js?v=guest-rc-20261224"></script>
-  <script src="src/ui/script-tour.js?v=acceptance-1"></script>
+  <script src="src/ui/script-tour.js?v=single-focus-1"></script>
   <script src="src/cafe/script-shop.js?v=acceptance-1"></script>
   <script src="src/cafe/script-daily-orders.js?v=3"></script>
   <script src="src/progress/script-order-stats.js?v=1"></script>
@@ -776,7 +772,7 @@
   <script src="src/focus/script-timer-layout.js?v=cafe-atmosphere-1"></script>
   <script src="src/focus/script-focus-mode.js?v=guest-rc-20261224"></script>
   <script src="src/focus/script-session-menu.js?v=photo-2"></script>
-  <script src="src/ui/script-main-controls.js?v=acceptance-1"></script>
+  <script src="src/ui/script-main-controls.js?v=single-focus-1"></script>
   <script src="src/progress/script-leaderboard.js?v=guest-rc-20261224"></script>
   <script src="src/core/script-tab-guard.js?v=acceptance-1"></script>
   <script src="src/core/script-completion-journal.js?v=acceptance-1"></script>

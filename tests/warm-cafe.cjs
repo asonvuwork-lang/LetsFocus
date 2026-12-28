@@ -10,8 +10,8 @@ assert(timer.includes('src/ui/styles-appearance.css?v=7'),'popup receives the up
 assert(!/@import|@font-face|url\(/i.test(theme),'no new fonts/assets/downloads');
 const accessibility=fs.readFileSync('src/ui/styles-accessibility.css','utf8');
 assert.match(accessibility,/\.selected-goal-preview\s*\{[^}]*color:var\(--ui-ink,[^)]+\)[^}]*background:var\(--ui-raised,[^)]+\)/,'goal preview pairs tested ink and raised surface tokens in both appearances');
-assert(page.includes('Quick focus or add your first goal'));
-assert(fs.readFileSync('src/goals/script-goals.js','utf8').includes('Quick focus or add your first goal'));
+assert(page.includes('Choose Focus or add your first goal'));
+assert(fs.readFileSync('src/goals/script-goals.js','utf8').includes('Choose Focus or add your first goal'));
 
 function luminance(hex){
   const rgb=hex.match(/[\da-f]{2}/gi).map(n=>parseInt(n,16)/255);
